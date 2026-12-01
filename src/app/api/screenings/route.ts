@@ -81,7 +81,8 @@ export async function GET(request: Request) {
   const screenings = await prisma.screening.findMany({
     where: {
       status: 'SCHEDULED',
-      movie: movieId ? { slug: movieId } : undefined,
+      // 管理画面で非公開にした映画は、上映中ボード・予約画面に出さない
+      movie: { isActive: true, ...(movieId ? { slug: movieId } : {}) },
       startTime: dateRange
         ? { gte: dateRange.gte, lt: dateRange.lt, gt: now }
         : { gt: now },

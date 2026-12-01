@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { buildReserveUrl } from '@/lib/reserveData';
+import type { TheaterId } from '@/lib/theaterConfig';
 import shared from '@/styles/shared.module.css';
 import s from './NowShowingBoard.module.css';
 
@@ -15,7 +16,8 @@ interface ShowOption {
   time: string;
   dateLabel: string;
   format: string;
-  theaterId: string;
+  // /api/screenings は starry / abyss / cyber 以外の劇場を返さない（それ以外は除外される）
+  theaterId: TheaterId;
   theaterName: string;
   conceptName: string;
   screen: string;
