@@ -78,6 +78,7 @@ function seatCountForTheater(theaterId) {
 async function clearReservationData() {
   await prisma.$transaction([
     prisma.userNotification.deleteMany(),
+    prisma.memberAnnouncement.deleteMany(),
     prisma.concessionOrderItem.deleteMany(),
     prisma.concessionOrder.deleteMany(),
     prisma.pickupCounter.deleteMany(),
@@ -302,6 +303,8 @@ async function seedDemoUsers() {
     { email: 'demo-a@halcinema.test', name: 'デモユーザーA', role: 'MEMBER' },
     { email: 'demo-b@halcinema.test', name: 'デモユーザーB', role: 'MEMBER' },
     { email: 'demo-admin@halcinema.test', name: 'デモ管理者', role: 'ADMIN' },
+    // 映画情報管理システム（/admin）の運営スタッフ確認用
+    { email: 'demo-staff@halcinema.test', name: 'デモスタッフ', role: 'STAFF' },
   ];
 
   for (const account of accounts) {
@@ -319,14 +322,23 @@ async function seedDemoUsers() {
         name: account.name,
         role: account.role,
         passwordHash,
+        failedLoginCount: 0,
+        lockedUntil: null,
+        status: 'ACTIVE',
       },
     });
   }
 }
 
+// 料金設定（映画情報管理システム）は1行だけ持つ
+async function seedPriceSetting() {
+  await prisma.priceSetting.upsert({ where: { id: 1 }, create: { id: 1 }, update: {} });
+}
+
 async function main() {
   await clearReservationData();
   await seedTicketTypes();
+  await seedPriceSetting();
   const movieIdBySlug = await seedMovies();
   const screenIdByKey = await seedTheatersScreensAndSeats();
   await seedScreenings(movieIdBySlug, screenIdByKey);
