@@ -76,11 +76,11 @@ const FAQ_ITEMS: FaqItem[] = [
       <>
         HAL CINEMAには3種類のシアターがあります。
         <br />
-        <strong>Starry Theater</strong>：200席×3スクリーン。星空・宇宙をテーマにした大型ドーム型シアター。
+        <strong>Starry Theater</strong>：80席×3スクリーン。星空・宇宙をテーマにした大型ドーム型シアター。
         <br />
-        <strong>Abyss Theater</strong>：120席×2スクリーン。深海をコンセプトにした没入型シアター。
+        <strong>Abyss Theater</strong>：60席×2スクリーン。深海をコンセプトにした没入型シアター。
         <br />
-        <strong>Cyber Theater</strong>：70席×3スクリーン。最先端のLEDスクリーンと立体音響による没入型シネマ体験を提供します。
+        <strong>Cyber Theater</strong>：40席×3スクリーン。最先端のLEDスクリーンと立体音響による没入型シネマ体験を提供します。
       </>
     ),
   },
