@@ -1,0 +1,908 @@
+/*
+ * 映画情報管理システム（/admin）共通スタイル
+ * ワイヤーフレーム（画面設計書の画面イメージ）の配色に合わせている。
+ * クラス名はすべて adm- で始め、予約サイトの CSS とぶつからないようにする。
+ */
+.adm-root {
+  --adm-navy: #1c2940;
+  --adm-navy-2: #2a3a57;
+  --adm-ink: #1d2533;
+  --adm-muted: #667085;
+  --adm-line: #cfd6e0;
+  --adm-line-soft: #e3e8ef;
+  --adm-bg: #fafbfc;
+  --adm-panel: #f2f4f8;
+  --adm-side: #eceff4;
+  --adm-head: #e1e7ef;
+  --adm-blue: #2f5fb3;
+  --adm-blue-soft: #e5edfa;
+  --adm-red: #b3412e;
+  --adm-red-soft: #fbeae6;
+  --adm-orange: #c26a12;
+  --adm-orange-soft: #fdf0e1;
+  --adm-green: #2e7d4f;
+  --adm-green-soft: #e4f3ea;
+  --adm-gray-soft: #eef0f3;
+
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  background: var(--adm-bg);
+  color: var(--adm-ink);
+  font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Yu Gothic UI', Meiryo, sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+}
+
+.adm-root *,
+.adm-root *::before,
+.adm-root *::after {
+  box-sizing: border-box;
+}
+
+:where(.adm-root) a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.adm-root :focus-visible {
+  outline: 2px solid var(--adm-blue);
+  outline-offset: 2px;
+}
+
+/* ── ヘッダー ───────────────────────── */
+.adm-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 16px;
+  background: var(--adm-navy);
+  color: #fff;
+}
+
+.adm-header__brand {
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.adm-header__user {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 13px;
+  min-width: 0;
+}
+
+.adm-header__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── レイアウト ─────────────────────── */
+.adm-shell {
+  display: grid;
+  grid-template-columns: 174px minmax(0, 1fr);
+  min-height: calc(100vh - 50px);
+}
+
+.adm-side {
+  background: var(--adm-side);
+  padding: 16px 0 32px;
+}
+
+.adm-side__label {
+  padding: 0 16px 8px;
+  font-size: 12px;
+  color: var(--adm-muted);
+}
+
+.adm-side__link {
+  display: block;
+  padding: 12px 16px;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+}
+
+.adm-side__link:hover {
+  background: #e1e6ee;
+}
+
+.adm-side__link[aria-current='page'],
+.adm-side__link.is-active {
+  background: var(--adm-navy);
+  color: #fff;
+}
+
+.adm-side__sub {
+  display: block;
+  padding: 7px 16px 7px 30px;
+  font-size: 13px;
+  color: var(--adm-muted);
+}
+
+.adm-side__sub:hover {
+  color: var(--adm-ink);
+}
+
+.adm-side__sub.is-active {
+  color: var(--adm-navy);
+  font-weight: 700;
+}
+
+.adm-main {
+  padding: 20px 18px 96px;
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .adm-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .adm-side {
+    display: flex;
+    overflow-x: auto;
+    padding: 0;
+  }
+
+  .adm-side__label,
+  .adm-side__sub {
+    display: none;
+  }
+
+  .adm-side__link {
+    white-space: nowrap;
+  }
+}
+
+/* ── 見出し・パンくず ───────────────── */
+.adm-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--adm-muted);
+  margin-bottom: 10px;
+}
+
+.adm-crumbs a:hover {
+  text-decoration: underline;
+}
+
+.adm-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.adm-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.adm-section-title {
+  margin: 24px 0 10px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.adm-section-title:first-child {
+  margin-top: 0;
+}
+
+/* ── メッセージ ─────────────────────── */
+.adm-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  border: 1px solid;
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.adm-alert--error {
+  background: var(--adm-red-soft);
+  border-color: #e9b8ad;
+  color: #8a2c1c;
+}
+
+.adm-alert--info {
+  background: var(--adm-blue-soft);
+  border-color: #b8cbee;
+  color: #1f437f;
+}
+
+.adm-alert--warning {
+  background: var(--adm-orange-soft);
+  border-color: #f0c999;
+  color: #7f4508;
+}
+
+.adm-alert__close {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+}
+
+/* ── ボタン ─────────────────────────── */
+.adm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--adm-navy);
+  border-radius: 2px;
+  background: #fff;
+  color: var(--adm-navy);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.adm-btn:hover {
+  background: #f0f3f8;
+}
+
+.adm-btn--primary {
+  background: var(--adm-navy);
+  color: #fff;
+}
+
+.adm-btn--primary:hover {
+  background: var(--adm-navy-2);
+}
+
+.adm-btn--danger {
+  border-color: var(--adm-red);
+  background: var(--adm-red);
+  color: #fff;
+}
+
+.adm-btn--danger:hover {
+  background: #9a3424;
+}
+
+.adm-btn--small {
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.adm-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.adm-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--adm-blue);
+  font: inherit;
+  cursor: pointer;
+}
+
+.adm-link:hover {
+  text-decoration: underline;
+}
+
+.adm-link--danger {
+  color: var(--adm-red);
+}
+
+.adm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* 保存ボタンを画面下部に固定する（画面設計書：保存ボタン「画面下部に固定」） */
+.adm-savebar {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin: 24px -18px -96px;
+  padding: 14px 18px;
+  background: rgba(250, 251, 252, 0.96);
+  border-top: 1px solid var(--adm-line);
+}
+
+.adm-savebar__end {
+  margin-left: auto;
+}
+
+/* ── パネル・カード ─────────────────── */
+.adm-panel {
+  padding: 14px 16px;
+  background: var(--adm-panel);
+  border: 1px solid var(--adm-line);
+  border-radius: 3px;
+}
+
+.adm-card {
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid var(--adm-line);
+  border-radius: 3px;
+}
+
+.adm-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.adm-kpi {
+  padding: 14px 14px 12px;
+  background: var(--adm-panel);
+  border: 1px solid var(--adm-line);
+  border-radius: 3px;
+}
+
+.adm-kpi__label {
+  font-size: 13px;
+  color: #3b4557;
+}
+
+.adm-kpi__value {
+  margin-top: 4px;
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 検索フォーム ───────────────────── */
+.adm-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.adm-search .adm-field {
+  min-width: 140px;
+}
+
+/* ── フォーム ───────────────────────── */
+.adm-form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 20px;
+}
+
+.adm-form-grid--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.adm-span-2 {
+  grid-column: span 2;
+}
+
+.adm-span-all {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 980px) {
+  .adm-form-grid,
+  .adm-form-grid--2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .adm-span-2 {
+    grid-column: auto;
+  }
+}
+
+.adm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.adm-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.adm-req {
+  display: inline-block;
+  padding: 1px 5px;
+  background: var(--adm-red);
+  color: #fff;
+  font-size: 10px;
+  line-height: 1.6;
+  border-radius: 1px;
+}
+
+.adm-input,
+.adm-select,
+.adm-textarea {
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 10px;
+  border: 1px solid var(--adm-line);
+  border-radius: 2px;
+  background: #fff;
+  color: var(--adm-ink);
+  font: inherit;
+}
+
+.adm-textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.adm-input[aria-invalid='true'],
+.adm-select[aria-invalid='true'],
+.adm-textarea[aria-invalid='true'] {
+  border-color: var(--adm-red);
+  background: #fffafa;
+}
+
+.adm-field-error {
+  font-size: 12px;
+  color: var(--adm-red);
+}
+
+.adm-hint {
+  font-size: 12px;
+  color: var(--adm-muted);
+}
+
+.adm-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding-top: 4px;
+}
+
+.adm-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.adm-choice input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--adm-navy);
+}
+
+.adm-password {
+  position: relative;
+}
+
+.adm-password .adm-input {
+  padding-right: 44px;
+}
+
+.adm-password__toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 30px;
+  border: 0;
+  background: none;
+  color: var(--adm-muted);
+  cursor: pointer;
+}
+
+/* ── 画像選択 ───────────────────────── */
+.adm-image {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.adm-image__box {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 120px;
+  aspect-ratio: 2 / 3;
+  border: 1px dashed #a8b3c3;
+  background: var(--adm-panel);
+  color: var(--adm-muted);
+  font-size: 13px;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.adm-image__box--square {
+  aspect-ratio: 1 / 1;
+}
+
+.adm-image__box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.adm-image__box input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* ── テーブル ───────────────────────── */
+.adm-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--adm-line);
+  background: #fff;
+}
+
+.adm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.adm-table th,
+.adm-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--adm-line-soft);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.adm-table th {
+  background: var(--adm-head);
+  border-bottom-color: var(--adm-line);
+  font-size: 12px;
+  font-weight: 600;
+  color: #3b4557;
+  white-space: nowrap;
+}
+
+.adm-table td.num,
+.adm-table th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-table tbody tr.is-link {
+  cursor: pointer;
+}
+
+.adm-table tbody tr.is-link:hover {
+  background: #f3f6fb;
+}
+
+.adm-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.adm-sort {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.adm-sort:hover {
+  text-decoration: underline;
+}
+
+.adm-thumb {
+  display: block;
+  width: 36px;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  background: var(--adm-gray-soft);
+  border: 1px solid var(--adm-line-soft);
+}
+
+.adm-thumb--round {
+  width: 36px;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+}
+
+.adm-empty {
+  padding: 28px 12px;
+  text-align: center;
+  color: var(--adm-muted);
+}
+
+.adm-count {
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--adm-muted);
+}
+
+/* ── バッジ ─────────────────────────── */
+.adm-badge {
+  display: inline-block;
+  padding: 1px 9px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.adm-badge--blue {
+  background: var(--adm-blue);
+  color: #fff;
+}
+
+.adm-badge--gray {
+  background: #d9dee6;
+  color: #485366;
+}
+
+.adm-badge--lightblue {
+  background: var(--adm-blue-soft);
+  color: #1f437f;
+}
+
+.adm-badge--orange {
+  background: var(--adm-orange-soft);
+  color: #8a4a07;
+}
+
+.adm-badge--red {
+  background: var(--adm-red-soft);
+  color: #8a2c1c;
+}
+
+.adm-badge--green {
+  background: var(--adm-green-soft);
+  color: #1f5c39;
+}
+
+.adm-badge--navy {
+  background: var(--adm-navy);
+  color: #fff;
+}
+
+/* ── ページ送り ─────────────────────── */
+.adm-pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 14px;
+}
+
+.adm-pager a,
+.adm-pager span {
+  min-width: 32px;
+  height: 32px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0 8px;
+  border: 1px solid var(--adm-line);
+  background: #fff;
+  font-size: 13px;
+}
+
+.adm-pager [aria-current='page'] {
+  background: var(--adm-navy);
+  border-color: var(--adm-navy);
+  color: #fff;
+}
+
+/* ── 確認ダイアログ ─────────────────── */
+.adm-dialog {
+  width: min(460px, calc(100vw - 32px));
+  padding: 0;
+  border: 1px solid var(--adm-line);
+  border-radius: 4px;
+  color: var(--adm-ink);
+  box-shadow: 0 18px 40px rgba(16, 24, 40, 0.18);
+}
+
+.adm-dialog::backdrop {
+  background: rgba(16, 24, 40, 0.45);
+}
+
+.adm-dialog__body {
+  padding: 22px 22px 8px;
+  white-space: pre-wrap;
+}
+
+.adm-dialog__title {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.adm-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 22px 18px;
+}
+
+/* ── ログイン・パスワード再設定 ───── */
+.adm-auth {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 24px 16px;
+  background: linear-gradient(180deg, var(--adm-navy) 0 220px, var(--adm-bg) 220px);
+}
+
+.adm-auth__card {
+  width: min(400px, 100%);
+  padding: 28px 28px 24px;
+  background: #fff;
+  border: 1px solid var(--adm-line);
+  border-radius: 4px;
+  box-shadow: 0 10px 30px rgba(16, 24, 40, 0.1);
+}
+
+.adm-auth__brand {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--adm-muted);
+  letter-spacing: 0.1em;
+}
+
+.adm-auth__title {
+  margin: 0 0 20px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.adm-auth__form {
+  display: grid;
+  gap: 16px;
+}
+
+.adm-auth__foot {
+  margin-top: 18px;
+  text-align: center;
+  font-size: 13px;
+}
+
+/* ── 準備中の画面 ───────────────────── */
+.adm-todo {
+  max-width: 760px;
+  padding: 20px 22px;
+  background: #fff;
+  border: 1px dashed #a8b3c3;
+  border-radius: 4px;
+}
+
+.adm-todo h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.adm-todo dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 16px;
+  margin: 14px 0 0;
+  font-size: 13px;
+}
+
+.adm-todo dt {
+  color: var(--adm-muted);
+}
+
+.adm-todo dd {
+  margin: 0;
+}
+
+/* ── 汎用 ───────────────────────────── */
+.adm-muted {
+  color: var(--adm-muted);
+}
+
+.adm-two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(260px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+@media (max-width: 980px) {
+  .adm-two-col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.adm-stack {
+  display: grid;
+  gap: 18px;
+}
+
+.adm-dl {
+  display: grid;
+  grid-template-columns: 7.5em minmax(0, 1fr);
+  gap: 10px 14px;
+  margin: 0;
+}
+
+.adm-dl dt {
+  color: var(--adm-muted);
+  font-size: 13px;
+}
+
+.adm-dl dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.adm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.adm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px 3px 10px;
+  background: var(--adm-blue-soft);
+  color: #1f437f;
+  border-radius: 14px;
+  font-size: 13px;
+}
+
+.adm-chip button {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.adm-chip button:hover {
+  background: rgba(31, 67, 127, 0.12);
+}
+
+.adm-chip--plain {
+  padding-right: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-root * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

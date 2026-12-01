@@ -1,8 +1,17 @@
-import NextAuth from 'next-auth';
+import NextAuth, { CredentialsSignin } from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
 import { PrismaAdapter } from '@auth/prisma-adapter';
 import bcrypt from 'bcryptjs';
 import { prisma } from '@/lib/prisma';
+import { verifyAdminCredentials } from '@/lib/admin/authCore';
+
+/** 管理画面ログインの失敗理由（code は 'invalid' | 'locked'） */
+export class AdminSigninError extends CredentialsSignin {
+  constructor(code: 'invalid' | 'locked') {
+    super();
+    this.code = code;
+  }
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(prisma),
@@ -26,6 +35,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         const isValid = await bcrypt.compare(password, user.passwordHash);
         if (!isValid) return null;
+        // 管理画面で利用停止にした会員はログインできない
+        if (user.status === 'SUSPENDED') return null;
+        // 会員詳細の「最終ログイン日時」に使う
+        await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
 
         return {
           id: user.id,
@@ -33,6 +46,22 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           name: user.name,
           role: user.role,
         };
+      },
+    }),
+    // 映画情報管理システム（/admin）用：運営管理者・運営スタッフのみ。ロック制御あり
+    Credentials({
+      id: 'admin-credentials',
+      name: 'admin',
+      credentials: {
+        email: { label: 'Email', type: 'email' },
+        password: { label: 'Password', type: 'password' },
+      },
+      authorize: async (credentials) => {
+        const email = typeof credentials?.email === 'string' ? credentials.email : '';
+        const password = typeof credentials?.password === 'string' ? credentials.password : '';
+        const result = await verifyAdminCredentials(email, password);
+        if (!result.ok) throw new AdminSigninError(result.code);
+        return result.user;
       },
     }),
   ],

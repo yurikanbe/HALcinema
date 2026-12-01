@@ -84,3 +84,6 @@ Desktop.ini
 # Misc
 *.pem
 .turbo
+
+# 管理画面からアップロードした画像（映画情報管理システム）
+/uploads
