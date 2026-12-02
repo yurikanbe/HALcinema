@@ -4,6 +4,8 @@ import { prisma } from '@/lib/prisma';
 import { jstDbDate, startOfJstDay, startOfJstMonth } from '@/lib/admin/dates';
 import { requireAdminAction } from '@/lib/admin/session';
 import { deliverDueAnnouncements } from './news/delivery';
+import { presets } from './sales/period';
+import { getTotalSales } from './sales/summary';
 
 /**
  * ダッシュボードの各領域のデータ。領域ごとに取得し、失敗した領域だけ E0006 を表示する。
@@ -30,12 +32,13 @@ export async function loadKpis(): Promise<KpiData> {
     // 本日の上映に入っている確定済みの予約の件数
     prisma.booking.count({ where: { status: 'CONFIRMED', screening: { startTime: { gte: dayStart, lt: dayEnd } } } }),
     user.role === 'ADMIN'
-      ? prisma.booking.aggregate({ _sum: { totalAmount: true }, where: { status: 'CONFIRMED', createdAt: { gte: monthStart, lt: monthEnd } } })
+      ? // 売上サマリーの「今月」（月初〜今日、上映日基準・支払い済みの確定予約）と同じ集計を使う
+        getTotalSales(presets().month.from, presets().month.to)
       : Promise.resolve(null),
     prisma.user.count({ where: { role: 'MEMBER', createdAt: { gte: monthStart, lt: monthEnd } } }),
   ]);
 
-  return { todayShows, todayReservations, monthSales: sales ? (sales._sum.totalAmount ?? 0) : null, monthNewMembers };
+  return { todayShows, todayReservations, monthSales: sales, monthNewMembers };
 }
 
 export interface TodayShow {
