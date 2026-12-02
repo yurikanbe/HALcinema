@@ -1,21 +1,53 @@
 import type { Metadata } from 'next';
-import ComingSoon from '@/components/admin/ComingSoon';
+import { notFound } from 'next/navigation';
+import PageHeader from '@/components/admin/PageHeader';
+import { prisma } from '@/lib/prisma';
 import { adminRoutes } from '@/lib/admin/routes';
+import { requireAdminPage } from '@/lib/admin/session';
+import ScheduleForm from '../../ScheduleForm';
+import { listMoviesForSelect, listScreens } from '../../queries';
+import { currentBusinessDate, jstDateString, jstTimeString } from '../../time';
 
 export const metadata: Metadata = { title: '上映スケジュール編集' };
 
-/** 10 上映スケジュール編集（未実装：担当者が置き換える） */
-export default function Page() {
+/** 10 上映スケジュール編集 */
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdminPage();
+  const { id } = await params;
+  if (!/^\d+$/.test(id)) notFound();
+
+  const screening = await prisma.screening.findUnique({ where: { id: BigInt(id) } });
+  if (!screening) notFound();
+
+  const [movies, screens, reservedSeats, reservedBookingCount] = await Promise.all([
+    listMoviesForSelect(),
+    listScreens(),
+    prisma.bookingSeat.count({ where: { screeningId: screening.id, booking: { status: 'CONFIRMED' } } }),
+    prisma.booking.count({ where: { screeningId: screening.id, status: 'CONFIRMED' } }),
+  ]);
+
   return (
-    <ComingSoon
-      no="10"
-      title="上映スケジュール編集"
-      crumbs={[{ label: '上映スケジュール', href: adminRoutes.schedules() }, { label: '上映スケジュール編集' }]}
-      spec="画面設計書(上映スケジュール編集)"
-      notes={[
-        '予約済みの座席がある枠は変更不可（I0036）、中止だけできる（W0037→I0038）',
-        '中止は Screening.status = CANCELLED、cancelledAt を記録。予約は返金して会員に通知',
-      ]}
-    />
+    <>
+      <PageHeader
+        title="上映スケジュール編集"
+        crumbs={[{ label: '上映スケジュール', href: adminRoutes.schedules() }, { label: '上映スケジュール編集' }]}
+      />
+      <ScheduleForm
+        mode="edit"
+        screeningId={id}
+        movies={movies}
+        screens={screens}
+        today={currentBusinessDate()}
+        reservedSeats={reservedSeats}
+        reservedBookingCount={reservedBookingCount}
+        cancelled={screening.status === 'CANCELLED'}
+        initial={{
+          movieId: screening.movieId.toString(),
+          screenId: screening.screenId.toString(),
+          date: jstDateString(screening.startTime),
+          time: jstTimeString(screening.startTime),
+        }}
+      />
+    </>
   );
 }

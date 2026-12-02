@@ -1,23 +1,34 @@
 import type { Metadata } from 'next';
-import ComingSoon from '@/components/admin/ComingSoon';
+import { notFound } from 'next/navigation';
+import PageHeader from '@/components/admin/PageHeader';
+import { prisma } from '@/lib/prisma';
 import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminPage } from '@/lib/admin/session';
+import ScreenForm from '../../ScreenForm';
+import { screenTypeLabel } from '../../validation';
 
 export const metadata: Metadata = { title: 'スクリーン編集' };
 
-/** 12 スクリーン編集（未実装：担当者が置き換える） */
-export default async function Page() {
+/** 12 スクリーン編集（運営管理者のみ） */
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   await requireAdminPage({ adminOnly: true });
+  const { id } = await params;
+  if (!/^\d+$/.test(id)) notFound();
+  const screen = await prisma.screen.findUnique({
+    where: { id: BigInt(id) },
+    include: { previewAreas: { orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] } },
+  });
+  if (!screen) notFound();
+
   return (
-    <ComingSoon
-      no="12"
-      title="スクリーン編集"
-      crumbs={[{ label: 'スクリーン', href: adminRoutes.screens() }, { label: 'スクリーン編集' }]}
-      spec="画面設計書(スクリーン編集)"
-      notes={[
-        '状態は Screen.status（ACTIVE＝稼働中／SUSPENDED＝停止）。今後の上映枠があれば停止不可（E0042）',
-        '視点プレビューは ScreenPreviewArea（最大10件）',
-      ]}
-    />
+    <>
+      <PageHeader title="スクリーン編集" crumbs={[{ label: 'スクリーン', href: adminRoutes.screens() }, { label: 'スクリーン編集' }]} />
+      <ScreenForm
+        screenId={id}
+        info={{ name: screen.conceptName, typeLabel: screenTypeLabel(screen.conceptName), seatCount: screen.seatCount }}
+        initialStatus={screen.status}
+        initialAreas={screen.previewAreas.map((a) => ({ name: a.name, url: a.imageUrl }))}
+      />
+    </>
   );
 }
