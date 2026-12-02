@@ -1,21 +1,48 @@
 import type { Metadata } from 'next';
-import ComingSoon from '@/components/admin/ComingSoon';
+import { notFound } from 'next/navigation';
+import PageHeader from '@/components/admin/PageHeader';
+import { toDateInputValue } from '@/lib/admin/dates';
 import { adminRoutes } from '@/lib/admin/routes';
+import { requireAdminPage } from '@/lib/admin/session';
+import MovieForm from '../../MovieForm';
+import { getMovie } from '../../queries';
 
 export const metadata: Metadata = { title: '映画編集' };
 
-/** 06 映画編集（未実装：担当者が置き換える） */
-export default function Page() {
+/** 06 映画編集 */
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdminPage();
+  const { id } = await params;
+  const movie = await getMovie(id);
+  if (!movie) notFound();
+
   return (
-    <ComingSoon
-      no="06"
-      title="映画編集"
-      crumbs={[{ label: '映画管理', href: adminRoutes.movies() }, { label: '映画編集' }]}
-      spec="画面設計書(映画編集)"
-      notes={[
-        '映画登録と同じフォームを使う',
-        '保存・キャンセル→映画詳細、削除→映画一覧（?msg=I0002）',
-      ]}
-    />
+    <>
+      <PageHeader
+        title="映画編集"
+        crumbs={[
+          { label: '映画管理', href: adminRoutes.movies() },
+          { label: movie.titleJa, href: adminRoutes.movieDetail(id) },
+          { label: '映画編集' },
+        ]}
+      />
+      <MovieForm
+        mode="edit"
+        movieId={id}
+        initial={{
+          title: movie.titleJa,
+          genres: movie.genreList,
+          runtime: String(movie.durationMinutes),
+          releaseDate: toDateInputValue(movie.releaseDate),
+          ageRating: movie.ageRating,
+          directors: movie.directors,
+          cast: movie.cast,
+          synopsis: movie.description ?? '',
+          trailerUrl: movie.trailerUrl ?? '',
+          isPublic: movie.isActive,
+          posterUrl: movie.posterImageUrl,
+        }}
+      />
+    </>
   );
 }

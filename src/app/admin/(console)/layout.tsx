@@ -4,6 +4,7 @@ import AdminSideMenu from '@/components/admin/AdminSideMenu';
 import LogoutButton from '@/components/admin/LogoutButton';
 import IdleTimeout from '@/components/admin/IdleTimeout';
 import { ConfirmProvider } from '@/components/admin/ConfirmDialog';
+import { UnsavedGuardProvider } from '@/components/admin/UnsavedGuard';
 import { FlashMessage } from '@/components/admin/Message';
 import { ADMIN_ROLE_LABEL } from '@/lib/admin/constants';
 import { requireAdminPage } from '@/lib/admin/session';
@@ -17,25 +18,27 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
 
   return (
     <ConfirmProvider>
-      <header className="adm-header">
-        <span className="adm-header__brand">HAL CINEMA 管理</span>
-        <div className="adm-header__user">
-          <span className="adm-header__name">
-            {user.name}（{ADMIN_ROLE_LABEL[user.role]}）
-          </span>
-          <LogoutButton />
+      <UnsavedGuardProvider>
+        <header className="adm-header">
+          <span className="adm-header__brand">HAL CINEMA 管理</span>
+          <div className="adm-header__user">
+            <span className="adm-header__name">
+              {user.name}（{ADMIN_ROLE_LABEL[user.role]}）
+            </span>
+            <LogoutButton />
+          </div>
+        </header>
+        <div className="adm-shell">
+          <AdminSideMenu role={user.role} />
+          <main className="adm-main">
+            <Suspense>
+              <FlashMessage />
+            </Suspense>
+            {children}
+          </main>
         </div>
-      </header>
-      <div className="adm-shell">
-        <AdminSideMenu role={user.role} />
-        <main className="adm-main">
-          <Suspense>
-            <FlashMessage />
-          </Suspense>
-          {children}
-        </main>
-      </div>
-      <IdleTimeout />
+        <IdleTimeout />
+      </UnsavedGuardProvider>
     </ConfirmProvider>
   );
 }
