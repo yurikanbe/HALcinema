@@ -1,23 +1,158 @@
 import type { Metadata } from 'next';
-import ComingSoon from '@/components/admin/ComingSoon';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import PageHeader from '@/components/admin/PageHeader';
+import { formatDate, formatDateTime } from '@/lib/admin/dates';
+import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminPage } from '@/lib/admin/session';
+import { BOOKING_STATUS_BADGE } from '../../reservations/queries';
+import MemberActions from '../MemberActions';
+import { MEMBER_STATUS_LABEL, getMemberDetail } from '../queries';
 
 export const metadata: Metadata = { title: '会員詳細' };
 
-/** 16 会員詳細（未実装：担当者が置き換える） */
-export default async function Page() {
+const yen = new Intl.NumberFormat('ja-JP');
+
+/** 16 会員詳細（運営管理者のみ） */
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   await requireAdminPage({ adminOnly: true });
+  const { id } = await params;
+  const detail = await getMemberDetail(id);
+  if (!detail) notFound();
+  const { member, favorites, bookings, seatMoves } = detail;
+
   return (
-    <ComingSoon
-      no="16"
-      title="会員詳細"
-      crumbs={[{ label: '会員', href: adminRoutes.members() }, { label: '会員詳細' }]}
-      spec="画面設計書(会員詳細)"
-      notes={[
-        '利用停止は User.status = SUSPENDED、suspendedReason（200文字）、suspendedAt',
-        '停止中の会員は予約サイトにログインできない（src/lib/auth.ts 対応済み）',
-      ]}
-    />
+    <>
+      <PageHeader
+        title="会員詳細"
+        crumbs={[{ label: '会員', href: adminRoutes.members() }, { label: member.name }]}
+        actions={
+          <>
+            <Link href={adminRoutes.members()} className="adm-btn">
+              一覧へ戻る
+            </Link>
+            <MemberActions memberId={member.id} memberName={member.name} status={member.status} />
+          </>
+        }
+      />
+
+      <div className="adm-stack">
+        <section className="adm-panel">
+          <dl className="adm-dl">
+            <dt>会員ID</dt>
+            <dd>{member.memberId}</dd>
+            <dt>名前</dt>
+            <dd>{member.name}</dd>
+            <dt>メールアドレス</dt>
+            <dd>{member.email}</dd>
+            <dt>登録日</dt>
+            <dd>{formatDate(member.createdAt)}</dd>
+            <dt>最終ログイン日時</dt>
+            <dd>{member.lastLoginAt ? formatDateTime(member.lastLoginAt) : '—'}</dd>
+            <dt>利用状態</dt>
+            <dd>
+              <span className={`adm-badge ${member.status === 'ACTIVE' ? 'adm-badge--blue' : 'adm-badge--red'}`}>{MEMBER_STATUS_LABEL[member.status]}</span>
+            </dd>
+            {member.status === 'SUSPENDED' && (
+              <>
+                <dt>停止理由</dt>
+                <dd style={{ whiteSpace: 'pre-wrap' }}>
+                  {member.suspendedReason ?? '—'}
+                  {member.suspendedAt && <span className="adm-muted">（{formatDateTime(member.suspendedAt)}）</span>}
+                </dd>
+              </>
+            )}
+          </dl>
+        </section>
+
+        <section>
+          <h2 className="adm-section-title">推し登録</h2>
+          {favorites.length === 0 ? (
+            <p className="adm-muted">登録はありません</p>
+          ) : (
+            <div className="adm-chips">
+              {favorites.map((f) => (
+                <span key={f.id} className="adm-chip adm-chip--plain">
+                  {f.name}
+                </span>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section>
+          <h2 className="adm-section-title">予約履歴</h2>
+          <div className="adm-table-wrap">
+            {bookings.length === 0 ? (
+              <p className="adm-empty">{msg('I0006')}</p>
+            ) : (
+              <table className="adm-table">
+                <thead>
+                  <tr>
+                    <th>予約日</th>
+                    <th>作品名</th>
+                    <th>上映日時</th>
+                    <th>スクリーン</th>
+                    <th>座席</th>
+                    <th className="num">金額</th>
+                    <th>予約状態</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {bookings.map((b) => (
+                    <tr key={b.id}>
+                      <td>{formatDate(b.createdAt)}</td>
+                      <td>{b.movieTitle}</td>
+                      <td>{formatDateTime(b.startTime)}</td>
+                      <td>{b.screenName}</td>
+                      <td>{b.seats || '—'}</td>
+                      <td className="num">{yen.format(b.totalAmount)}円</td>
+                      <td>
+                        <span className={`adm-badge ${BOOKING_STATUS_BADGE[b.status]}`}>{b.statusLabel}</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </section>
+
+        <section>
+          <h2 className="adm-section-title">座席交換履歴</h2>
+          <div className="adm-table-wrap">
+            {seatMoves.length === 0 ? (
+              <p className="adm-empty">{msg('I0006')}</p>
+            ) : (
+              <table className="adm-table">
+                <thead>
+                  <tr>
+                    <th>交換日時</th>
+                    <th>役割</th>
+                    <th>交換前 → 交換後</th>
+                    <th className="num">交換金額</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {seatMoves.map((m) => (
+                    <tr key={m.id}>
+                      <td>{formatDateTime(m.at)}</td>
+                      <td>{m.role}</td>
+                      <td>
+                        {m.before} → {m.after}
+                      </td>
+                      <td className="num">
+                        {m.amountLabel} {yen.format(m.amount)}円
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </section>
+      </div>
+    </>
   );
 }
