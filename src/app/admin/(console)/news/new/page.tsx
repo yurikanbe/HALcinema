@@ -1,21 +1,37 @@
 import type { Metadata } from 'next';
-import ComingSoon from '@/components/admin/ComingSoon';
+import PageHeader from '@/components/admin/PageHeader';
 import { adminRoutes } from '@/lib/admin/routes';
+import { requireAdminPage } from '@/lib/admin/session';
+import { listMoviesForSelect } from '../../schedules/queries';
+import AnnouncementForm from '../AnnouncementForm';
+import { listCreatorsForSelect } from '../queries';
 
-export const metadata: Metadata = { title: 'お知らせ作成・編集' };
+export const metadata: Metadata = { title: 'お知らせ作成' };
 
-/** 18 お知らせ作成・編集（未実装：担当者が置き換える） */
-export default function Page() {
+/** 18 お知らせ作成 */
+export default async function Page() {
+  await requireAdminPage();
+  const [movies, creators] = await Promise.all([listMoviesForSelect(), listCreatorsForSelect()]);
   return (
-    <ComingSoon
-      no="18"
-      title="お知らせ作成・編集"
-      crumbs={[{ label: 'お知らせ', href: adminRoutes.news() }, { label: 'お知らせ作成' }]}
-      spec="画面設計書(お知らせ作成・編集)"
-      notes={[
-        '配信するとアプリ内通知（UserNotification に announcementId を付けて作成）と、メール（src/lib/admin/mailer.ts）',
-        '予約配信は status = SCHEDULED、scheduledAt',
-      ]}
-    />
+    <>
+      <PageHeader title="お知らせ作成" crumbs={[{ label: 'お知らせ', href: adminRoutes.news() }, { label: 'お知らせ作成' }]} />
+      <AnnouncementForm
+        readOnly={false}
+        movies={movies.map((m) => ({ id: m.id, title: m.title }))}
+        creators={creators}
+        initial={{
+          title: '',
+          body: '',
+          relatedMovieId: '',
+          target: 'ALL_MEMBERS',
+          targetCreatorId: '',
+          targetMovieId: '',
+          sendInApp: true,
+          sendEmail: true,
+          timing: 'now',
+          scheduledAt: '',
+        }}
+      />
+    </>
   );
 }

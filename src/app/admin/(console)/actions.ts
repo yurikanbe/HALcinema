@@ -3,6 +3,7 @@
 import { prisma } from '@/lib/prisma';
 import { jstDbDate, startOfJstDay, startOfJstMonth } from '@/lib/admin/dates';
 import { requireAdminAction } from '@/lib/admin/session';
+import { deliverDueAnnouncements } from './news/delivery';
 
 /**
  * ダッシュボードの各領域のデータ。領域ごとに取得し、失敗した領域だけ E0006 を表示する。
@@ -79,6 +80,8 @@ export interface TodoData {
 /** 要対応：公開日が7日以内で上映枠がない映画、配信待ち（予約配信）のお知らせ */
 export async function loadTodos(): Promise<TodoData> {
   await requireAdminAction();
+  // 予約配信は自動では動かない。ダッシュボードを開いたとき、時刻が来た予約配信を先に配信する
+  await deliverDueAnnouncements().catch((e) => console.error('[dashboard] 予約配信の実行に失敗しました', e));
   const [movies, news] = await Promise.all([
     prisma.movie.findMany({
       where: {
