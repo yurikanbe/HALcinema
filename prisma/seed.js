@@ -41,6 +41,33 @@ function addDays(dateString, days) {
 const BASE_SCREENING_DATE = toIsoDate(new Date());
 const SCREENING_DAY_OFFSETS = [0, 1, 2, 3];
 
+// 人物のふりがな（映画情報管理システムの人物一覧の並び順に使う）。
+// デモ用の読み。正しい読みは管理画面の「人物編集」で直せる。
+const DIRECTOR_KANA = {
+  蓮井隆弘: 'はすいたかひろ',
+  矢嶋哲生: 'やじまてつお',
+  'ジョン・M・チュウ': 'じょん・えむ・ちゅう',
+  'アーロン・ホーヴァス, マイケル・ジェレニック': 'あーろん・ほーゔぁす　まいける・じぇれにっく',
+  福田雄一: 'ふくだゆういち',
+  川村泰祐: 'かわむらたいすけ',
+  'デヴィッド・フランケル': 'でゔぃっど・ふらんける',
+  中江功: 'なかえいさお',
+  'フィル・ロード, クリストファー・ミラー': 'ふぃる・ろーど　くりすとふぁー・みらー',
+  松田圭太: 'まつだけいた',
+  及川啓: 'おいかわけい',
+  'アンドリュー・スタントン': 'あんどりゅー・すたんとん',
+  'ジョン・ファヴロー': 'じょん・ふぁゔろー',
+  佐藤信介: 'さとうしんすけ',
+  渡辺正樹: 'わたなべまさき',
+  松木彩: 'まつきあや',
+  本広克行: 'もとひろかつゆき',
+  長沼範裕: 'ながぬまのりひろ',
+  黒沢清: 'くろさわきよし',
+  'アントワーン・フークア': 'あんとわーん・ふーくあ',
+  瀧悠輔: 'たきゆうすけ',
+  是枝裕和: 'これえだひろかず',
+};
+
 function toDirectors(value) {
   if (!value) return '';
   return Array.isArray(value) ? value.join(', ') : value;
@@ -138,6 +165,7 @@ async function seedMovies() {
       const creator = await prisma.creator.create({
         data: {
           name: directors,
+          nameKana: DIRECTOR_KANA[directors] ?? null,
           role: 'DIRECTOR',
         },
       });
@@ -302,6 +330,9 @@ async function seedDemoUsers() {
   const accounts = [
     { email: 'demo-a@halcinema.test', name: 'デモユーザーA', role: 'MEMBER' },
     { email: 'demo-b@halcinema.test', name: 'デモユーザーB', role: 'MEMBER' },
+    { email: 'demo-c@halcinema.test', name: 'デモユーザーC', role: 'MEMBER' },
+    // 利用停止中の会員（会員一覧・ログイン拒否の確認用）
+    { email: 'demo-suspended@halcinema.test', name: 'デモ停止会員', role: 'MEMBER', status: 'SUSPENDED', suspendedReason: 'デモ用：利用規約に違反したため' },
     { email: 'demo-admin@halcinema.test', name: 'デモ管理者', role: 'ADMIN' },
     // 映画情報管理システム（/admin）の運営スタッフ確認用
     { email: 'demo-staff@halcinema.test', name: 'デモスタッフ', role: 'STAFF' },
@@ -317,6 +348,9 @@ async function seedDemoUsers() {
         passwordHash,
         name: account.name,
         role: account.role,
+        status: account.status ?? 'ACTIVE',
+        suspendedReason: account.suspendedReason ?? null,
+        suspendedAt: account.status === 'SUSPENDED' ? new Date() : null,
       },
       update: {
         name: account.name,
@@ -324,10 +358,156 @@ async function seedDemoUsers() {
         passwordHash,
         failedLoginCount: 0,
         lockedUntil: null,
-        status: 'ACTIVE',
+        status: account.status ?? 'ACTIVE',
+        suspendedReason: account.suspendedReason ?? null,
+        suspendedAt: account.status === 'SUSPENDED' ? new Date() : null,
       },
     });
   }
+}
+
+/**
+ * 映画情報管理システム（/admin）のデモデータ。
+ *  - 推し登録（予約サイトに登録画面がないので、ここで作る）
+ *  - 今日の上映に、支払い済みの予約（売上サマリー・予約一覧・会員詳細）と、キャンセル済みの予約
+ *  - 成立した座席交換（APPROVED）1件
+ *  - お知らせ：下書き・予約配信・配信済みが1件ずつ
+ * 利用停止中の会員は seedDemoUsers で作る。
+ */
+async function seedAdminDemoData() {
+  const user = async (email) => prisma.user.findUniqueOrThrow({ where: { email } });
+  const [a, b, c, admin] = await Promise.all([
+    user('demo-a@halcinema.test'),
+    user('demo-b@halcinema.test'),
+    user('demo-c@halcinema.test'),
+    user('demo-admin@halcinema.test'),
+  ]);
+
+  // 推し登録：監督（人物）を数名の会員が登録している
+  const creators = await prisma.creator.findMany({ orderBy: { id: 'asc' }, take: 6 });
+  const favorites = [
+    [a, [0, 1, 2]],
+    [b, [0, 3]],
+    [c, [1]],
+  ];
+  await prisma.userFavorite.createMany({
+    data: favorites.flatMap(([member, indexes]) => indexes.filter((i) => creators[i]).map((i) => ({ userId: member.id, creatorId: creators[i].id }))),
+  });
+
+  // 予約：今日の上映から、スクリーンの種類（Starry／Abyss／Cyber）ごとに2回ずつ選ぶ
+  const dayStart = toDateTime(BASE_SCREENING_DATE, '00:00');
+  const todays = await prisma.screening.findMany({
+    where: { startTime: { gte: dayStart, lt: addMinutes(dayStart, 24 * 60) }, status: 'SCHEDULED' },
+    include: { screen: true },
+    orderBy: { startTime: 'asc' },
+  });
+  const pick = (type) => todays.filter((s) => s.screen.conceptName.startsWith(type)).slice(0, 2);
+  const [st1, st2] = pick('Starry');
+  const [ab1, ab2] = pick('Abyss');
+  const [cy1] = pick('Cyber');
+  if (!st1 || !ab1 || !cy1) {
+    console.warn('今日の上映が足りないため、予約のデモデータは作りません');
+  } else {
+    const ticketTypes = await prisma.ticketType.findMany({ orderBy: { id: 'asc' } });
+    const price = (i) => ticketTypes[i].basePrice;
+    let seq = 0;
+
+    // 予約を作る。seats は [座席のインデックス, 券種のインデックス] の並び
+    const book = async ({ member, guest, screening, seats, status = 'CONFIRMED', second = false }) => {
+      const seatRows = await prisma.seat.findMany({ where: { screenId: screening.screenId }, orderBy: { id: 'asc' } });
+      const total = seats.reduce((sum, [, t]) => sum + price(t), 0);
+      const paid = status === 'CONFIRMED';
+      const booking = await prisma.booking.create({
+        data: {
+          userId: member?.id ?? null,
+          screeningId: screening.id,
+          bookingNumber: `HAL-DEMO-${String(++seq).padStart(3, '0')}`,
+          bookingType: member ? 'MEMBER' : 'GUEST',
+          guestName: guest?.name ?? null,
+          guestEmail: guest?.email ?? null,
+          totalAmount: total,
+          paymentMethod: 'CREDIT_CARD',
+          paymentStatus: paid ? 'COMPLETED' : 'REFUNDED',
+          status,
+          cancelledAt: paid ? null : new Date(),
+          isSecondMovie: second,
+          bookingSeats: { create: seats.map(([s, t]) => ({ screeningId: screening.id, seatId: seatRows[s].id, ticketTypeId: ticketTypes[t].id, unitPrice: price(t) })) },
+        },
+        include: { bookingSeats: true },
+      });
+      await prisma.payment.create({
+        data: {
+          bookingId: booking.id,
+          provider: 'mock',
+          providerTransactionId: `demo-${booking.bookingNumber}`,
+          method: 'CREDIT_CARD',
+          amount: total,
+          status: paid ? 'COMPLETED' : 'REFUNDED',
+          paidAt: new Date(),
+          refundedAt: paid ? null : new Date(),
+        },
+      });
+      return booking;
+    };
+
+    const b1 = await book({ member: a, screening: st1, seats: [[12, 0], [13, 0]] });
+    const b2 = await book({ member: b, screening: st1, seats: [[24, 0]] });
+    await book({ member: a, screening: ab1, seats: [[22, 1]] });
+    await book({ member: c, screening: cy1, seats: [[11, 0], [12, 3]] });
+    await book({ guest: { name: 'デモゲスト', email: 'guest@halcinema.test' }, screening: ab2 ?? ab1, seats: [[30, 0]] });
+    await book({ member: b, screening: st2 ?? st1, seats: [[40, 0]], status: 'CANCELLED' });
+
+    // 座席交換：デモユーザーA（申請側）とデモユーザーB（受けた側）が席を入れ替えた。追加料金100円・キャッシュバック100円
+    const reqSeat = b1.bookingSeats[0];
+    const tgtSeat = b2.bookingSeats[0];
+    await prisma.bookingSeat.update({ where: { id: reqSeat.id }, data: { seatId: tgtSeat.seatId } });
+    await prisma.bookingSeat.update({ where: { id: tgtSeat.id }, data: { seatId: reqSeat.seatId } });
+    await prisma.seatMoveRequest.create({
+      data: {
+        requesterUserId: a.id,
+        screeningId: st1.id,
+        requesterBookingSeatId: reqSeat.id,
+        targetBookingSeatId: tgtSeat.id,
+        requesterBookingId: b1.id,
+        targetBookingId: b2.id,
+        fee: 100,
+        cashbackAmount: 100,
+        status: 'APPROVED',
+        respondedAt: new Date(),
+      },
+    });
+  }
+
+  // お知らせ：下書き・予約配信・配信済みを1件ずつ
+  const tomorrow10 = toDateTime(addDays(BASE_SCREENING_DATE, 1), '10:00');
+  await prisma.memberAnnouncement.create({
+    data: { title: '年末年始の営業時間のお知らせ（下書き）', body: '年末年始の営業時間は、後日あらためてお知らせします。', target: 'ALL_MEMBERS', status: 'DRAFT', createdById: admin.id },
+  });
+  await prisma.memberAnnouncement.create({
+    data: {
+      title: '推しの監督の新作情報（予約配信）',
+      body: '推し登録をしている監督の新作について、お知らせします。',
+      target: 'CREATOR_FANS',
+      targetCreatorId: creators[0]?.id ?? null,
+      status: 'SCHEDULED',
+      scheduledAt: tomorrow10,
+      createdById: admin.id,
+    },
+  });
+  const sent = await prisma.memberAnnouncement.create({
+    data: {
+      title: 'HAL CINEMA 冬の上映ラインナップ',
+      body: '冬の上映ラインナップを公開しました。\nぜひご覧ください。',
+      target: 'ALL_MEMBERS',
+      status: 'SENT',
+      sentAt: new Date(),
+      recipientCount: 3,
+      createdById: admin.id,
+    },
+  });
+  await prisma.userNotification.createMany({
+    data: [a, b, c].map((member) => ({ userId: member.id, kind: 'GENERAL', title: sent.title, body: sent.body, announcementId: sent.id })),
+  });
 }
 
 // 料金設定（映画情報管理システム）は1行だけ持つ
@@ -344,6 +524,7 @@ async function main() {
   await seedScreenings(movieIdBySlug, screenIdByKey);
   await seedSecondMovieAndConcession(screenIdByKey);
   await seedDemoUsers();
+  await seedAdminDemoData();
 
   const counts = {
     movies: await prisma.movie.count(),
@@ -357,6 +538,9 @@ async function main() {
     demoUsers: await prisma.user.count({
       where: { email: { endsWith: '@halcinema.test' } },
     }),
+    bookings: await prisma.booking.count(),
+    favorites: await prisma.userFavorite.count(),
+    announcements: await prisma.memberAnnouncement.count(),
   };
 
   console.log('Seed completed:', counts);

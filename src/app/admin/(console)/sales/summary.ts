@@ -23,6 +23,19 @@ export interface SalesSummary {
 
 const SCREEN_TYPES = ['Starry', 'Abyss', 'Cyber'] as const;
 
+/** 期間（上映日）の総売上だけを返す。ダッシュボードの「今月の売上」で使い、売上サマリーの総売上と同じルールで数える */
+export async function getTotalSales(from: string, to: string): Promise<number> {
+  const sum = await prisma.booking.aggregate({
+    _sum: { totalAmount: true },
+    where: {
+      status: 'CONFIRMED',
+      paymentStatus: 'COMPLETED',
+      screening: { startTime: { gte: new Date(`${from}T00:00:00+09:00`), lt: new Date(`${addDays(to, 1)}T00:00:00+09:00`) } },
+    },
+  });
+  return sum._sum.totalAmount ?? 0;
+}
+
 export async function getSalesSummary(from: string, to: string): Promise<SalesSummary> {
   const range = { gte: new Date(`${from}T00:00:00+09:00`), lt: new Date(`${addDays(to, 1)}T00:00:00+09:00`) };
 
