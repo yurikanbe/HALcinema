@@ -1,20 +1,36 @@
 import type { Metadata } from 'next';
-import ComingSoon from '@/components/admin/ComingSoon';
+import { notFound } from 'next/navigation';
+import PageHeader from '@/components/admin/PageHeader';
 import { adminRoutes } from '@/lib/admin/routes';
+import { requireAdminPage } from '@/lib/admin/session';
+import { listMoviesForSelect } from '../../../schedules/queries';
+import AnnouncementForm from '../../AnnouncementForm';
+import { deliverDueAnnouncements } from '../../delivery';
+import { getAnnouncement, listCreatorsForSelect } from '../../queries';
 
-export const metadata: Metadata = { title: 'お知らせ作成・編集' };
+export const metadata: Metadata = { title: 'お知らせ編集' };
 
-/** 18 お知らせ作成・編集（未実装：担当者が置き換える） */
-export default function Page() {
+/** 18 お知らせ編集。配信済み、または配信時刻を過ぎた予約配信は閲覧のみ */
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdminPage();
+  const { id } = await params;
+  // 時刻が来た予約配信は、先に配信してから開く
+  await deliverDueAnnouncements().catch((e) => console.error('[news] 予約配信の実行に失敗しました', e));
+  const [announcement, movies, creators] = await Promise.all([getAnnouncement(id), listMoviesForSelect(), listCreatorsForSelect()]);
+  if (!announcement) notFound();
+
   return (
-    <ComingSoon
-      no="18"
-      title="お知らせ作成・編集"
-      crumbs={[{ label: 'お知らせ', href: adminRoutes.news() }, { label: 'お知らせ編集' }]}
-      spec="画面設計書(お知らせ作成・編集)"
-      notes={[
-        '配信済みは閲覧のみ',
-      ]}
-    />
+    <>
+      <PageHeader title="お知らせ編集" crumbs={[{ label: 'お知らせ', href: adminRoutes.news() }, { label: 'お知らせ編集' }]} />
+      <AnnouncementForm
+        announcementId={announcement.id}
+        status={announcement.status}
+        readOnly={announcement.readOnly}
+        sentInfo={{ sentAt: announcement.sentAt?.toISOString() ?? null, recipientCount: announcement.recipientCount }}
+        movies={movies.map((m) => ({ id: m.id, title: m.title }))}
+        creators={creators}
+        initial={announcement.input}
+      />
+    </>
   );
 }
