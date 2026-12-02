@@ -1,0 +1,80 @@
+/* 映画詳細：ポスターと情報の2列、右上の「…」メニュー */
+.detail {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.poster {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  background: var(--adm-gray-soft);
+  border: 1px solid var(--adm-line);
+}
+
+@media (max-width: 720px) {
+  .detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .poster {
+    max-width: 220px;
+  }
+}
+
+.menu {
+  position: relative;
+}
+
+.menuError {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 30;
+  width: 360px;
+  max-width: 80vw;
+  margin-top: 4px;
+}
+
+.menu summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 6px 12px;
+  border: 1px solid var(--adm-line);
+  border-radius: 3px;
+  background: #fff;
+  user-select: none;
+}
+
+.menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.menuList {
+  position: absolute;
+  right: 0;
+  z-index: 20;
+  min-width: 120px;
+  margin-top: 4px;
+  padding: 4px 0;
+  background: #fff;
+  border: 1px solid var(--adm-line);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.menuList button {
+  display: block;
+  width: 100%;
+  padding: 8px 14px;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.menuList button:hover {
+  background: #f3f6fb;
+}

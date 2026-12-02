@@ -1,0 +1,132 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import type { CreatorRole } from '@prisma/client';
+import { prisma } from '@/lib/prisma';
+import { msg } from '@/lib/admin/messages';
+import { adminRoutes } from '@/lib/admin/routes';
+import { requireAdminAction } from '@/lib/admin/session';
+import { saveImage } from '@/lib/admin/uploads';
+import { isAcceptedImage, PHOTO_MAX_BYTES, validatePerson, type FieldErrors } from '@/lib/admin/validation';
+import { FORM_ERROR, type ActionResult } from '../movies/shared';
+
+function readPersonForm(fd: FormData) {
+  const text = (key: string) => String(fd.get(key) ?? '');
+  const file = fd.get('photo');
+  return {
+    photo: file instanceof File && file.size > 0 ? file : null,
+    values: {
+      name: text('name').trim(),
+      kana: text('kana').trim(),
+      isDirector: text('isDirector') === 'true',
+      isActor: text('isActor') === 'true',
+      profile: text('profile'),
+    },
+  };
+}
+
+function toRole(isDirector: boolean, isActor: boolean): CreatorRole {
+  return isDirector && isActor ? 'BOTH' : isDirector ? 'DIRECTOR' : 'ACTOR';
+}
+
+/** 入力チェック（クライアントと同じ validatePerson ＋ 写真・重複） */
+async function checkPerson(fd: FormData, selfId?: bigint) {
+  const { values, photo } = readPersonForm(fd);
+  const errors: FieldErrors = validatePerson(values);
+  if (photo && !isAcceptedImage(photo, PHOTO_MAX_BYTES)) errors.photo = msg('E0050');
+  // 同じ名前＋ふりがなが登録済みなら E0051
+  if (!errors.name && !errors.kana) {
+    const same = await prisma.creator.findFirst({
+      where: { name: values.name, nameKana: values.kana, ...(selfId ? { id: { not: selfId } } : {}) },
+      select: { id: true },
+    });
+    if (same) errors.name = msg('E0051');
+  }
+  return { values, photo, errors };
+}
+
+export async function createPerson(fd: FormData): Promise<ActionResult> {
+  await requireAdminAction();
+  const { values, photo, errors } = await checkPerson(fd);
+  if (Object.keys(errors).length > 0) return { errors };
+
+  try {
+    const imageUrl = photo ? await saveImage(photo, 'people') : null;
+    await prisma.creator.create({
+      data: {
+        name: values.name,
+        nameKana: values.kana,
+        role: toRole(values.isDirector, values.isActor),
+        profile: values.profile.trim() || null,
+        imageUrl,
+      },
+    });
+  } catch {
+    return { errors: { [FORM_ERROR]: msg('E0006') } };
+  }
+
+  revalidatePath(adminRoutes.people());
+  redirect(`${adminRoutes.people()}?msg=I0001`);
+}
+
+export async function updatePerson(idText: string, fd: FormData): Promise<ActionResult> {
+  await requireAdminAction();
+  if (!/^\d+$/.test(idText)) return { errors: { [FORM_ERROR]: msg('E0006') } };
+  const id = BigInt(idText);
+  const current = await prisma.creator.findUnique({ where: { id }, select: { imageUrl: true } });
+  if (!current) return { errors: { [FORM_ERROR]: msg('E0006') } };
+
+  const { values, photo, errors } = await checkPerson(fd, id);
+  if (Object.keys(errors).length > 0) return { errors };
+
+  try {
+    const imageUrl = photo ? await saveImage(photo, 'people') : current.imageUrl;
+    await prisma.creator.update({
+      where: { id },
+      data: {
+        name: values.name,
+        nameKana: values.kana,
+        role: toRole(values.isDirector, values.isActor),
+        profile: values.profile.trim() || null,
+        imageUrl,
+      },
+    });
+  } catch {
+    return { errors: { [FORM_ERROR]: msg('E0006') } };
+  }
+
+  revalidatePath(adminRoutes.people());
+  redirect(`${adminRoutes.people()}?msg=I0001`);
+}
+
+/** 削除確認に出す「ひも付く映画の本数」と「推し登録している会員数」 */
+export async function getPersonDeleteInfo(idText: string): Promise<{ movieCount: number; fanCount: number }> {
+  await requireAdminAction();
+  if (!/^\d+$/.test(idText)) return { movieCount: 0, fanCount: 0 };
+  const id = BigInt(idText);
+  const [movies, fanCount] = await Promise.all([
+    prisma.movieCreator.findMany({ where: { creatorId: id }, select: { movieId: true }, distinct: ['movieId'] }),
+    prisma.userFavorite.count({ where: { creatorId: id } }),
+  ]);
+  return { movieCount: movies.length, fanCount };
+}
+
+/** 映画にひも付いていれば E0052（映画の本数）。できたら I0002 付きで人物一覧へ */
+export async function deletePerson(idText: string): Promise<ActionResult> {
+  await requireAdminAction();
+  if (!/^\d+$/.test(idText)) return { errors: { [FORM_ERROR]: msg('E0006') } };
+  const id = BigInt(idText);
+
+  try {
+    const { movieCount } = await getPersonDeleteInfo(idText);
+    if (movieCount > 0) return { errors: { [FORM_ERROR]: msg('E0052', movieCount) } };
+    // 推し登録（user_favorites）は一緒に消える
+    await prisma.creator.delete({ where: { id } });
+  } catch {
+    return { errors: { [FORM_ERROR]: msg('E0006') } };
+  }
+
+  revalidatePath(adminRoutes.people());
+  redirect(`${adminRoutes.people()}?msg=I0002`);
+}
