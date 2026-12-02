@@ -11,7 +11,7 @@ export const UPLOAD_ROOT = path.resolve(process.env.UPLOAD_DIR ?? path.join(proc
 
 const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png' };
 
-export async function saveImage(file: File, folder: 'movies' | 'people'): Promise<string> {
+export async function saveImage(file: File, folder: 'movies' | 'people' | 'screens'): Promise<string> {
   const ext = EXT[file.type];
   if (!ext) throw new Error('UNSUPPORTED_TYPE');
   const name = `${Date.now().toString(36)}-${randomBytes(6).toString('hex')}.${ext}`;

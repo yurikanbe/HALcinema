@@ -52,9 +52,9 @@ export async function ensureUpcomingScreenings(): Promise<void> {
   const today = toIsoDateJst(new Date());
   const targetDates = Array.from({ length: RESERVABLE_DAY_COUNT }, (_, i) => addDaysIso(today, i));
 
+  // 中止した枠も「ある」と数える（枠をすべて中止した日に、また補充して重ならないようにする）
   const existingDates = await prisma.screening.findMany({
     where: {
-      status: 'SCHEDULED',
       startTime: {
         gte: new Date(`${targetDates[0]}T00:00:00+09:00`),
         lt: new Date(`${addDaysIso(targetDates[targetDates.length - 1], 1)}T00:00:00+09:00`),
@@ -69,7 +69,8 @@ export async function ensureUpcomingScreenings(): Promise<void> {
 
   const [movies, screens] = await Promise.all([
     prisma.movie.findMany({ select: { id: true, slug: true } }),
-    prisma.screen.findMany({ select: { id: true, conceptName: true, theater: { select: { name: true } } } }),
+    // 稼働中のスクリーンにだけ補充する（停止中のスクリーンには補充しない）
+    prisma.screen.findMany({ where: { status: 'ACTIVE' }, select: { id: true, conceptName: true, theater: { select: { name: true } } } }),
   ]);
   const movieIdBySlug = new Map(movies.map((m) => [m.slug, m.id]));
   const screenIdByKey = new Map(screens.map((s) => [s.conceptName, s.id]));
