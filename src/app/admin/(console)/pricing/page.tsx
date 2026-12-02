@@ -1,22 +1,36 @@
 import type { Metadata } from 'next';
-import ComingSoon from '@/components/admin/ComingSoon';
+import PageHeader from '@/components/admin/PageHeader';
+import { prisma } from '@/lib/prisma';
 import { requireAdminPage } from '@/lib/admin/session';
+import PricingForm from './PricingForm';
 
 export const metadata: Metadata = { title: '料金設定' };
 
-/** 21 料金設定（未実装：担当者が置き換える） */
+/** 21 料金設定（運営管理者のみ）。price_settings（id = 1）の現在の値を表示する */
 export default async function Page() {
   await requireAdminPage({ adminOnly: true });
+  // マイグレーションとシードで作成済み。なければ既定値で作る
+  const row = await prisma.priceSetting.upsert({
+    where: { id: 1 },
+    create: { id: 1 },
+    update: {},
+    include: { updatedBy: { select: { name: true } } },
+  });
+
   return (
-    <ComingSoon
-      no="21"
-      title="料金設定"
-      crumbs={[{ label: '料金設定' }]}
-      spec="画面設計書(料金設定)"
-      notes={[
-        'PriceSetting（id = 1 の1行）を更新する。保存前に W0082',
-        'キャンセル→ダッシュボード',
-      ]}
-    />
+    <>
+      <PageHeader title="料金設定" crumbs={[{ label: '料金設定' }]} />
+      <PricingForm
+        updatedAt={row.updatedAt.toISOString()}
+        updatedBy={row.updatedBy?.name ?? null}
+        initial={{
+          starryBasePrice: String(row.starryBasePrice),
+          abyssBasePrice: String(row.abyssBasePrice),
+          cyberBasePrice: String(row.cyberBasePrice),
+          seatMoveFee: String(row.seatMoveFee),
+          seatMoveCashback: String(row.seatMoveCashback),
+        }}
+      />
+    </>
   );
 }

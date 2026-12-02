@@ -1,20 +1,28 @@
 import type { Metadata } from 'next';
-import ComingSoon from '@/components/admin/ComingSoon';
+import { notFound } from 'next/navigation';
+import PageHeader from '@/components/admin/PageHeader';
 import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminPage } from '@/lib/admin/session';
+import AccountForm from '../../AccountForm';
+import { getAccount } from '../../queries';
 
-export const metadata: Metadata = { title: 'アカウント登録・編集' };
+export const metadata: Metadata = { title: 'アカウント編集' };
 
-/** 23 アカウント登録・編集（未実装：担当者が置き換える） */
-export default async function Page() {
+/** 23 アカウント編集（運営管理者のみ）。パスワードを忘れた場合は、本人が「パスワード再設定」から再設定する */
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   await requireAdminPage({ adminOnly: true });
+  const { id } = await params;
+  const account = await getAccount(id);
+  if (!account) notFound();
+
   return (
-    <ComingSoon
-      no="23"
-      title="アカウント登録・編集"
-      crumbs={[{ label: 'アカウント', href: adminRoutes.accounts() }, { label: 'アカウント編集' }]}
-      spec="画面設計書(アカウント登録・編集)"
-      notes={[]}
-    />
+    <>
+      <PageHeader title="アカウント編集" crumbs={[{ label: 'アカウント', href: adminRoutes.accounts() }, { label: 'アカウント編集' }]} />
+      <AccountForm
+        mode="edit"
+        accountId={account.id}
+        initial={{ name: account.name, email: account.email, role: account.role, status: account.status, password: '' }}
+      />
+    </>
   );
 }
