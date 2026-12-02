@@ -1,21 +1,18 @@
 import type { Metadata } from 'next';
-import ComingSoon from '@/components/admin/ComingSoon';
+import PageHeader from '@/components/admin/PageHeader';
 import { adminRoutes } from '@/lib/admin/routes';
+import { requireAdminPage } from '@/lib/admin/session';
+import PersonForm from '../PersonForm';
 
-export const metadata: Metadata = { title: '人物登録・編集' };
+export const metadata: Metadata = { title: '人物登録' };
 
-/** 14 人物登録・編集（未実装：担当者が置き換える） */
-export default function Page() {
+/** 14 人物登録 */
+export default async function Page() {
+  await requireAdminPage();
   return (
-    <ComingSoon
-      no="14"
-      title="人物登録・編集"
-      crumbs={[{ label: '人物', href: adminRoutes.people() }, { label: '人物登録' }]}
-      spec="画面設計書(人物登録・編集)"
-      notes={[
-        '入力チェックは validatePerson、写真は3MBまで（PHOTO_MAX_BYTES）',
-        '保存・キャンセル→人物一覧',
-      ]}
-    />
+    <>
+      <PageHeader title="人物登録" crumbs={[{ label: '人物', href: adminRoutes.people() }, { label: '人物登録' }]} />
+      <PersonForm mode="create" initial={{ name: '', kana: '', isDirector: false, isActor: false, profile: '', photoUrl: null }} />
+    </>
   );
 }

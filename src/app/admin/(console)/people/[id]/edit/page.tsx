@@ -1,20 +1,36 @@
 import type { Metadata } from 'next';
-import ComingSoon from '@/components/admin/ComingSoon';
+import { notFound } from 'next/navigation';
+import PageHeader from '@/components/admin/PageHeader';
+import { prisma } from '@/lib/prisma';
 import { adminRoutes } from '@/lib/admin/routes';
+import { requireAdminPage } from '@/lib/admin/session';
+import PersonForm from '../../PersonForm';
 
-export const metadata: Metadata = { title: '人物登録・編集' };
+export const metadata: Metadata = { title: '人物編集' };
 
-/** 14 人物登録・編集（未実装：担当者が置き換える） */
-export default function Page() {
+/** 14 人物編集 */
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdminPage();
+  const { id } = await params;
+  if (!/^\d+$/.test(id)) notFound();
+  const person = await prisma.creator.findUnique({ where: { id: BigInt(id) } });
+  if (!person) notFound();
+
   return (
-    <ComingSoon
-      no="14"
-      title="人物登録・編集"
-      crumbs={[{ label: '人物', href: adminRoutes.people() }, { label: '人物編集' }]}
-      spec="画面設計書(人物登録・編集)"
-      notes={[
-        '映画にひも付いた人物は削除不可（E0052）。推し登録があれば W0053 を追記して確認',
-      ]}
-    />
+    <>
+      <PageHeader title="人物編集" crumbs={[{ label: '人物', href: adminRoutes.people() }, { label: '人物編集' }]} />
+      <PersonForm
+        mode="edit"
+        personId={id}
+        initial={{
+          name: person.name,
+          kana: person.nameKana ?? '',
+          isDirector: person.role === 'DIRECTOR' || person.role === 'BOTH',
+          isActor: person.role === 'ACTOR' || person.role === 'BOTH',
+          profile: person.profile ?? '',
+          photoUrl: person.imageUrl,
+        }}
+      />
+    </>
   );
 }

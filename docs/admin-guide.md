@@ -113,6 +113,26 @@ src/app/uploads/[...path]/     アップロード画像の配信（/uploads/...�
 | `ImagePicker` | 画像の選択とプレビュー。形式・サイズ違反は `onInvalid` で受け取ってエラーを出す |
 | `PasswordInput` | 目のアイコンつきのパスワード欄 |
 | `Pager` | ページ番号（検索条件は URL に残す） |
+| `useUnsavedGuard` / `CancelLink` | 入力途中の離脱確認（W0007）。使い方は下の「入力途中の離脱確認」 |
+
+#### 入力途中の離脱確認（W0007）
+
+フォームのある画面は、入力したら `setDirty(true)`、保存する前に `setDirty(false)` を呼ぶ。キャンセルは `CancelLink` を使う。サイドメニューとログアウトは共通部品が自動で確認する（画面側の作業は要らない）。
+
+```tsx
+const { setDirty } = useUnsavedGuard();
+<form onChange={() => setDirty(true)} onSubmit={() => setDirty(false)}>
+  …
+  <CancelLink href={adminRoutes.movies()}>キャンセル</CancelLink>
+</form>
+```
+
+- 入力途中でなければ確認は出ず、そのまま移動する。保存して移動するときも出ない（保存前に `setDirty(false)`）。
+- `onChange` に載らない入力（人物の選択や画像の選択など）は、変えたところで `setDirty(true)` を呼ぶ。
+- サーバーから入力エラーが返ってきて画面に留まるときは、`setDirty(true)` に戻す。
+- 画面を離れたら（コンポーネントが消えたら）状態は自動で元に戻る。
+- 無操作30分のタイムアウトは確認を出さずにログアウトする。ブラウザの戻る・タブを閉じるは対象外。
+- 見本：`movies/MovieForm.tsx`、`people/PersonForm.tsx`
 
 ### 処理（`src/lib/admin/`）
 
