@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
+import { useSession, signOut } from 'next-auth/react';
 import styles from './Nav.module.css';
 import shared from '@/styles/shared.module.css';
 import { NAV_LINKS } from '@/lib/navLinks';
@@ -10,6 +11,7 @@ import SearchModal from './SearchModal';
 
 export default function Nav() {
   const pathname = usePathname();
+  const { data: session, status } = useSession();
   const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
@@ -63,6 +65,14 @@ export default function Nav() {
                 {label}
               </Link>
             ))}
+            <Link href="/mypage" className={pathname === '/mypage' ? styles.navLinkActive : undefined}>
+              マイページ
+            </Link>
+            {process.env.NODE_ENV === 'development' && (
+              <Link href="/dev" className={pathname === '/dev' ? styles.navLinkActive : undefined}>
+                Dev
+              </Link>
+            )}
           </nav>
           <div className={styles.navCta}>
             <button
@@ -81,6 +91,21 @@ export default function Nav() {
               
               <kbd className={styles.searchKbd}>Ctrl /</kbd>
             </button>
+            {status === 'authenticated' && session?.user ? (
+              <div className={styles.authArea}>
+                <button
+                  type="button"
+                  className={styles.authLink}
+                  onClick={() => signOut({ callbackUrl: '/' })}
+                >
+                  ログアウト
+                </button>
+              </div>
+            ) : status === 'unauthenticated' ? (
+              <Link href="/login" className={styles.authLink}>
+                ログイン
+              </Link>
+            ) : null}
           </div>
         </div>
       </header>

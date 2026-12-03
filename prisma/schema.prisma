@@ -9,6 +9,747 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum UserRole {
+  MEMBER
+  ADMIN
+  STAFF // 運営スタッフ（映画情報管理システム）
+
+  @@map("user_role")
+}
+
+// ─────────────────────────────────────────
+// 映画情報管理システム（/admin）用の区分
+// ─────────────────────────────────────────
+
+// 会員・運営アカウントの利用状態（会員：利用中／停止中、運営：有効／停止）
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+
+  @@map("account_status")
+}
+
+// スクリーンの状態（稼働中／停止）
+enum ScreenStatus {
+  ACTIVE
+  SUSPENDED
+
+  @@map("screen_status")
+}
+
+// お知らせの配信対象（全会員／推し登録者／特定作品の予約者）
+enum AnnouncementTarget {
+  ALL_MEMBERS
+  CREATOR_FANS
+  MOVIE_BOOKERS
+
+  @@map("announcement_target")
+}
+
+// お知らせの状態（下書き／予約配信／配信済み）
+enum AnnouncementStatus {
+  DRAFT
+  SCHEDULED
+  SENT
+
+  @@map("announcement_status")
+}
+
+// 映画の年齢区分
+enum AgeRating {
+  G
+  PG12
+  R15
+  R18
+
+  @@map("age_rating")
+}
+
+enum CreatorRole {
+  DIRECTOR
+  ACTOR
+  BOTH
+
+  @@map("creator_role")
+}
+
+enum MovieCreatorRole {
+  DIRECTOR
+  ACTOR
+
+  @@map("movie_creator_role")
+}
+
+enum ScreeningFormat {
+  SUBTITLED
+  DUBBED
+  ORIGINAL
+
+  @@map("screening_format")
+}
+
+enum ScreeningStatus {
+  SCHEDULED
+  CANCELLED
+  COMPLETED
+
+  @@map("screening_status")
+}
+
+enum BookingType {
+  MEMBER
+  GUEST
+
+  @@map("booking_type")
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  EXPIRED
+
+  @@map("booking_status")
+}
+
+enum PaymentMethod {
+  CREDIT_CARD
+  QR
+
+  @@map("payment_method")
+}
+
+enum PaymentStatus {
+  UNPAID
+  PROCESSING
+  COMPLETED
+  FAILED
+  REFUNDED
+
+  @@map("payment_status")
+}
+
+enum SeatLockStatus {
+  HELD
+  CONFIRMED
+
+  @@map("seat_lock_status")
+}
+
+enum SeatMoveStatus {
+  PENDING
+  APPROVED
+  DECLINED
+  EXPIRED
+  CANCELLED
+
+  @@map("seat_move_status")
+}
+
+enum NewsCategory {
+  CAMPAIGN
+  EVENT
+  ANNOUNCEMENT
+
+  @@map("news_category")
+}
+
+enum ConcessionOrderStatus {
+  PENDING
+  READY
+  PICKED_UP
+  CANCELLED
+
+  @@map("concession_order_status")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  memberId      String    @unique @map("member_id") @db.VarChar(20)
+  email         String    @unique @db.VarChar(255)
+  emailVerified DateTime? @map("email_verified")
+  passwordHash  String?   @map("password_hash") @db.VarChar(255)
+  name          String    @db.VarChar(100)
+  role          UserRole  @default(MEMBER)
+  visitCount    Int       @default(0) @map("visit_count")
+  // 管理画面ログインのロック制御（5回連続失敗で15分ロック）
+  failedLoginCount Int       @default(0) @map("failed_login_count")
+  lockedUntil      DateTime? @map("locked_until")
+  lastLoginAt      DateTime? @map("last_login_at")
+  // 利用停止（会員詳細・アカウント登録・編集）
+  status           AccountStatus @default(ACTIVE)
+  suspendedReason  String?       @map("suspended_reason") @db.VarChar(200)
+  suspendedAt      DateTime?     @map("suspended_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  accounts            Account[]
+  sessions            Session[]
+  bookings            Booking[]
+  notificationSetting NotificationSetting?
+  screeningSeatLocks  ScreeningSeatLock[]
+  userFavorites       UserFavorite[]
+  seatMoveRequests    SeatMoveRequest[]    @relation("RequesterUser")
+  concessionOrders    ConcessionOrder[]
+  notifications       UserNotification[]
+  passwordResetTokens PasswordResetToken[]
+  createdAnnouncements MemberAnnouncement[] @relation("AnnouncementCreator")
+  priceSettingUpdates  PriceSetting[]
+
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String  @map("user_id")
+  type              String
+  provider          String
+  providerAccountId String  @map("provider_account_id")
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique @map("session_token")
+  userId       String   @map("user_id")
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+// パスワード再設定用トークン（管理画面。有効期限1時間）
+model PasswordResetToken {
+  id        BigInt    @id @default(autoincrement())
+  userId    String    @map("user_id")
+  tokenHash String    @unique @map("token_hash") @db.VarChar(64)
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+model Movie {
+  id              BigInt    @id @default(autoincrement())
+  slug            String    @unique @db.VarChar(100)
+  titleJa         String    @map("title_ja") @db.VarChar(200)
+  titleEn         String?   @map("title_en") @db.VarChar(200)
+  genre           String?   @db.VarChar(50) // 代表ジャンル（genres の先頭）
+  genres          String[]  @default([]) // 管理画面で選ぶジャンル（複数）
+  ageRating       AgeRating @default(G) @map("age_rating")
+  trailerUrl      String?   @map("trailer_url") @db.VarChar(255)
+  durationMinutes Int       @map("duration_minutes")
+  description     String?
+  posterImageUrl  String?   @map("poster_image_url") @db.VarChar(500)
+  isActive        Boolean   @default(true) @map("is_active")
+  releaseDate       DateTime? @map("release_date") @db.Date
+  normalPrice       Int       @default(1800) @map("normal_price")
+  secondMoviePrice  Int       @default(1200) @map("second_movie_price")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  creators   MovieCreator[]
+  screenings Screening[]
+  relatedAnnouncements MemberAnnouncement[] @relation("AnnouncementRelatedMovie")
+  targetAnnouncements  MemberAnnouncement[] @relation("AnnouncementTargetMovie")
+
+  @@map("movies")
+}
+
+model Creator {
+  id        BigInt      @id @default(autoincrement())
+  name      String      @db.VarChar(100)
+  nameKana  String?     @map("name_kana") @db.VarChar(50) // ふりがな（並び順・検索用）
+  role      CreatorRole
+  imageUrl  String?     @map("image_url") @db.VarChar(500)
+  profile   String?     @db.VarChar(500) // 紹介文
+  createdAt DateTime    @default(now()) @map("created_at")
+  updatedAt DateTime    @default(now()) @updatedAt @map("updated_at")
+
+  movies        MovieCreator[]
+  userFavorites UserFavorite[]
+  announcements MemberAnnouncement[]
+
+  @@map("creators")
+}
+
+model MovieCreator {
+  movieId       BigInt           @map("movie_id")
+  creatorId     BigInt           @map("creator_id")
+  role          MovieCreatorRole
+  characterName String?          @map("character_name") @db.VarChar(100)
+
+  movie   Movie   @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  creator Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@id([movieId, creatorId, role])
+  @@map("movie_creators")
+}
+
+model Theater {
+  id          BigInt   @id @default(autoincrement())
+  name        String   @db.VarChar(50)
+  description String?
+  imageUrl    String?  @map("image_url") @db.VarChar(500)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  screens Screen[]
+
+  @@map("theaters")
+}
+
+model Screen {
+  id           BigInt  @id @default(autoincrement())
+  theaterId    BigInt? @map("theater_id")
+  screenNumber Int     @unique @map("screen_number")
+  conceptName  String  @map("concept_name") @db.VarChar(50)
+  description  String?
+  imageUrl     String? @map("image_url") @db.VarChar(500)
+  seatCount    Int     @map("seat_count")
+  status       ScreenStatus @default(ACTIVE) // 稼働中／停止（スクリーン編集）
+
+  theater              Theater?              @relation(fields: [theaterId], references: [id], onDelete: SetNull)
+  seats                Seat[]
+  screenings           Screening[]
+  pickupCounters       PickupCounter[]
+  walkTimesFrom        ScreenTransferTime[]  @relation("WalkFromScreen")
+  walkTimesTo          ScreenTransferTime[]  @relation("WalkToScreen")
+  previewAreas         ScreenPreviewArea[]
+
+  @@map("screens")
+}
+
+model Seat {
+  id           BigInt  @id @default(autoincrement())
+  screenId     BigInt  @map("screen_id")
+  rowLabel     String  @map("row_label") @db.VarChar(2)
+  seatNumber   Int     @map("seat_number")
+  isAccessible Boolean @default(false) @map("is_accessible")
+  isPremium    Boolean @default(false) @map("is_premium")
+
+  screen             Screen              @relation(fields: [screenId], references: [id], onDelete: Cascade)
+  bookingSeats       BookingSeat[]
+  screeningSeatLocks ScreeningSeatLock[]
+
+  @@unique([screenId, rowLabel, seatNumber])
+  @@map("seats")
+}
+
+model Screening {
+  id        BigInt          @id @default(autoincrement())
+  movieId   BigInt          @map("movie_id")
+  screenId  BigInt          @map("screen_id")
+  startTime DateTime        @map("start_time")
+  endTime   DateTime        @map("end_time")
+  format    ScreeningFormat
+  status    ScreeningStatus @default(SCHEDULED)
+  cancelledAt DateTime?     @map("cancelled_at") // 中止した日時（上映スケジュール編集）
+  createdAt DateTime        @default(now()) @map("created_at")
+
+  movie              Movie               @relation(fields: [movieId], references: [id], onDelete: Restrict)
+  screen             Screen              @relation(fields: [screenId], references: [id], onDelete: Restrict)
+  bookings           Booking[]
+  bookingSeats       BookingSeat[]
+  screeningSeatLocks ScreeningSeatLock[]
+  seatMoveRequests   SeatMoveRequest[]
+
+  @@index([movieId, startTime])
+  @@index([screenId, startTime, endTime])
+  @@map("screenings")
+}
+
+model TicketType {
+  id        BigInt  @id @default(autoincrement())
+  nameJa    String  @map("name_ja") @db.VarChar(50)
+  basePrice Int     @map("base_price")
+  isActive  Boolean @default(true) @map("is_active")
+
+  bookingSeats     BookingSeat[]
+  prepaidSeatMoves SeatMoveRequest[]
+
+  @@map("ticket_types")
+}
+
+model Booking {
+  id                        BigInt         @id @default(autoincrement())
+  userId                    String?        @map("user_id")
+  screeningId               BigInt         @map("screening_id")
+  bookingNumber             String         @unique @map("booking_number") @db.VarChar(30)
+  bookingType               BookingType    @map("booking_type")
+  guestName                 String?        @map("guest_name") @db.VarChar(100)
+  guestEmail                String?        @map("guest_email") @db.VarChar(255)
+  guestPhone                String?        @map("guest_phone") @db.VarChar(30)
+  guestLookupTokenHash      String?        @map("guest_lookup_token_hash") @db.VarChar(255)
+  guestLookupTokenExpiresAt DateTime?      @map("guest_lookup_token_expires_at")
+  guestLookupTokenSentAt    DateTime?      @map("guest_lookup_token_sent_at")
+  totalAmount               Int            @map("total_amount")
+  paymentMethod             PaymentMethod? @map("payment_method")
+  paymentStatus             PaymentStatus  @default(UNPAID) @map("payment_status")
+  status                    BookingStatus  @default(PENDING)
+  expiresAt                 DateTime?      @map("expires_at")
+  cancelledAt               DateTime?      @map("cancelled_at")
+  checkedInAt               DateTime?      @map("checked_in_at")
+  isSecondMovie             Boolean        @default(false) @map("is_second_movie")
+  parentBookingId           BigInt?        @map("parent_booking_id")
+  afterMovieNotifiedAt      DateTime?      @map("after_movie_notified_at")
+  afterSurveyCompletedAt    DateTime?      @map("after_survey_completed_at")
+  afterSurveyAnswers        Json?          @map("after_survey_answers")
+  createdAt                 DateTime       @default(now()) @map("created_at")
+  updatedAt                 DateTime       @updatedAt @map("updated_at")
+
+  user               User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  screening          Screening           @relation(fields: [screeningId], references: [id], onDelete: Restrict)
+  parentBooking      Booking?            @relation("SecondMovieChain", fields: [parentBookingId], references: [id], onDelete: SetNull)
+  secondMovieBookings Booking[]          @relation("SecondMovieChain")
+  bookingSeats       BookingSeat[]
+  payments           Payment[]
+  screeningSeatLocks ScreeningSeatLock[]
+  requestedSeatMoves SeatMoveRequest[]   @relation("RequesterBooking")
+  targetedSeatMoves  SeatMoveRequest[]   @relation("TargetBooking")
+  concessionOrders   ConcessionOrder[]
+  relatedNotifications UserNotification[]
+
+  @@index([userId, createdAt])
+  @@index([parentBookingId])
+  @@index([guestEmail])
+  @@index([screeningId, status])
+  @@map("bookings")
+}
+
+model BookingSeat {
+  id           BigInt @id @default(autoincrement())
+  bookingId    BigInt @map("booking_id")
+  screeningId  BigInt @map("screening_id")
+  seatId       BigInt @map("seat_id")
+  ticketTypeId BigInt @map("ticket_type_id")
+  unitPrice    Int    @map("unit_price")
+
+  booking                   Booking           @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  screening                 Screening         @relation(fields: [screeningId], references: [id], onDelete: Restrict)
+  seat                      Seat              @relation(fields: [seatId], references: [id], onDelete: Restrict)
+  ticketType                TicketType        @relation(fields: [ticketTypeId], references: [id], onDelete: Restrict)
+  requesterSeatMoveRequests SeatMoveRequest[] @relation("RequesterBookingSeat")
+  targetSeatMoveRequests    SeatMoveRequest[] @relation("TargetBookingSeat")
+
+  @@unique([bookingId, seatId])
+  @@index([screeningId, seatId])
+  @@map("booking_seats")
+}
+
+model ScreeningSeatLock {
+  id             BigInt         @id @default(autoincrement())
+  screeningId    BigInt         @map("screening_id")
+  seatId         BigInt         @map("seat_id")
+  userId         String?        @map("user_id")
+  guestTokenHash String?        @map("guest_token_hash") @db.VarChar(255)
+  bookingId      BigInt?        @map("booking_id")
+  status         SeatLockStatus @default(HELD)
+  expiresAt      DateTime?      @map("expires_at")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  screening Screening @relation(fields: [screeningId], references: [id], onDelete: Cascade)
+  seat      Seat      @relation(fields: [seatId], references: [id], onDelete: Cascade)
+  user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  booking   Booking?  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@unique([screeningId, seatId])
+  @@index([status, expiresAt])
+  @@index([bookingId])
+  @@map("screening_seat_locks")
+}
+
+model Payment {
+  id                    BigInt        @id @default(autoincrement())
+  bookingId             BigInt        @map("booking_id")
+  provider              String        @db.VarChar(50)
+  providerTransactionId String?       @unique @map("provider_transaction_id") @db.VarChar(100)
+  method                PaymentMethod
+  amount                Int
+  status                PaymentStatus
+  paidAt                DateTime?     @map("paid_at")
+  refundedAt            DateTime?     @map("refunded_at")
+  failureReason         String?       @map("failure_reason") @db.VarChar(255)
+  createdAt             DateTime      @default(now()) @map("created_at")
+  updatedAt             DateTime      @updatedAt @map("updated_at")
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+  @@map("payments")
+}
+
+model SeatMoveRequest {
+  id                     BigInt         @id @default(autoincrement())
+  requesterUserId        String?        @map("requester_user_id")
+  screeningId            BigInt         @map("screening_id")
+  requesterBookingSeatId BigInt?        @map("requester_booking_seat_id")
+  targetBookingSeatId    BigInt         @map("target_booking_seat_id")
+  requesterBookingId     BigInt?        @map("requester_booking_id")
+  targetBookingId        BigInt         @map("target_booking_id")
+  fee                    Int            @default(100)
+  cashbackAmount         Int            @map("cashback_amount")
+  prepaidTicketTypeId    BigInt?        @map("prepaid_ticket_type_id")
+  prepaidUnitPrice       Int?           @map("prepaid_unit_price")
+  status                 SeatMoveStatus @default(PENDING)
+  requestedAt            DateTime       @default(now()) @map("requested_at")
+  respondedAt            DateTime?      @map("responded_at")
+
+  requesterUser        User?        @relation("RequesterUser", fields: [requesterUserId], references: [id], onDelete: SetNull)
+  screening            Screening    @relation(fields: [screeningId], references: [id], onDelete: Restrict)
+  requesterBookingSeat BookingSeat? @relation("RequesterBookingSeat", fields: [requesterBookingSeatId], references: [id], onDelete: SetNull)
+  targetBookingSeat    BookingSeat  @relation("TargetBookingSeat", fields: [targetBookingSeatId], references: [id], onDelete: Cascade)
+  requesterBooking     Booking?     @relation("RequesterBooking", fields: [requesterBookingId], references: [id], onDelete: Cascade)
+  targetBooking        Booking      @relation("TargetBooking", fields: [targetBookingId], references: [id], onDelete: Cascade)
+  prepaidTicketType    TicketType?  @relation(fields: [prepaidTicketTypeId], references: [id], onDelete: SetNull)
+
+  @@index([requesterUserId, screeningId, status])
+  @@index([requesterBookingId, status])
+  @@index([targetBookingId, status])
+  @@index([targetBookingSeatId, status])
+  @@map("seat_move_requests")
+}
+
+model UserFavorite {
+  id        BigInt   @id @default(autoincrement())
+  userId    String   @map("user_id")
+  creatorId BigInt   @map("creator_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  creator Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, creatorId])
+  @@map("user_favorites")
+}
+
+model NotificationSetting {
+  id                    BigInt   @id @default(autoincrement())
+  userId                String   @unique @map("user_id")
+  pushEnabled           Boolean  @default(true) @map("push_enabled")
+  emailEnabled          Boolean  @default(true) @map("email_enabled")
+  favoriteCreatorNotify Boolean  @default(true) @map("favorite_creator_notify")
+  bookingRemindNotify   Boolean  @default(true) @map("booking_remind_notify")
+  campaignNotify        Boolean  @default(true) @map("campaign_notify")
+  seatMoveNotify        Boolean  @default(true) @map("seat_move_notify")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_settings")
+}
+
+model News {
+  id           BigInt       @id @default(autoincrement())
+  title        String       @db.VarChar(300)
+  body         String?
+  category     NewsCategory
+  thumbnailUrl String?      @map("thumbnail_url") @db.VarChar(500)
+  isFeatured   Boolean      @default(false) @map("is_featured")
+  publishedAt  DateTime?    @map("published_at")
+  createdAt    DateTime     @default(now()) @map("created_at")
+
+  @@map("news")
+}
+
+model ScreenTransferTime {
+  id           BigInt @id @default(autoincrement())
+  fromScreenId BigInt @map("from_screen_id")
+  toScreenId   BigInt @map("to_screen_id")
+  walkMinutes  Int    @map("walk_minutes")
+
+  fromScreen Screen @relation("WalkFromScreen", fields: [fromScreenId], references: [id], onDelete: Cascade)
+  toScreen   Screen @relation("WalkToScreen", fields: [toScreenId], references: [id], onDelete: Cascade)
+
+  @@unique([fromScreenId, toScreenId])
+  @@map("screen_transfer_times")
+}
+
+model ConcessionProduct {
+  id        BigInt   @id @default(autoincrement())
+  slug      String   @unique @db.VarChar(50)
+  nameJa    String   @map("name_ja") @db.VarChar(100)
+  category  String   @db.VarChar(30)
+  price     Int
+  imageUrl  String?  @map("image_url") @db.VarChar(500)
+  isActive  Boolean  @default(true) @map("is_active")
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  orderItems ConcessionOrderItem[]
+
+  @@map("concession_products")
+}
+
+model PickupCounter {
+  id            BigInt  @id @default(autoincrement())
+  screenId      BigInt  @map("screen_id")
+  name          String  @db.VarChar(80)
+  locationLabel String  @map("location_label") @db.VarChar(120)
+  sortOrder     Int     @default(0) @map("sort_order")
+  isActive      Boolean @default(true) @map("is_active")
+
+  screen Screen            @relation(fields: [screenId], references: [id], onDelete: Cascade)
+  orders ConcessionOrder[]
+
+  @@map("pickup_counters")
+}
+
+model ConcessionOrder {
+  id              BigInt                @id @default(autoincrement())
+  userId          String                @map("user_id")
+  bookingId       BigInt?               @map("booking_id")
+  pickupCounterId BigInt                @map("pickup_counter_id")
+  pickupCode      String                @unique @map("pickup_code") @db.VarChar(12)
+  status          ConcessionOrderStatus @default(PENDING)
+  totalAmount     Int                   @map("total_amount")
+  createdAt       DateTime              @default(now()) @map("created_at")
+  readyAt         DateTime?             @map("ready_at")
+  pickedUpAt      DateTime?             @map("picked_up_at")
+
+  user          User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  booking       Booking?              @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  pickupCounter PickupCounter         @relation(fields: [pickupCounterId], references: [id], onDelete: Restrict)
+  items         ConcessionOrderItem[]
+
+  @@index([userId, createdAt])
+  @@map("concession_orders")
+}
+
+model ConcessionOrderItem {
+  id        BigInt @id @default(autoincrement())
+  orderId   BigInt @map("order_id")
+  productId BigInt @map("product_id")
+  quantity  Int
+  unitPrice Int    @map("unit_price")
+
+  order   ConcessionOrder   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product ConcessionProduct @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@map("concession_order_items")
+}
+
+enum UserNotificationKind {
+  AFTER_MOVIE
+  SECOND_MOVIE
+  GENERAL
+
+  @@map("user_notification_kind")
+}
+
+model UserNotification {
+  id        BigInt               @id @default(autoincrement())
+  userId    String               @map("user_id")
+  bookingId BigInt?              @map("booking_id")
+  kind      UserNotificationKind @default(GENERAL)
+  title     String               @db.VarChar(200)
+  body      String
+  href      String?              @db.VarChar(500)
+  readAt    DateTime?            @map("read_at")
+  createdAt DateTime             @default(now()) @map("created_at")
+  announcementId BigInt?         @map("announcement_id") // 管理画面から配信したお知らせ
+
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  booking      Booking?            @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  announcement MemberAnnouncement? @relation(fields: [announcementId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
+  @@map("user_notifications")
+}
+
+// ─────────────────────────────────────────
+// 映画情報管理システム（/admin）
+// ─────────────────────────────────────────
+
+// スクリーンの視点プレビュー（座席エリアごとの画像。1スクリーン最大10件）
+model ScreenPreviewArea {
+  id        BigInt   @id @default(autoincrement())
+  screenId  BigInt   @map("screen_id")
+  name      String   @db.VarChar(10)
+  imageUrl  String   @map("image_url") @db.VarChar(500)
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  screen Screen @relation(fields: [screenId], references: [id], onDelete: Cascade)
+
+  @@index([screenId, sortOrder])
+  @@map("screen_preview_areas")
+}
+
+// 会員向けのお知らせ（お知らせ一覧・お知らせ作成・編集）
+// 配信すると対象会員ごとに UserNotification を作る（アプリ内通知）。メールは sendEmail のとき送る。
+model MemberAnnouncement {
+  id              BigInt             @id @default(autoincrement())
+  title           String             @db.VarChar(50)
+  body            String             @db.VarChar(1000)
+  relatedMovieId  BigInt?            @map("related_movie_id")
+  target          AnnouncementTarget
+  targetCreatorId BigInt?            @map("target_creator_id")
+  targetMovieId   BigInt?            @map("target_movie_id")
+  sendInApp       Boolean            @default(true) @map("send_in_app")
+  sendEmail       Boolean            @default(true) @map("send_email")
+  status          AnnouncementStatus @default(DRAFT)
+  scheduledAt     DateTime?          @map("scheduled_at") // 予約配信の日時
+  sentAt          DateTime?          @map("sent_at")
+  recipientCount  Int?               @map("recipient_count")
+  createdById     String?            @map("created_by_id")
+  createdAt       DateTime           @default(now()) @map("created_at")
+  updatedAt       DateTime           @default(now()) @updatedAt @map("updated_at")
+
+  relatedMovie  Movie?             @relation("AnnouncementRelatedMovie", fields: [relatedMovieId], references: [id], onDelete: SetNull)
+  targetCreator Creator?           @relation(fields: [targetCreatorId], references: [id], onDelete: SetNull)
+  targetMovie   Movie?             @relation("AnnouncementTargetMovie", fields: [targetMovieId], references: [id], onDelete: SetNull)
+  createdBy     User?              @relation("AnnouncementCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  notifications UserNotification[]
+
+  @@index([status, scheduledAt])
+  @@map("member_announcements")
+}
+
+// 料金設定（1行だけ持つ。id = 1）
+// 基本料金はスクリーンの種類ごと。座席交換は固定額（追加料金は申請側、キャッシュバックは受けた側）。
+model PriceSetting {
+  id               Int      @id @default(1)
+  starryBasePrice  Int      @default(1800) @map("starry_base_price")
+  abyssBasePrice   Int      @default(1800) @map("abyss_base_price")
+  cyberBasePrice   Int      @default(1800) @map("cyber_base_price")
+  seatMoveFee      Int      @default(100) @map("seat_move_fee")
+  seatMoveCashback Int      @default(100) @map("seat_move_cashback")
+  updatedById      String?  @map("updated_by_id")
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at")
+
+  updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("price_settings")
 }

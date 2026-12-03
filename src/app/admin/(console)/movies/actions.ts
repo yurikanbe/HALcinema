@@ -1,0 +1,227 @@
+'use server';
+
+import { randomBytes } from 'node:crypto';
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { Prisma, type AgeRating } from '@prisma/client';
+import { prisma } from '@/lib/prisma';
+import { AGE_RATINGS, GENRES } from '@/lib/admin/constants';
+import { fromDateInputValue } from '@/lib/admin/dates';
+import { msg } from '@/lib/admin/messages';
+import { adminRoutes } from '@/lib/admin/routes';
+import { requireAdminAction } from '@/lib/admin/session';
+import { saveImage } from '@/lib/admin/uploads';
+import { FORM_ERROR, type ActionResult } from './shared';
+import { isAcceptedImage, POSTER_MAX_BYTES, validateMovie, type FieldErrors, type MovieInput } from '@/lib/admin/validation';
+
+// ─────────────────────────────────────────
+// 映画の保存（05 登録 / 06 編集）
+// ─────────────────────────────────────────
+
+function readMovieForm(fd: FormData) {
+  const text = (key: string) => String(fd.get(key) ?? '');
+  const list = (key: string) => fd.getAll(key).map(String).filter(Boolean);
+  const file = fd.get('poster');
+  const poster = file instanceof File && file.size > 0 ? file : null;
+  return {
+    poster,
+    values: {
+      title: text('title'),
+      genres: list('genres'),
+      runtime: text('runtime'),
+      releaseDate: text('releaseDate'),
+      ageRating: text('ageRating'),
+      directorIds: [...new Set(list('directorIds'))],
+      castIds: [...new Set(list('castIds'))],
+      synopsis: text('synopsis'),
+      trailerUrl: text('trailerUrl'),
+      isPublic: text('isPublic'),
+    },
+  };
+}
+
+/** 入力チェック（クライアントと同じ validateMovie ＋ サーバーだけで確認できるもの） */
+function checkMovie(values: Omit<MovieInput, 'hasPoster'>, poster: File | null, hasExistingPoster: boolean): FieldErrors {
+  const errors = validateMovie({ ...values, hasPoster: !!poster || hasExistingPoster });
+  if (poster && !isAcceptedImage(poster, POSTER_MAX_BYTES)) errors.poster = msg('E0020');
+  // 選択肢にない値は受け付けない
+  if (!errors.genres && values.genres.some((g) => !(GENRES as readonly string[]).includes(g))) errors.genres = msg('E0003', 'ジャンル');
+  if (!errors.ageRating && !AGE_RATINGS.some((r) => r.value === values.ageRating)) errors.ageRating = msg('E0003', '年齢区分');
+  if (!errors.releaseDate && !fromDateInputValue(values.releaseDate)) errors.releaseDate = msg('E0003', '公開日');
+  const ids = [...values.directorIds, ...values.castIds];
+  if (ids.some((id) => !/^\d+$/.test(id))) errors[FORM_ERROR] = msg('E0003', '人物');
+  return errors;
+}
+
+/** 監督・出演者として選ばれた人物がすべて存在するかを確認して返す */
+async function resolveCreators(directorIds: string[], castIds: string[]) {
+  const all = [...new Set([...directorIds, ...castIds])].map((id) => BigInt(id));
+  const found = await prisma.creator.count({ where: { id: { in: all } } });
+  return found === all.length;
+}
+
+function creatorRows(directorIds: string[], castIds: string[]) {
+  return [
+    ...directorIds.map((id) => ({ creatorId: BigInt(id), role: 'DIRECTOR' as const })),
+    ...castIds.map((id) => ({ creatorId: BigInt(id), role: 'ACTOR' as const })),
+  ];
+}
+
+/** 予約画面の URL（/reserve?movieId=…）にも使う識別子。登録時に自動採番する */
+function newSlug() {
+  return `m-${randomBytes(4).toString('hex')}`;
+}
+
+export async function createMovie(fd: FormData): Promise<ActionResult> {
+  await requireAdminAction();
+  const { values, poster } = readMovieForm(fd);
+
+  const errors = checkMovie(values, poster, false);
+  if (Object.keys(errors).length > 0) return { errors };
+  if (!(await resolveCreators(values.directorIds, values.castIds))) return { errors: { [FORM_ERROR]: msg('E0003', '人物') } };
+
+  let id: bigint;
+  try {
+    const posterUrl = await saveImage(poster!, 'movies');
+    // slug はユニーク。万一重なったら採番し直す
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const movie = await prisma.movie.create({
+          data: {
+            slug: newSlug(),
+            titleJa: values.title.trim(),
+            genres: values.genres,
+            genre: values.genres[0],
+            durationMinutes: Number(values.runtime),
+            releaseDate: fromDateInputValue(values.releaseDate),
+            ageRating: values.ageRating as AgeRating,
+            description: values.synopsis,
+            trailerUrl: values.trailerUrl.trim() || null,
+            posterImageUrl: posterUrl,
+            isActive: values.isPublic === 'true',
+            creators: { create: creatorRows(values.directorIds, values.castIds) },
+          },
+          select: { id: true },
+        });
+        id = movie.id;
+        break;
+      } catch (e) {
+        const duplicated = e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
+        if (!duplicated || attempt >= 4) throw e;
+      }
+    }
+  } catch {
+    return { errors: { [FORM_ERROR]: msg('E0006') } };
+  }
+
+  revalidatePath(adminRoutes.movies());
+  redirect(`${adminRoutes.movieDetail(id)}?msg=I0001`);
+}
+
+export async function updateMovie(idText: string, fd: FormData): Promise<ActionResult> {
+  await requireAdminAction();
+  if (!/^\d+$/.test(idText)) return { errors: { [FORM_ERROR]: msg('E0006') } };
+  const id = BigInt(idText);
+
+  const current = await prisma.movie.findUnique({ where: { id }, select: { posterImageUrl: true } });
+  if (!current) return { errors: { [FORM_ERROR]: msg('E0006') } };
+
+  const { values, poster } = readMovieForm(fd);
+  const errors = checkMovie(values, poster, !!current.posterImageUrl);
+  if (Object.keys(errors).length > 0) return { errors };
+  if (!(await resolveCreators(values.directorIds, values.castIds))) return { errors: { [FORM_ERROR]: msg('E0003', '人物') } };
+
+  try {
+    const posterUrl = poster ? await saveImage(poster, 'movies') : current.posterImageUrl;
+    await prisma.$transaction([
+      prisma.movie.update({
+        where: { id },
+        data: {
+          titleJa: values.title.trim(),
+          genres: values.genres,
+          genre: values.genres[0],
+          durationMinutes: Number(values.runtime),
+          releaseDate: fromDateInputValue(values.releaseDate),
+          ageRating: values.ageRating as AgeRating,
+          description: values.synopsis,
+          trailerUrl: values.trailerUrl.trim() || null,
+          posterImageUrl: posterUrl,
+          isActive: values.isPublic === 'true',
+        },
+      }),
+      // 監督・出演者は入れ替える
+      prisma.movieCreator.deleteMany({ where: { movieId: id } }),
+      prisma.movieCreator.createMany({ data: creatorRows(values.directorIds, values.castIds).map((r) => ({ ...r, movieId: id })) }),
+    ]);
+  } catch {
+    return { errors: { [FORM_ERROR]: msg('E0006') } };
+  }
+
+  revalidatePath(adminRoutes.movies());
+  redirect(`${adminRoutes.movieDetail(id)}?msg=I0001`);
+}
+
+// ─────────────────────────────────────────
+// 削除（06 編集 / 07 詳細で共通）
+// ─────────────────────────────────────────
+
+/** 上映枠があれば E0022。削除できたら I0002 付きで映画一覧へ */
+export async function deleteMovie(idText: string): Promise<ActionResult> {
+  await requireAdminAction();
+  if (!/^\d+$/.test(idText)) return { errors: { [FORM_ERROR]: msg('E0006') } };
+  const id = BigInt(idText);
+
+  try {
+    if ((await prisma.screening.count({ where: { movieId: id } })) > 0) return { errors: { [FORM_ERROR]: msg('E0022') } };
+    await prisma.movie.delete({ where: { id } });
+  } catch {
+    return { errors: { [FORM_ERROR]: msg('E0006') } };
+  }
+
+  revalidatePath(adminRoutes.movies());
+  redirect(`${adminRoutes.movies()}?msg=I0002`);
+}
+
+// ─────────────────────────────────────────
+// 公開状態の切り替え（07 詳細）
+// ─────────────────────────────────────────
+
+export async function setMoviePublic(idText: string, isPublic: boolean): Promise<{ ok: boolean }> {
+  await requireAdminAction();
+  if (!/^\d+$/.test(idText)) return { ok: false };
+  try {
+    await prisma.movie.update({ where: { id: BigInt(idText) }, data: { isActive: isPublic } });
+  } catch {
+    return { ok: false };
+  }
+  revalidatePath(adminRoutes.movies());
+  revalidatePath(adminRoutes.movieDetail(idText));
+  return { ok: true };
+}
+
+// ─────────────────────────────────────────
+// 人物の検索（映画フォームの監督・出演者の選択用）
+// ─────────────────────────────────────────
+
+export interface PersonOption {
+  id: string;
+  name: string;
+  kana: string;
+  role: 'DIRECTOR' | 'ACTOR' | 'BOTH';
+}
+
+/** 名前・ふりがなの部分一致。as を渡すと、その役割（監督／出演者）になれる人物だけに絞る */
+export async function searchPeople(keyword: string, as?: 'DIRECTOR' | 'ACTOR'): Promise<PersonOption[]> {
+  await requireAdminAction();
+  const word = keyword.trim().slice(0, 50);
+  const rows = await prisma.creator.findMany({
+    where: {
+      ...(word ? { OR: [{ name: { contains: word, mode: 'insensitive' } }, { nameKana: { contains: word, mode: 'insensitive' } }] } : {}),
+      ...(as ? { role: { in: [as, 'BOTH'] } } : {}),
+    },
+    orderBy: [{ nameKana: { sort: 'asc', nulls: 'last' } }, { id: 'asc' }],
+    take: 20,
+    select: { id: true, name: true, nameKana: true, role: true },
+  });
+  return rows.map((r) => ({ id: r.id.toString(), name: r.name, kana: r.nameKana ?? '', role: r.role }));
+}

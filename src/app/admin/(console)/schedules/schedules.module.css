@@ -1,0 +1,166 @@
+/* 週カレンダー：1日の列は縦に 30分＝24px。9:00〜25:00 の 32 コマ */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.tab {
+  padding: 6px 14px;
+  border: 1px solid var(--adm-line);
+  border-radius: 3px;
+  background: #fff;
+  color: inherit;
+  text-decoration: none;
+}
+
+.tabActive {
+  background: var(--adm-navy);
+  border-color: var(--adm-navy);
+  color: #fff;
+}
+
+.tabSuspended {
+  color: var(--adm-muted);
+}
+
+.weekBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.weekLabel {
+  font-weight: 600;
+  margin: 0 6px;
+}
+
+.calendar {
+  display: grid;
+  grid-template-columns: 52px repeat(7, minmax(110px, 1fr));
+  overflow-x: auto;
+  border: 1px solid var(--adm-line);
+  background: #fff;
+}
+
+.headCell {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding: 6px 4px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--adm-head);
+  border-bottom: 1px solid var(--adm-line);
+  border-left: 1px solid var(--adm-line-soft);
+}
+
+.headToday {
+  background: var(--adm-blue-soft);
+}
+
+.times {
+  position: relative;
+  height: 768px;
+}
+
+.timeLabel {
+  position: absolute;
+  right: 6px;
+  transform: translateY(-50%);
+  font-size: 11px;
+  color: var(--adm-muted);
+}
+
+.col {
+  position: relative;
+  height: 768px;
+  border-left: 1px solid var(--adm-line-soft);
+}
+
+.cell {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 24px;
+  border-top: 1px dotted var(--adm-line-soft);
+  display: block;
+}
+
+.cellFull {
+  border-top-style: solid;
+}
+
+a.cell:hover {
+  background: var(--adm-blue-soft);
+}
+
+.block {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  z-index: 2;
+  overflow: hidden;
+  padding: 3px 6px;
+  border: 1px solid #2f5fa8;
+  border-radius: 3px;
+  background: #e8f0fb;
+  color: #1c2b44;
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.block:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.blockTitle {
+  display: block;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.blockCancelled {
+  border: 2px solid var(--adm-red);
+  background: #fff;
+}
+
+.blockPast {
+  border-color: #b5bcc8;
+  background: #e9ebef;
+  color: #6b7383;
+}
+
+.blockDim {
+  opacity: 0.3;
+}
+
+.blockPick {
+  border-width: 2px;
+  background: #cfe0f7;
+}
+
+.popup {
+  position: absolute;
+  z-index: 10;
+  left: 4px;
+  top: 100%;
+  min-width: 190px;
+  padding: 8px 10px;
+  background: #fff;
+  color: #1c2b44;
+  border: 1px solid var(--adm-line);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  font-size: 12px;
+  white-space: normal;
+}
