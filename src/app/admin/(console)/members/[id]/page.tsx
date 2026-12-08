@@ -6,7 +6,7 @@ import { formatDate, formatDateTime } from '@/lib/admin/dates';
 import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminPage } from '@/lib/admin/session';
-import { BOOKING_STATUS_BADGE } from '../../reservations/queries';
+import { BOOKING_STATUS_BADGE, reservationBackHref } from '../../reservations/queries';
 import MemberActions from '../MemberActions';
 import { MEMBER_STATUS_LABEL, getMemberDetail } from '../queries';
 
@@ -15,9 +15,21 @@ export const metadata: Metadata = { title: '会員詳細' };
 const yen = new Intl.NumberFormat('ja-JP');
 
 /** 16 会員詳細（運営管理者のみ） */
-export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+export default async function Page({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   await requireAdminPage({ adminOnly: true });
   const { id } = await params;
+  const raw = await searchParams;
+  // 予約一覧から来たときは、予約一覧（同じ検索条件）へ戻る。それ以外は会員一覧へ戻る
+  const back =
+    raw.from === 'reservations'
+      ? { label: '予約一覧', button: '予約一覧へ戻る', href: reservationBackHref(raw.back) }
+      : { label: '会員', button: '一覧へ戻る', href: adminRoutes.members() };
   const detail = await getMemberDetail(id);
   if (!detail) notFound();
   const { member, favorites, bookings, seatMoves } = detail;
@@ -26,11 +38,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     <>
       <PageHeader
         title="会員詳細"
-        crumbs={[{ label: '会員', href: adminRoutes.members() }, { label: member.name }]}
+        crumbs={[{ label: back.label, href: back.href }, { label: member.name }]}
         actions={
           <>
-            <Link href={adminRoutes.members()} className="adm-btn">
-              一覧へ戻る
+            <Link href={back.href} className="adm-btn">
+              {back.button}
             </Link>
             <MemberActions memberId={member.id} memberName={member.name} status={member.status} />
           </>

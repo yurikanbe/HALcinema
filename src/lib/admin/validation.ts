@@ -67,7 +67,8 @@ export function validateMovie(input: MovieInput): FieldErrors {
   if (!e.synopsis && input.synopsis.length > 1000) e.synopsis = msg('E0002', 'あらすじ', 1000);
   if (!e.runtime) {
     const n = Number(input.runtime);
-    if (!/^\d+$/.test(input.runtime.trim()) || n < 1 || n > 600) e.runtime = msg('E0003', '上映時間');
+    // 数字でない入力も範囲外と同じ E0004 で知らせる（入れてよい値をそのまま示す）
+    if (!/^\d+$/.test(input.runtime.trim()) || n < 1 || n > 600) e.runtime = msg('E0004', '上映時間', 1, 600);
   }
   if (input.trailerUrl.trim() && !YOUTUBE_RE.test(input.trailerUrl.trim())) e.trailerUrl = msg('E0003', '予告編URL');
   if (input.castIds.length > MAX_CAST) e.castIds = msg('E0021', MAX_CAST);
