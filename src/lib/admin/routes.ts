@@ -26,7 +26,12 @@ export const adminRoutes = {
   personEdit: (id: string | bigint) => `/admin/people/${id}/edit`, // 14 人物登録・編集（編集）
 
   members: () => '/admin/members', // 15 会員一覧
-  memberDetail: (id: string) => `/admin/members/${id}`, // 16 会員詳細
+  /**
+   * 16 会員詳細。予約一覧から開くときは from: 'reservations' と、予約一覧の検索条件（back）を渡す。
+   * 会員詳細の「戻る」が予約一覧（同じ条件）に戻るようになる。
+   */
+  memberDetail: (id: string, params: { from?: 'reservations'; back?: string } = {}) =>
+    withQuery(`/admin/members/${id}`, params),
 
   news: () => '/admin/news', // 17 お知らせ一覧
   newsNew: () => '/admin/news/new', // 18 お知らせ作成・編集（新規）

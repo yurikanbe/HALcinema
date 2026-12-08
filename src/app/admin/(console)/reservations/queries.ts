@@ -1,6 +1,7 @@
 import type { BookingStatus, Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
-import { periodRange, type Period } from '../sales/period';
+import { adminRoutes } from '@/lib/admin/routes';
+import { parsePeriod, periodRange, type Period } from '../sales/period';
 
 export const RESERVATION_PAGE_SIZE = 20;
 
@@ -54,6 +55,17 @@ export function reservationQuery(s: ReservationSearch, extra: { page?: number; d
   if (extra.detail) q.set('detail', extra.detail);
   const text = q.toString();
   return text ? `?${text}` : '';
+}
+
+/**
+ * 会員詳細から予約一覧へ戻るリンク。back は予約一覧の検索条件（reservationQuery の結果）。
+ * URL から来る値なので、そのまま使わず検索条件として読み直してから組み立てる。
+ */
+export function reservationBackHref(back: unknown): string {
+  const raw = Object.fromEntries(new URLSearchParams(typeof back === 'string' ? back : ''));
+  const search = parseReservationSearch(raw, parsePeriod(raw.from, raw.to));
+  const detail = /^\d+$/.test(raw.detail ?? '') ? raw.detail : undefined;
+  return adminRoutes.reservations() + reservationQuery(search, { detail });
 }
 
 export interface ReservationRow {
