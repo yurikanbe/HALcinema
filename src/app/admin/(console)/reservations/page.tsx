@@ -49,6 +49,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const hrefFor = (page: number) => adminRoutes.reservations() + reservationQuery(search, { page });
   const detailHref = (id: string) => adminRoutes.reservations() + reservationQuery(search, { detail: id });
   const closeHref = adminRoutes.reservations() + reservationQuery(search);
+  // 会員詳細へは、今の検索条件（開いている詳細パネルも）を渡し、「予約一覧へ戻る」で同じ表示に戻れるようにする
+  const memberHref = (userId: string) =>
+    adminRoutes.memberDetail(userId, { from: 'reservations', back: reservationQuery(search, { detail: detailId || undefined }).slice(1) });
 
   const table = result && (
     <>
@@ -76,7 +79,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 <RowLink key={r.id} href={detailHref(r.id)} keepScroll>
                   <td>{r.bookingNumber}</td>
                   <td>{formatDateTime(r.createdAt)}</td>
-                  <td>{r.userId ? <Link href={adminRoutes.memberDetail(r.userId)} className="adm-link">{r.memberName}</Link> : r.memberName}</td>
+                  <td>{r.userId ? <Link href={memberHref(r.userId)} className="adm-link">{r.memberName}</Link> : r.memberName}</td>
                   <td>{r.movieTitle}</td>
                   <td>{formatDateTime(r.startTime)}</td>
                   <td>{r.screenName}</td>
@@ -180,7 +183,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <dd>
                 {detail.booking.user ? (
                   <>
-                    <Link href={adminRoutes.memberDetail(detail.booking.user.id)} className="adm-link">
+                    <Link href={memberHref(detail.booking.user.id)} className="adm-link">
                       {detail.booking.user.name}
                     </Link>
                     （{detail.booking.user.memberId}）<br />

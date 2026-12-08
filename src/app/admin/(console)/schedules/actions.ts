@@ -26,6 +26,8 @@ import { validateScreening, type ScreeningInput } from './validation';
 const TURNOVER_MS = 15 * 60 * 1000;
 /** まとめて登録できる日数の上限（誤入力で大量に登録しないため） */
 const MAX_BULK_DAYS = 366;
+/** 上映中止でメールを送れなかった予約のうち、一覧の W0039 に予約番号を出す件数（残りは件数だけ） */
+const MAIL_FAILED_SHOWN = 10;
 
 /** クライアントから届いた入力を、型・範囲の面で信用できる形にする */
 function sanitize(input: ScreeningInput): ScreeningInput {
@@ -302,14 +304,16 @@ export async function cancelScreening(idText: string): Promise<ActionResult> {
     return { errors: { [FORM_ERROR]: msg('E0006') } };
   }
 
-  // メールは、中止の処理が済んでから送る（送れなくても中止は取り消さない）
+  // メールは、中止の処理が済んでから送る（送れなくても中止は取り消さない）。
+  // 送れなかった予約（送信エラー・ゲスト予約でメールアドレスがない）は予約番号を一覧へ渡し、W0039 で知らせる。
+  // 中止・キャンセル・返金・アプリ内通知は上のトランザクションで済んでいるので、再実行はしない（個別に連絡する）。
   const when = formatDateTime(screening.startTime);
-  await Promise.all(
-    refunded
-      .filter((b) => b.email)
-      .map((b) =>
-        sendMail({
-          to: b.email!,
+  const mailResults = await Promise.all(
+    refunded.map(async (b) => {
+      if (!b.email) return b.userId ? null : b.bookingNumber; // 会員はアプリ内通知が届いている
+      try {
+        await sendMail({
+          to: b.email,
           subject: '【HAL CINEMA】上映中止のお知らせ',
           text: [
             `${b.name ?? 'お客様'} 様`,
@@ -322,12 +326,27 @@ export async function cancelScreening(idText: string): Promise<ActionResult> {
             `日時：${when}`,
             `スクリーン：${screening.screen.conceptName}`,
           ].join('\n'),
-        }).catch((e) => console.error('[cancelScreening] メール送信に失敗しました', e)),
-      ),
+        });
+        return null;
+      } catch (e) {
+        console.error('[cancelScreening] メール送信に失敗しました', b.bookingNumber, e);
+        return b.bookingNumber;
+      }
+    }),
   );
+  const mailFailed = mailResults.filter((n): n is string => n !== null);
+
+  const query = new URLSearchParams({
+    screen: screening.screenId.toString(),
+    week: mondayOf(jstDateString(screening.startTime)),
+    refunded: String(refunded.length),
+  });
+  if (mailFailed.length > 0) {
+    query.set('mailFailed', String(mailFailed.length));
+    // URL が長くなりすぎないよう、予約番号は先頭の MAIL_FAILED_SHOWN 件まで渡す
+    query.set('mailFailedNos', mailFailed.slice(0, MAIL_FAILED_SHOWN).join(','));
+  }
 
   revalidatePath(adminRoutes.schedules());
-  redirect(
-    `${adminRoutes.schedules()}?screen=${screening.screenId}&week=${mondayOf(jstDateString(screening.startTime))}&refunded=${refunded.length}`,
-  );
+  redirect(`${adminRoutes.schedules()}?${query.toString()}`);
 }
