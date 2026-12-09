@@ -7,10 +7,15 @@ import { planDay, toFormats, type PlanMovie, type PlanScreen } from '@/lib/sched
 /** 自動で組む日数（今日を含む） */
 export const AUTO_FILL_DAYS = 7;
 // 補充を同時に1つだけ動かすためのロック番号（任意の固定値）
-const AUTO_FILL_LOCK_KEY = 2026_1208;
+export const AUTO_FILL_LOCK_KEY = 2026_1208;
 
 // 作品ごとの字幕・吹替（DB には持っていないので固定データから読む）
 const FORMAT_LABELS = new Map((moviesData as { id: string; formats?: string[] | null }[]).map((m) => [m.id, m.formats]));
+
+/** 作品（slug）の上映形式の一覧（字幕・吹替があれば交互に使う） */
+export function formatsForSlug(slug: string) {
+  return toFormats(FORMAT_LABELS.get(slug));
+}
 
 /** 日本時間の YYYY-MM-DD */
 function toIsoDateJst(date: Date): string {
@@ -87,7 +92,7 @@ async function loadMovies(db: Prisma.TransactionClient): Promise<PlanMovie[]> {
     releaseDate: m.releaseDate!.toISOString().slice(0, 10),
     endDate: m.screeningEndDate ? m.screeningEndDate.toISOString().slice(0, 10) : null,
     theaterTypes: m.theaterTypes,
-    formats: toFormats(FORMAT_LABELS.get(m.slug)),
+    formats: formatsForSlug(m.slug),
   }));
 }
 

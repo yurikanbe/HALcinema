@@ -81,6 +81,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         actions={
           <>
             {/* 上映回のないスクリーンだけに組む（登録済みの回は変えない） */}
+            {/* 表示中のスクリーンのシアターで開く */}
+            <Link
+              href={adminRoutes.scheduleBoard({
+                theater: screen?.name.split(' ')[0].toLowerCase(),
+                date: monday > today ? monday : today,
+              })}
+              className="adm-btn"
+            >
+              並べ替えモード
+            </Link>
             <form action={autoFillSchedules}>
               <input type="hidden" name="screen" value={screen?.id ?? ''} />
               <input type="hidden" name="week" value={monday} />

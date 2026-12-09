@@ -14,6 +14,8 @@ export const adminRoutes = {
   scheduleNew: (params: { movieId?: string; screenId?: string; date?: string; time?: string } = {}) =>
     withQuery('/admin/schedules/new', params),
   scheduleEdit: (id: string | bigint) => `/admin/schedules/${id}/edit`, // 10 上映スケジュール編集
+  /** 並べ替えモード（シアターごとの1日のタイムライン）。theater は starry / abyss / cyber */
+  scheduleBoard: (params: { theater?: string; date?: string } = {}) => withQuery('/admin/schedules/board', params),
 
   screens: () => '/admin/screens', // 11 スクリーン一覧
   screenEdit: (id: string | bigint) => `/admin/screens/${id}/edit`, // 12 スクリーン編集

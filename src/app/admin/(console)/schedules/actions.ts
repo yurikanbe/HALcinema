@@ -8,12 +8,15 @@ import { sendMail } from '@/lib/admin/mailer';
 import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminAction } from '@/lib/admin/session';
-import { ensureUpcomingScreenings } from '@/lib/screeningAutoFill';
+import { AUTO_FILL_LOCK_KEY, ensureUpcomingScreenings, formatsForSlug } from '@/lib/screeningAutoFill';
+import { THEATER_TYPES } from '@/lib/admin/constants';
+import { BOARD_END, BOARD_START, BOARD_STEP, findConflicts, minuteLabel, type BoardItem } from './board';
 import type { FieldErrors } from '@/lib/admin/validation';
 import { FORM_ERROR, type ActionResult } from '../movies/shared';
 import {
   addDays,
   currentBusinessDate,
+  isDateString,
   jstDateString,
   jstDateTime,
   jstTimeString,
@@ -356,4 +359,160 @@ export async function autoFillSchedules(fd: FormData): Promise<void> {
   if (/^\d{4}-\d{2}-\d{2}$/.test(week)) q.set('week', week);
   revalidatePath(adminRoutes.schedules());
   redirect(`${adminRoutes.schedules()}?${q.toString()}`);
+}
+
+// 並べ替えモード
+
+export interface BoardSaveInput {
+  date: string;
+  theater: string;
+  /** 動かした上映（開始は営業日の 0:00 からの分） */
+  moves: { id: string; screenId: string; start: number }[];
+  /** 追加した上映 */
+  adds: { movieId: string; screenId: string; start: number }[];
+}
+
+export type BoardSaveResult = { ok: true; moved: number; added: number } | { ok: false; error: string };
+
+/** 並べ替えモードの変更をまとめて保存する（すべて確認してから、全部か何もしないかで反映） */
+export async function saveScheduleBoard(raw: BoardSaveInput): Promise<BoardSaveResult> {
+  await requireAdminAction();
+  const fail = (error: string): BoardSaveResult => ({ ok: false, error });
+  const theater = THEATER_TYPES.find((t) => t.value === raw?.theater);
+  const date = typeof raw?.date === 'string' ? raw.date : '';
+  if (!theater || !isDateString(date)) return fail(msg('E0006'));
+  if (date < currentBusinessDate()) return fail(msg('E0030'));
+
+  /** 数字の文字列か */
+  const isId = (v: unknown): v is string => typeof v === 'string' && /^\d{1,18}$/.test(v);
+  /** 開始（分）が範囲内の5分刻みか */
+  const isStart = (v: unknown): v is number =>
+    Number.isInteger(v) && (v as number) >= BOARD_START && (v as number) < BOARD_END && (v as number) % BOARD_STEP === 0;
+  const moves = Array.isArray(raw.moves) ? raw.moves : [];
+  const adds = Array.isArray(raw.adds) ? raw.adds : [];
+  if (moves.length + adds.length === 0) return { ok: true, moved: 0, added: 0 };
+  if (moves.length + adds.length > 200) return fail(msg('E0006'));
+  if (moves.some((m) => !isId(m?.id) || !isId(m?.screenId) || !isStart(m?.start))) return fail(msg('E0006'));
+  if (adds.some((a) => !isId(a?.movieId) || !isId(a?.screenId) || !isStart(a?.start))) return fail(msg('E0006'));
+  if (new Set(moves.map((m) => m.id)).size !== moves.length) return fail(msg('E0006'));
+
+  const dayStart = jstDateTime(date, '00:00');
+  const at = (minute: number) => new Date(dayStart.getTime() + minute * 60000);
+  const now = Date.now();
+
+  try {
+    return await prisma.$transaction(
+      async (tx) => {
+        // 自動編成と同時に動かないよう、同じロックを取る
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(${AUTO_FILL_LOCK_KEY})`;
+        const screens = await tx.screen.findMany({
+          where: { status: 'ACTIVE', theater: { name: theater.label } },
+          select: { id: true },
+        });
+        const screenIds = new Set(screens.map((s) => s.id.toString()));
+        const current = await tx.screening.findMany({
+          where: {
+            status: 'SCHEDULED',
+            screenId: { in: screens.map((s) => s.id) },
+            startTime: { gte: jstDateTime(date, '09:00'), lt: jstDateTime(addDays(date, 1), '09:00') },
+          },
+          select: {
+            id: true,
+            screenId: true,
+            startTime: true,
+            endTime: true,
+            movie: { select: { titleJa: true } },
+            _count: { select: { bookingSeats: true, screeningSeatLocks: true } },
+          },
+        });
+        const byId = new Map(current.map((s) => [s.id.toString(), s]));
+
+        // 動かす上映の確認
+        for (const m of moves) {
+          const s = byId.get(m.id);
+          if (!s || !screenIds.has(m.screenId)) return fail(msg('E0006'));
+          if (s._count.bookingSeats > 0 || s._count.screeningSeatLocks > 0) return fail(msg('I0036'));
+          if (at(m.start).getTime() <= now || s.startTime.getTime() <= now) return fail(msg('E0030'));
+        }
+
+        // 追加する上映の確認（上映シアター・公開日・上映終了日）
+        const movieIds = [...new Set(adds.map((a) => a.movieId))];
+        const movies = await tx.movie.findMany({
+          where: { id: { in: movieIds.map((id) => BigInt(id)) } },
+          select: { id: true, slug: true, titleJa: true, durationMinutes: true, releaseDate: true, screeningEndDate: true, theaterTypes: true, isActive: true },
+        });
+        const movieById = new Map(movies.map((m) => [m.id.toString(), m]));
+        for (const a of adds) {
+          const movie = movieById.get(a.movieId);
+          if (!movie || !movie.isActive || !screenIds.has(a.screenId)) return fail(msg('E0006'));
+          if (!movie.theaterTypes.includes(theater.value)) return fail(msg('E0003', '上映シアター'));
+          if (!movie.releaseDate || movie.releaseDate.toISOString().slice(0, 10) > date) return fail(msg('E0031'));
+          if (movie.screeningEndDate && movie.screeningEndDate.toISOString().slice(0, 10) < date) return fail(msg('E0006'));
+          if (at(a.start).getTime() <= now) return fail(msg('E0030'));
+          if (a.start + movie.durationMinutes > BOARD_END) return fail(msg('E0006'));
+        }
+
+        // 反映後の状態で、入れ替え時間を含めた重なりを確かめる
+        const moveById = new Map(moves.map((m) => [m.id, m]));
+        const titleByKey = new Map<string, { title: string; start: number }>();
+        const items: BoardItem[] = current.map((s) => {
+          const key = s.id.toString();
+          const mv = moveById.get(key);
+          const start = mv ? mv.start : Math.round((s.startTime.getTime() - dayStart.getTime()) / 60000);
+          titleByKey.set(key, { title: s.movie.titleJa, start });
+          return {
+            key,
+            screenId: mv ? mv.screenId : s.screenId.toString(),
+            start,
+            duration: Math.round((s.endTime.getTime() - s.startTime.getTime()) / 60000),
+          };
+        });
+        adds.forEach((a, i) => {
+          const movie = movieById.get(a.movieId)!;
+          titleByKey.set(`new-${i}`, { title: movie.titleJa, start: a.start });
+          items.push({ key: `new-${i}`, screenId: a.screenId, start: a.start, duration: movie.durationMinutes });
+        });
+        const conflicts = findConflicts(items);
+        if (conflicts.size > 0) {
+          const other = titleByKey.get([...conflicts.values()][0])!;
+          return fail(msg('E0033', minuteLabel(other.start), other.title));
+        }
+
+        for (const m of moves) {
+          const s = byId.get(m.id)!;
+          const duration = s.endTime.getTime() - s.startTime.getTime();
+          await tx.screening.update({
+            where: { id: s.id },
+            data: { screenId: BigInt(m.screenId), startTime: at(m.start), endTime: new Date(at(m.start).getTime() + duration) },
+          });
+        }
+        // 字幕・吹替のある作品は、その日の追加分で交互にする
+        const formatCount = new Map<string, number>();
+        if (adds.length > 0) {
+          await tx.screening.createMany({
+            data: adds.map((a) => {
+              const movie = movieById.get(a.movieId)!;
+              const formats = formatsForSlug(movie.slug);
+              const n = formatCount.get(a.movieId) ?? 0;
+              formatCount.set(a.movieId, n + 1);
+              return {
+                movieId: movie.id,
+                screenId: BigInt(a.screenId),
+                startTime: at(a.start),
+                endTime: at(a.start + movie.durationMinutes),
+                format: formats[n % formats.length],
+                status: 'SCHEDULED' as const,
+              };
+            }),
+          });
+        }
+        return { ok: true as const, moved: moves.length, added: adds.length };
+      },
+      { timeout: 20000 },
+    );
+  } catch {
+    return fail(msg('E0006'));
+  } finally {
+    revalidatePath(adminRoutes.schedules());
+  }
 }
