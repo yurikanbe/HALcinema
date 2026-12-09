@@ -133,8 +133,9 @@ export const POST = withInvalidId(async (request: Request, context: RouteContext
           seatId: seatMoveRequest.targetBookingSeat.seatId,
         },
       });
-      if (!existingSeat) {
-        await tx.bookingSeat.create({
+      const receivedSeat =
+        existingSeat ??
+        (await tx.bookingSeat.create({
           data: {
             bookingId: requesterBookingId,
             screeningId,
@@ -144,8 +145,12 @@ export const POST = withInvalidId(async (request: Request, context: RouteContext
             unitPrice:
               seatMoveRequest.prepaidUnitPrice ?? seatMoveRequest.targetBookingSeat.unitPrice,
           },
-        });
-      }
+        }));
+      // 依頼者が受け取った席を記録する（仮予約を更新しても外さないため）
+      await tx.seatMoveRequest.update({
+        where: { id: requestId },
+        data: { requesterBookingSeatId: receivedSeat.id },
+      });
 
       // 依頼者の押さえ期限を延ばす（承認待ちの間に期限が切れていても席を失わない）
       const holdUntil = addMinutes(new Date(), HOLD_MINUTES);

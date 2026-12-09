@@ -127,20 +127,35 @@ export const POST = withInvalidId(async (request: Request) => {
           })
         : null;
 
-      // 押さえが期限切れで消えた席は仮予約から外す（選び直した場合は新しい席として押さえ直す）
+      // 仮予約に残すのは、押さえが有効な譲渡で受け取った席だけ（今回選んだ席は券種ごと入れ直す）
       if (existingPending) {
-        const locks = await tx.screeningSeatLock.findMany({
-          where: { bookingId: existingPending.id },
-          select: { seatId: true },
-        });
+        const [locks, approvedMoves] = await Promise.all([
+          tx.screeningSeatLock.findMany({
+            where: { bookingId: existingPending.id },
+            select: { seatId: true },
+          }),
+          tx.seatMoveRequest.findMany({
+            where: { requesterBookingId: existingPending.id, status: 'APPROVED' },
+            select: { requesterBookingSeatId: true, targetBookingSeat: { select: { seatId: true } } },
+          }),
+        ]);
         const lockedSeatIds = new Set(locks.map((lock) => lock.seatId.toString()));
-        const staleSeats = existingPending.bookingSeats.filter((seat) => !lockedSeatIds.has(seat.seatId.toString()));
-        if (staleSeats.length > 0) {
-          await tx.bookingSeat.deleteMany({ where: { id: { in: staleSeats.map((seat) => seat.id) } } });
-          existingPending = {
-            ...existingPending,
-            bookingSeats: existingPending.bookingSeats.filter((seat) => lockedSeatIds.has(seat.seatId.toString())),
-          };
+        const receivedSeatIds = new Set(
+          approvedMoves.flatMap((move) => (move.requesterBookingSeatId ? [move.requesterBookingSeatId.toString()] : [])),
+        );
+        // 受け取った席が記録される前に承認された譲渡は、元の席で見分ける
+        const receivedSeatNumbers = new Set(approvedMoves.map((move) => move.targetBookingSeat.seatId.toString()));
+        /** 仮予約に残す席か */
+        const keep = (seat: { id: bigint; seatId: bigint }) =>
+          lockedSeatIds.has(seat.seatId.toString()) &&
+          (receivedSeatIds.has(seat.id.toString()) || receivedSeatNumbers.has(seat.seatId.toString()));
+        const removedSeats = existingPending.bookingSeats.filter((seat) => !keep(seat));
+        if (removedSeats.length > 0) {
+          await tx.screeningSeatLock.deleteMany({
+            where: { bookingId: existingPending.id, seatId: { in: removedSeats.map((seat) => seat.seatId) } },
+          });
+          await tx.bookingSeat.deleteMany({ where: { id: { in: removedSeats.map((seat) => seat.id) } } });
+          existingPending = { ...existingPending, bookingSeats: existingPending.bookingSeats.filter(keep) };
         }
       }
 
