@@ -72,9 +72,11 @@ export default function Nav() {
                 {label}
               </Link>
             ))}
-            <Link href="/mypage" className={pathname === '/mypage' ? styles.navLinkActive : undefined}>
-              マイページ
-            </Link>
+            {status === 'authenticated' && (
+              <Link href="/mypage" className={pathname === '/mypage' ? styles.navLinkActive : undefined}>
+                マイページ
+              </Link>
+            )}
             {process.env.NODE_ENV === 'development' && isDemoAccountEmail(session?.user?.email) && (
               <Link href="/dev" className={pathname === '/dev' ? styles.navLinkActive : undefined}>
                 Dev
@@ -102,14 +104,14 @@ export default function Nav() {
               <div className={styles.authArea}>
                 <button
                   type="button"
-                  className={styles.authLink}
+                  className={`${styles.authBtn} ${styles.authBtnLogout}`}
                   onClick={() => signOut({ callbackUrl: '/' })}
                 >
                   ログアウト
                 </button>
               </div>
             ) : status === 'unauthenticated' ? (
-              <Link href="/login" className={styles.authLink}>
+              <Link href="/login" className={`${styles.authBtn} ${styles.authBtnLogin}`}>
                 ログイン
               </Link>
             ) : null}

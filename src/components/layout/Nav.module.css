@@ -123,19 +123,44 @@
   gap: 10px;
 }
 
-.authLink {
-  background: none;
-  border: none;
-  color: var(--ink-700);
+/* ログイン・ログアウトボタン */
+.authBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 96px;
+  padding: 8px 18px;
+  border-radius: 999px;
   font-size: 13px;
   font-family: inherit;
-  cursor: pointer;
-  padding: 0;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
   text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s;
 }
 
-.authLink:hover {
-  color: var(--gold-500);
+.authBtnLogin {
+  border: 1px solid var(--ink-700);
+  background: linear-gradient(135deg, var(--ink-700), var(--ink-900));
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(10, 22, 40, 0.18);
+}
+
+.authBtnLogin:hover {
+  border-color: var(--gold-500);
+  box-shadow: 0 8px 20px rgba(200, 164, 91, 0.3);
+}
+
+.authBtnLogout {
+  border: 1px solid var(--ink-700);
+  background: #fff;
+  color: var(--ink-700);
+}
+
+.authBtnLogout:hover {
+  background: var(--ink-700);
+  color: #fff;
 }
 
 @media (max-width: 640px) {
