@@ -1,3 +1,5 @@
+import { isStrongPassword } from '@/lib/admin/validation';
+
 export interface SignupPayload {
   name?: string;
   email?: string;
@@ -19,8 +21,8 @@ export function assertSignupPayload(value: unknown): Required<SignupPayload> {
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw new Error('正しいメールアドレスを入力してください');
   }
-  if (!password || password.length < 8) {
-    throw new Error('パスワードは8文字以上で入力してください');
+  if (!password || !isStrongPassword(password)) {
+    throw new Error('パスワードは英字と数字を含む8文字以上で入力してください');
   }
 
   return { name, email, password };

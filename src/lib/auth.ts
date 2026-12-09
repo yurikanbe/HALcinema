@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { verifyAdminCredentials } from '@/lib/admin/authCore';
 import { checkPasswordWithLock } from '@/lib/loginLock';
 import { allowRequest, clientIp } from '@/lib/api/rateLimit';
+import { passwordStamp } from '@/lib/passwordStamp';
 
 /** 会員ログインの失敗理由（code は 'locked' | 'rate_limited'） */
 export class MemberSigninError extends CredentialsSignin {
@@ -25,11 +26,14 @@ export class AdminSigninError extends CredentialsSignin {
 // ログイン中のアカウントの状態を確かめ直す間隔（ミリ秒）
 const STATUS_CHECK_MS = 60 * 1000;
 
-/** 利用停止・削除されていないかを確かめ、最新の権限を返す（確認できないときは undefined） */
-async function loadActiveRole(userId: string): Promise<string | null | undefined> {
+/** 利用停止・削除されていないかを確かめ、最新の権限とパスワードの指紋を返す（確認できないときは undefined） */
+async function loadSessionState(userId: string): Promise<{ role: string; stamp: string } | null | undefined> {
   try {
-    const user = await prisma.user.findUnique({ where: { id: userId }, select: { status: true, role: true } });
-    return user && user.status === 'ACTIVE' ? user.role : null;
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { status: true, role: true, passwordHash: true },
+    });
+    return user && user.status === 'ACTIVE' ? { role: user.role, stamp: passwordStamp(user.passwordHash) } : null;
   } catch {
     // DB に一時的につながらないときは、ログイン状態を保ったまま次の機会に確かめる
     return undefined;
@@ -71,6 +75,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           email: user.email,
           name: user.name,
           role: user.role,
+          pwStamp: passwordStamp(user.passwordHash),
         };
       },
     }),
@@ -96,15 +101,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (user) {
         token.id = user.id;
         token.role = (user as { role: string }).role;
+        token.pwStamp = (user as { pwStamp?: string }).pwStamp;
         token.checkedAt = Date.now();
         return token;
       }
-      // 利用停止・削除されたアカウントは、ログイン中でもセッションを無効にする
+      // 利用停止・削除されたアカウントや、パスワードが変わったあとの古いログインは無効にする
       if (typeof token.id === 'string' && Date.now() - Number(token.checkedAt ?? 0) > STATUS_CHECK_MS) {
-        const role = await loadActiveRole(token.id);
-        if (role === null) return null;
-        if (role !== undefined) {
-          token.role = role;
+        const state = await loadSessionState(token.id);
+        if (state === null) return null;
+        if (state !== undefined) {
+          if (token.pwStamp && token.pwStamp !== state.stamp) return null;
+          token.role = state.role;
+          token.pwStamp = state.stamp;
           token.checkedAt = Date.now();
         }
       }

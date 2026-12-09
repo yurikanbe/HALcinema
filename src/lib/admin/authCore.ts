@@ -1,9 +1,10 @@
 import { prisma } from '@/lib/prisma';
 import { checkPasswordWithLock } from '@/lib/loginLock';
+import { passwordStamp } from '@/lib/passwordStamp';
 import { ADMIN_ROLES } from './constants';
 
 export type AdminLoginResult =
-  | { ok: true; user: { id: string; email: string; name: string; role: string } }
+  | { ok: true; user: { id: string; email: string; name: string; role: string; pwStamp: string } }
   | { ok: false; code: 'invalid' | 'locked' };
 
 /** 管理画面ログインの認証（5回連続で失敗したら15分ロック） */
@@ -17,5 +18,8 @@ export async function verifyAdminCredentials(emailRaw: string, password: string)
 
   const check = await checkPasswordWithLock(user, password);
   if (check !== 'ok') return { ok: false, code: check };
-  return { ok: true, user: { id: user.id, email: user.email, name: user.name, role: user.role } };
+  return {
+    ok: true,
+    user: { id: user.id, email: user.email, name: user.name, role: user.role, pwStamp: passwordStamp(user.passwordHash) },
+  };
 }

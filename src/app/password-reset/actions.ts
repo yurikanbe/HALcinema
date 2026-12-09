@@ -6,7 +6,7 @@ import { prisma } from '@/lib/prisma';
 import { appBaseUrl } from '@/lib/appBaseUrl';
 import { sendMail } from '@/lib/admin/mailer';
 import { findValidResetToken, issueResetToken } from '@/lib/admin/passwordReset';
-import { isEmail } from '@/lib/admin/validation';
+import { isEmail, isStrongPassword } from '@/lib/admin/validation';
 import { allowRequest, clientIp, TOO_MANY_REQUESTS } from '@/lib/api/rateLimit';
 
 export interface MemberResetState {
@@ -67,7 +67,7 @@ export async function setMemberPasswordAction(
   const password = String(formData.get('password') ?? '');
   const confirm = String(formData.get('confirm') ?? '');
 
-  if (password.length < 8) return { error: 'パスワードは8文字以上で入力してください。' };
+  if (!isStrongPassword(password)) return { error: 'パスワードは英字と数字を含む8文字以上で入力してください。' };
   if (password !== confirm) return { error: 'パスワードが一致しません。' };
 
   const row = await findValidResetToken(token);

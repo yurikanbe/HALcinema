@@ -48,7 +48,7 @@ export function NewPasswordForm({ token }: { token: string }) {
         <input type="hidden" name="token" value={token} />
 
         <label className={s.field}>
-          <span>新しいパスワード（8文字以上）</span>
+          <span>新しいパスワード（英字と数字を含む8文字以上）</span>
           <input type="password" name="password" required minLength={8} autoComplete="new-password" />
         </label>
 

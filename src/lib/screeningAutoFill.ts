@@ -1,8 +1,10 @@
-import { ScreeningFormat } from '@prisma/client';
+import { Prisma, ScreeningFormat } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import schedules from '@/data/schedules.json';
 
 const RESERVABLE_DAY_COUNT = 4;
+// 補充を同時に1つだけ動かすためのロック番号（任意の固定値）
+const AUTO_FILL_LOCK_KEY = 2026_1208;
 
 const THEATER_CONCEPT_NAMES: Record<string, string> = {
   starry: 'Starry',
@@ -50,13 +52,10 @@ function parseScreenNumber(screen: string): number {
   return match ? Number(match[1]) : 1;
 }
 
-/** 予約できる期間で上映回がない日を schedules.json から補充する */
-export async function ensureUpcomingScreenings(): Promise<void> {
-  const today = toIsoDateJst(new Date());
-  const targetDates = Array.from({ length: RESERVABLE_DAY_COUNT }, (_, i) => addDaysIso(today, i));
-
+/** 対象の日のうち、上映回が1件もない日を返す */
+async function findMissingDates(db: Prisma.TransactionClient, targetDates: string[]): Promise<string[]> {
   // 中止した枠も「ある」と数える（枠をすべて中止した日に、また補充して重ならないようにする）
-  const existingDates = await prisma.screening.findMany({
+  const existingDates = await db.screening.findMany({
     where: {
       startTime: {
         gte: new Date(`${targetDates[0]}T00:00:00+09:00`),
@@ -66,14 +65,32 @@ export async function ensureUpcomingScreenings(): Promise<void> {
     select: { startTime: true },
   });
   const existingDateSet = new Set(existingDates.map((s) => toIsoDateJst(s.startTime)));
+  return targetDates.filter((date) => !existingDateSet.has(date));
+}
 
-  const missingDates = targetDates.filter((date) => !existingDateSet.has(date));
-  if (missingDates.length === 0) return;
+/** 予約できる期間で上映回がない日を schedules.json から補充する */
+export async function ensureUpcomingScreenings(): Promise<void> {
+  const today = toIsoDateJst(new Date());
+  const targetDates = Array.from({ length: RESERVABLE_DAY_COUNT }, (_, i) => addDaysIso(today, i));
 
+  if ((await findMissingDates(prisma, targetDates)).length === 0) return;
+
+  // 同時に呼ばれても二重に作らないよう、ロックを取ってから確かめ直して作る
+  await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(${AUTO_FILL_LOCK_KEY})`;
+    const missingDates = await findMissingDates(tx, targetDates);
+    if (missingDates.length === 0) return;
+    const screenings = await buildScreenings(tx, missingDates);
+    if (screenings.length > 0) await tx.screening.createMany({ data: screenings });
+  }, { timeout: 20000 });
+}
+
+/** schedules.json をもとに、指定した日の上映回のデータを作る */
+async function buildScreenings(db: Prisma.TransactionClient, missingDates: string[]) {
   const [movies, screens] = await Promise.all([
-    prisma.movie.findMany({ select: { id: true, slug: true } }),
+    db.movie.findMany({ select: { id: true, slug: true } }),
     // 稼働中のスクリーンにだけ補充する（停止中のスクリーンには補充しない）
-    prisma.screen.findMany({ where: { status: 'ACTIVE' }, select: { id: true, conceptName: true, theater: { select: { name: true } } } }),
+    db.screen.findMany({ where: { status: 'ACTIVE' }, select: { id: true, conceptName: true } }),
   ]);
   const movieIdBySlug = new Map(movies.map((m) => [m.slug, m.id]));
   const screenIdByKey = new Map(screens.map((s) => [s.conceptName, s.id]));
@@ -112,7 +129,5 @@ export async function ensureUpcomingScreenings(): Promise<void> {
     }
   }
 
-  if (screenings.length === 0) return;
-
-  await prisma.screening.createMany({ data: screenings });
+  return screenings;
 }

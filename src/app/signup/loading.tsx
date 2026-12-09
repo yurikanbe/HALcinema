@@ -15,7 +15,7 @@ export default function Loading() {
             <Bone w={72} h={14} />
           </div>
           <div className={form.form}>
-            {['氏名', 'メールアドレス', 'パスワード（8文字以上）', 'パスワード（確認）'].map((label) => (
+            {['氏名', 'メールアドレス', 'パスワード（英字と数字を含む8文字以上）', 'パスワード（確認）'].map((label) => (
               <div key={label} className={form.field}>
                 <span>{label}</span>
                 <Bone w="100%" h={42} r={8} />

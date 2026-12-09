@@ -13,6 +13,7 @@ describe('assertSignupPayload', () => {
     [{ email: 'a@b.jp', password: 'abcd1234' }, 'お名前'],
     [{ name: 'a', email: 'not-mail', password: 'abcd1234' }, 'メールアドレス'],
     [{ name: 'a', email: 'a@b.jp', password: 'short' }, '8文字'],
+    [{ name: 'a', email: 'a@b.jp', password: 'abcdefgh' }, '英字と数字'],
     [null, '形式'],
   ])('不正な入力はエラーにする %#', (input, message) => {
     expect(() => assertSignupPayload(input)).toThrow(message);

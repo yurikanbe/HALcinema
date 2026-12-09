@@ -36,7 +36,7 @@ export function buildBookingConfirmationMail(data: BookingMailData, baseUrl: str
     ...seatLines,
     `合計:     ${yen(data.totalAmount)}`,
     '',
-    '当日は予約番号を受付でお伝えいただくか、マイページの QR コードをご提示ください。',
+    '当日は受付で予約番号をお伝えください。',
     howToCheck,
     ...(baseUrl ? [`${baseUrl}/mypage`] : []),
     '',

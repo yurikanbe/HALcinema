@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { signIn } from 'next-auth/react';
 import BackButton from '@/components/ui/BackButton';
+import { isStrongPassword } from '@/lib/admin/validation';
 import shared from '@/styles/shared.module.css';
 import s from './LoginForm.module.css';
 
@@ -28,8 +29,8 @@ export default function SignupForm() {
     event.preventDefault();
     setError(null);
 
-    if (password.length < 8) {
-      setError('パスワードは8文字以上で入力してください。');
+    if (!isStrongPassword(password)) {
+      setError('パスワードは英字と数字を含む8文字以上で入力してください。');
       return;
     }
     if (password !== passwordConfirm) {
@@ -95,7 +96,7 @@ export default function SignupForm() {
         </label>
 
         <label className={s.field}>
-          <span>パスワード（8文字以上）</span>
+          <span>パスワード（英字と数字を含む8文字以上）</span>
           <input
             type="password"
             required
