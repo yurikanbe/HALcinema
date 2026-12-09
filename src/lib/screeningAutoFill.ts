@@ -1,16 +1,16 @@
-import { Prisma, ScreeningFormat } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
-import schedules from '@/data/schedules.json';
+import moviesData from '@/data/movies.json';
+import { THEATER_ID_BY_NAME } from '@/lib/api/pricing';
+import { planDay, toFormats, type PlanMovie, type PlanScreen } from '@/lib/scheduleBuilder';
 
-const RESERVABLE_DAY_COUNT = 4;
+/** 自動で組む日数（今日を含む） */
+export const AUTO_FILL_DAYS = 7;
 // 補充を同時に1つだけ動かすためのロック番号（任意の固定値）
 const AUTO_FILL_LOCK_KEY = 2026_1208;
 
-const THEATER_CONCEPT_NAMES: Record<string, string> = {
-  starry: 'Starry',
-  abyss: 'Abyss',
-  cyber: 'Cyber',
-};
+// 作品ごとの字幕・吹替（DB には持っていないので固定データから読む）
+const FORMAT_LABELS = new Map((moviesData as { id: string; formats?: string[] | null }[]).map((m) => [m.id, m.formats]));
 
 /** 日本時間の YYYY-MM-DD */
 function toIsoDateJst(date: Date): string {
@@ -29,105 +29,107 @@ function addDaysIso(isoDate: string, days: number): string {
   return toIsoDateJst(date);
 }
 
-/** 上映形式の文字列を列挙型にする */
-function toScreeningFormat(format: string): ScreeningFormat {
-  if (format.includes('吹替')) return 'DUBBED';
-  if (format.includes('字幕')) return 'SUBTITLED';
-  return 'ORIGINAL';
+/** 日本時間の日付の0時に分を足した日時 */
+function atMinute(isoDate: string, minute: number): Date {
+  return new Date(new Date(`${isoDate}T00:00:00+09:00`).getTime() + minute * 60000);
 }
 
-/** 日本時間の日付と時刻から Date を作る */
-function toDateTime(isoDate: string, time: string): Date {
-  return new Date(`${isoDate}T${time}:00+09:00`);
-}
-
-/** 日時に分を足す */
-function addMinutes(date: Date, minutes: number): Date {
-  return new Date(date.getTime() + minutes * 60 * 1000);
-}
-
-/** 「Screen 2」からスクリーン番号を取り出す */
-function parseScreenNumber(screen: string): number {
-  const match = screen.match(/(\d+)/);
-  return match ? Number(match[1]) : 1;
-}
-
-/** 対象の日のうち、上映回が1件もない日を返す */
-async function findMissingDates(db: Prisma.TransactionClient, targetDates: string[]): Promise<string[]> {
-  // 中止した枠も「ある」と数える（枠をすべて中止した日に、また補充して重ならないようにする）
-  const existingDates = await db.screening.findMany({
+/** 対象の日にある上映回（中止したものも含む） */
+function loadExisting(db: Prisma.TransactionClient, dates: string[]) {
+  return db.screening.findMany({
     where: {
-      startTime: {
-        gte: new Date(`${targetDates[0]}T00:00:00+09:00`),
-        lt: new Date(`${addDaysIso(targetDates[targetDates.length - 1], 1)}T00:00:00+09:00`),
-      },
+      startTime: { gte: atMinute(dates[0], 0), lt: atMinute(addDaysIso(dates[dates.length - 1], 1), 0) },
     },
-    select: { startTime: true },
+    select: { screenId: true, startTime: true, movieId: true, status: true },
   });
-  const existingDateSet = new Set(existingDates.map((s) => toIsoDateJst(s.startTime)));
-  return targetDates.filter((date) => !existingDateSet.has(date));
 }
 
-/** 予約できる期間で上映回がない日を schedules.json から補充する */
-export async function ensureUpcomingScreenings(): Promise<void> {
-  const today = toIsoDateJst(new Date());
-  const targetDates = Array.from({ length: RESERVABLE_DAY_COUNT }, (_, i) => addDaysIso(today, i));
+type ExistingScreening = Awaited<ReturnType<typeof loadExisting>>[number];
 
-  if ((await findMissingDates(prisma, targetDates)).length === 0) return;
+/** 対象の日のうち、上映回が1件もないスクリーンを日付ごとに返す */
+function findEmptyScreens(existing: ExistingScreening[], dates: string[], screenIds: bigint[]) {
+  // 中止した枠も「ある」と数える（すべて中止した日に、また補充しないようにする）
+  const filled = new Set(existing.map((s) => `${toIsoDateJst(s.startTime)}|${s.screenId}`));
+  const empty = new Map<string, bigint[]>();
+  for (const date of dates) {
+    const ids = screenIds.filter((id) => !filled.has(`${date}|${id}`));
+    if (ids.length > 0) empty.set(date, ids);
+  }
+  return empty;
+}
+
+/** 稼働中でシアターの分かるスクリーン */
+async function loadScreens(db: Prisma.TransactionClient) {
+  const screens = await db.screen.findMany({
+    where: { status: 'ACTIVE' },
+    orderBy: { screenNumber: 'asc' },
+    select: { id: true, theater: { select: { name: true } } },
+  });
+  const orderByType = new Map<string, number>();
+  return screens.flatMap((s) => {
+    const theaterType = THEATER_ID_BY_NAME[s.theater?.name ?? ''];
+    if (!theaterType) return [];
+    const order = orderByType.get(theaterType) ?? 0;
+    orderByType.set(theaterType, order + 1);
+    return [{ id: s.id, plan: { key: s.id.toString(), theaterType, order } satisfies PlanScreen }];
+  });
+}
+
+/** 公開中で上映シアターが決まっている作品 */
+async function loadMovies(db: Prisma.TransactionClient): Promise<PlanMovie[]> {
+  const movies = await db.movie.findMany({
+    where: { isActive: true, releaseDate: { not: null } },
+    select: { id: true, slug: true, durationMinutes: true, releaseDate: true, screeningEndDate: true, theaterTypes: true },
+  });
+  return movies.map((m) => ({
+    key: m.id.toString(),
+    durationMinutes: m.durationMinutes,
+    releaseDate: m.releaseDate!.toISOString().slice(0, 10),
+    endDate: m.screeningEndDate ? m.screeningEndDate.toISOString().slice(0, 10) : null,
+    theaterTypes: m.theaterTypes,
+    formats: toFormats(FORMAT_LABELS.get(m.slug)),
+  }));
+}
+
+/** 今日から指定日数のうち、上映回のないスクリーンに自動で上映回を組む。作った件数を返す */
+export async function ensureUpcomingScreenings(days: number = AUTO_FILL_DAYS): Promise<number> {
+  const today = toIsoDateJst(new Date());
+  const dates = Array.from({ length: days }, (_, i) => addDaysIso(today, i));
+
+  // 先にロックなしで確かめ、埋まっていればすぐ戻る（2つの問い合わせは並行で）
+  const [screens, existingNow] = await Promise.all([loadScreens(prisma), loadExisting(prisma, dates)]);
+  const screenIds = screens.map((s) => s.id);
+  if (findEmptyScreens(existingNow, dates, screenIds).size === 0) return 0;
 
   // 同時に呼ばれても二重に作らないよう、ロックを取ってから確かめ直して作る
-  await prisma.$transaction(async (tx) => {
+  return prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(${AUTO_FILL_LOCK_KEY})`;
-    const missingDates = await findMissingDates(tx, targetDates);
-    if (missingDates.length === 0) return;
-    const screenings = await buildScreenings(tx, missingDates);
-    if (screenings.length > 0) await tx.screening.createMany({ data: screenings });
-  }, { timeout: 20000 });
-}
+    const existing = await loadExisting(tx, dates);
+    const empty = findEmptyScreens(existing, dates, screenIds);
+    if (empty.size === 0) return 0;
+    const movies = await loadMovies(tx);
 
-/** schedules.json をもとに、指定した日の上映回のデータを作る */
-async function buildScreenings(db: Prisma.TransactionClient, missingDates: string[]) {
-  const [movies, screens] = await Promise.all([
-    db.movie.findMany({ select: { id: true, slug: true } }),
-    // 稼働中のスクリーンにだけ補充する（停止中のスクリーンには補充しない）
-    db.screen.findMany({ where: { status: 'ACTIVE' }, select: { id: true, conceptName: true } }),
-  ]);
-  const movieIdBySlug = new Map(movies.map((m) => [m.slug, m.id]));
-  const screenIdByKey = new Map(screens.map((s) => [s.conceptName, s.id]));
-
-  const screenings: {
-    movieId: bigint;
-    screenId: bigint;
-    startTime: Date;
-    endTime: Date;
-    format: ScreeningFormat;
-    status: 'SCHEDULED';
-  }[] = [];
-
-  for (const date of missingDates) {
-    for (const schedule of schedules) {
-      const conceptName = `${THEATER_CONCEPT_NAMES[schedule.theaterId]} ${parseScreenNumber(schedule.screen)}`;
-      const screenId = screenIdByKey.get(conceptName);
-      if (!screenId) continue;
-
-      for (const show of schedule.shows) {
-        const movieId = movieIdBySlug.get(show.movieId);
-        if (!movieId) continue;
-
-        const startTime = toDateTime(date, show.start);
-        const endTime = addMinutes(startTime, show.duration);
-
-        screenings.push({
-          movieId,
-          screenId,
-          startTime,
-          endTime,
-          format: toScreeningFormat(show.format),
+    const data: Prisma.ScreeningCreateManyInput[] = [];
+    for (const [date, ids] of empty) {
+      // その日すでにある回も数に入れて、作品の偏りを抑える
+      const counts = new Map<string, number>();
+      for (const s of existing) {
+        if (s.status === 'CANCELLED' || toIsoDateJst(s.startTime) !== date) continue;
+        counts.set(s.movieId.toString(), (counts.get(s.movieId.toString()) ?? 0) + 1);
+      }
+      const targets = screens.filter((s) => ids.includes(s.id)).map((s) => s.plan);
+      for (const show of planDay(date, targets, movies, counts)) {
+        data.push({
+          movieId: BigInt(show.movieKey),
+          screenId: BigInt(show.screenKey),
+          startTime: atMinute(date, show.startMinute),
+          endTime: atMinute(date, show.endMinute),
+          format: show.format,
           status: 'SCHEDULED',
         });
       }
     }
-  }
-
-  return screenings;
+    if (data.length > 0) await tx.screening.createMany({ data });
+    return data.length;
+  }, { timeout: 20000 });
 }

@@ -15,6 +15,12 @@ function formatDuration(min: number) {
   return m === 0 ? `${h}h` : `${h}h ${m}m`;
 }
 
+/** 公開日 YYYY-MM-DD を「M月D日」にする */
+function formatRelease(date: string) {
+  const [, m, d] = date.split('-').map(Number);
+  return `${m}月${d}日`;
+}
+
 interface Props {
   nowShowing: Movie[];
   comingSoon: Movie[];
@@ -102,7 +108,7 @@ export default function MoviesClient({ nowShowing, comingSoon, theatersByMovie, 
               <div className={shared.filmCardBody}>
                 <div className={shared.filmCardTitle}>{m.title}</div>
                 <div className={shared.filmCardFooter}>
-                  <div className={shared.filmCardMeta}>{formatDuration(m.duration)}</div>
+                  <div className={shared.filmCardMeta}>{formatRelease(m.releaseDate)}公開</div>
                   <span className={shared.filmCardCta}>詳細 →</span>
                 </div>
               </div>

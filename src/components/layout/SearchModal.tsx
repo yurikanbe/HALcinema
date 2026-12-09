@@ -3,14 +3,14 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import Link from 'next/link';
 import Fuse from 'fuse.js';
-import moviesData from '@/data/movies.json';
+import { getMovies } from '@/lib/movies';
 import newsData   from '@/data/news.json';
 import { MENU_ITEMS } from '@/lib/menuData';
 import { FAQ_SEARCH_ITEMS } from '@/lib/faqData';
 import type { Movie, NewsItem } from '@/types';
 import s from './SearchModal.module.css';
 
-const movies = moviesData as Movie[];
+const movies: Movie[] = getMovies();
 const news   = newsData   as NewsItem[];
 
 type MovieDoc = Movie & { directorArr: string[] };

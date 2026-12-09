@@ -40,6 +40,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           synopsis: movie.description ?? '',
           trailerUrl: movie.trailerUrl ?? '',
           isPublic: movie.isActive,
+          theaterTypes: movie.theaterTypes,
+          screeningEndDate: movie.screeningEndDate ? toDateInputValue(movie.screeningEndDate) : '',
           posterUrl: movie.posterImageUrl,
         }}
       />

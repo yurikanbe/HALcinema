@@ -7,10 +7,12 @@ export interface Movie {
   description: string;
   duration: number;        // minutes
   year: number;
+  releaseDate: string;     // 公開日 "YYYY-MM-DD"
   rating: string;          // "G" | "PG12" | "R15+" | "R18+"
   formats?: string[] | null; // ["字幕", "吹替"]
   cast: string[];
   director: string | string[];
+  // 公開日から決まる（src/lib/movies.ts）
   status: 'now_showing' | 'coming_soon';
   theaters: string[];
   colors?: {

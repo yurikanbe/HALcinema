@@ -1,6 +1,13 @@
 import type { AgeRating, CreatorRole, UserRole } from '@prisma/client';
 
 /** 映画のジャンル（運営が固定で持つ選択肢。値は予約サイトの既存データと同じ） */
+/** 上映するシアター（映画登録・編集で選ぶ。自動編成はこのシアターのスクリーンに組む） */
+export const THEATER_TYPES = [
+  { value: 'starry', label: 'Starry Theater' },
+  { value: 'abyss', label: 'Abyss Theater' },
+  { value: 'cyber', label: 'Cyber Theater' },
+] as const;
+
 export const GENRES = [
   'アクション',
   'アドベンチャー',

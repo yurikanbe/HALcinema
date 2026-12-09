@@ -225,6 +225,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
             (option) =>
               option.movieId === initialParams.movieId &&
               option.theaterId === initialParams.theater &&
+              option.screen === initialParams.screen &&
               option.time === initialParams.time &&
               option.format === initialParams.format,
           );

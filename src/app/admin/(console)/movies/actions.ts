@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { Prisma, type AgeRating } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
-import { AGE_RATINGS, GENRES } from '@/lib/admin/constants';
+import { AGE_RATINGS, GENRES, THEATER_TYPES } from '@/lib/admin/constants';
 import { fromDateInputValue } from '@/lib/admin/dates';
 import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
@@ -37,6 +37,8 @@ function readMovieForm(fd: FormData) {
       synopsis: text('synopsis'),
       trailerUrl: text('trailerUrl'),
       isPublic: text('isPublic'),
+      theaterTypes: [...new Set(list('theaterTypes'))],
+      screeningEndDate: text('screeningEndDate'),
     },
   };
 }
@@ -49,6 +51,10 @@ function checkMovie(values: Omit<MovieInput, 'hasPoster'>, poster: File | null, 
   if (!errors.genres && values.genres.some((g) => !(GENRES as readonly string[]).includes(g))) errors.genres = msg('E0003', 'ジャンル');
   if (!errors.ageRating && !AGE_RATINGS.some((r) => r.value === values.ageRating)) errors.ageRating = msg('E0003', '年齢区分');
   if (!errors.releaseDate && !fromDateInputValue(values.releaseDate)) errors.releaseDate = msg('E0003', '公開日');
+  if (values.theaterTypes.some((t) => !THEATER_TYPES.some((x) => x.value === t))) errors.theaterTypes = msg('E0003', '上映シアター');
+  if (!errors.screeningEndDate && values.screeningEndDate && !fromDateInputValue(values.screeningEndDate)) {
+    errors.screeningEndDate = msg('E0003', '上映終了日');
+  }
   const ids = [...values.directorIds, ...values.castIds];
   if (ids.some((id) => !/^\d+$/.test(id))) errors[FORM_ERROR] = msg('E0003', '人物');
   return errors;
@@ -97,6 +103,8 @@ export async function createMovie(fd: FormData): Promise<ActionResult> {
             genre: values.genres[0],
             durationMinutes: Number(values.runtime),
             releaseDate: fromDateInputValue(values.releaseDate),
+            screeningEndDate: values.screeningEndDate ? fromDateInputValue(values.screeningEndDate) : null,
+            theaterTypes: values.theaterTypes,
             ageRating: values.ageRating as AgeRating,
             description: values.synopsis,
             trailerUrl: values.trailerUrl.trim() || null,
@@ -146,6 +154,8 @@ export async function updateMovie(idText: string, fd: FormData): Promise<ActionR
           genre: values.genres[0],
           durationMinutes: Number(values.runtime),
           releaseDate: fromDateInputValue(values.releaseDate),
+          screeningEndDate: values.screeningEndDate ? fromDateInputValue(values.screeningEndDate) : null,
+          theaterTypes: values.theaterTypes,
           ageRating: values.ageRating as AgeRating,
           description: values.synopsis,
           trailerUrl: values.trailerUrl.trim() || null,

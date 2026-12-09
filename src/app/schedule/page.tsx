@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import ScheduleTimeline from '@/components/movies/ScheduleTimeline';
+import { getPublicSchedule } from '@/lib/api/publicSchedule';
 import shared from '@/styles/shared.module.css';
 import s from './page.module.css';
 
@@ -13,7 +14,7 @@ export default async function SchedulePage({
 }: {
   searchParams: Promise<{ theater?: string }>;
 }) {
-  const { theater } = await searchParams;
+  const [{ theater }, days] = await Promise.all([searchParams, getPublicSchedule()]);
 
   return (
     <>
@@ -27,7 +28,7 @@ export default async function SchedulePage({
       </section>
 
       <section className={`${shared.section} ${s.sectionPt}`}>
-        <ScheduleTimeline initialTheater={theater} />
+        <ScheduleTimeline days={days} initialTheater={theater} />
       </section>
     </>
   );

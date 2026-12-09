@@ -1,28 +1,28 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import moviesData    from '@/data/movies.json';
-import schedulesData from '@/data/schedules.json';
-import type { Movie, ScreenSchedule } from '@/types';
+import type { ScreenSchedule } from '@/types';
+import { getMovies } from '@/lib/movies';
+import { getPublicScheduleOrEmpty } from '@/lib/api/publicSchedule';
 import { notFound } from 'next/navigation';
 import PosterLightbox from '@/components/ui/PosterLightbox';
 import shared from '@/styles/shared.module.css';
 import s from './page.module.css';
 import { buildReserveUrl } from '@/lib/reserveData';
 
-const movies    = moviesData    as Movie[];
-const schedules = schedulesData as ScreenSchedule[];
+// 上映状態と上映回が日々変わるので、5分ごとに作り直す
+export const revalidate = 300;
+
+/** 事前には作らず、初めて開かれたときに作ってキャッシュする */
+export async function generateStaticParams() {
+  return [];
+}
 
 const THEATER_NAME: Record<string,string> = { starry: 'Starry Theater', abyss: 'Abyss Theater', cyber: 'Cyber Theater' };
-
-/** 作品詳細ページを事前に作る作品の一覧 */
-export async function generateStaticParams() {
-  return movies.map(m => ({ id: m.id }));
-}
 
 /** 作品詳細ページのタイトルと説明 */
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  const movie = movies.find(m => m.id === id);
+  const movie = getMovies().find(m => m.id === id);
   return { title: movie ? `HAL CINEMA | ${movie.title}` : 'HAL CINEMA' };
 }
 
@@ -35,19 +35,23 @@ function formatDuration(min: number) {
 /** 作品詳細ページ */
 export default async function MovieDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const movies = getMovies();
   const movie = movies.find(m => m.id === id);
   if (!movie) notFound();
 
+  // 上映がある最初の日のスケジュールを出す
+  const days = movie.status === 'now_showing' ? await getPublicScheduleOrEmpty() : [];
+  const showDay = days.find(d => d.screens.some(sc => sc.shows.some(sh => sh.movieId === id)));
   const byTheater = new Map<string, { screen: string; shows: ScreenSchedule['shows'] }[]>();
-  for (const s of schedules) {
+  for (const s of showDay?.screens ?? []) {
     const movieShows = s.shows.filter(sh => sh.movieId === id);
     if (!movieShows.length) continue;
     if (!byTheater.has(s.theaterId)) byTheater.set(s.theaterId, []);
     byTheater.get(s.theaterId)!.push({ screen: s.screen, shows: movieShows });
   }
-
-  const today = new Date();
-  const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const showDate = showDay?.date ?? '';
+  const [, showMonth, showDayNum] = showDate.split('-').map(Number);
+  const scheduleTitle = showDay === days[0] ? '本日の上映スケジュール' : `${showMonth}月${showDayNum}日の上映スケジュール`;
 
   const posterStyle: React.CSSProperties = movie.poster
     ? { background: `url('${movie.poster}') center/cover no-repeat` }
@@ -76,7 +80,7 @@ export default async function MovieDetailPage({ params }: { params: Promise<{ id
             <h1 className={shared.movieDetailTitle}>{movie.title}</h1>
             <div className={shared.movieChips}>
               <span className={shared.metaChip}>{formatDuration(movie.duration)}</span>
-              <span className={shared.metaChip}>{movie.year}年公開</span>
+              <span className={shared.metaChip}>{movie.releaseDate.replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$1年$2月$3日')}公開</span>
               <span className={shared.metaChip}>{movie.rating}</span>
               {movie.formats?.map(f => <span key={f} className={shared.metaChip}>{f}</span>)}
               {movie.status === 'coming_soon' && <span className={shared.metaChip}>Coming Soon</span>}
@@ -159,7 +163,7 @@ export default async function MovieDetailPage({ params }: { params: Promise<{ id
           <div className={shared.sectionHead}>
             <div>
               <div className={shared.sectionHint}>Showtime</div>
-              <h2 className={shared.sectionTitle}>本日の上映スケジュール</h2>
+              <h2 className={shared.sectionTitle}>{scheduleTitle}</h2>
             </div>
             <Link href="/schedule" className={shared.textLink}>全日程を見る</Link>
           </div>
@@ -186,7 +190,7 @@ export default async function MovieDetailPage({ params }: { params: Promise<{ id
                             theaterId: theaterId as 'starry' | 'abyss' | 'cyber',
                             screen,
                             time: show.start,
-                            date: todayIso,
+                            date: showDate,
                             format: show.format,
                           })}
                           className={shared.timeBtn}

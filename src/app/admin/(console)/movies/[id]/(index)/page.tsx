@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import PageHeader from '@/components/admin/PageHeader';
 import { prisma } from '@/lib/prisma';
-import { ageRatingLabel, genreLabel } from '@/lib/admin/constants';
+import { THEATER_TYPES, ageRatingLabel, genreLabel } from '@/lib/admin/constants';
 import { formatDate, formatDateTime } from '@/lib/admin/dates';
 import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
@@ -69,6 +69,13 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             <dd>{movie.durationMinutes}分</dd>
             <dt>公開日</dt>
             <dd>{formatDate(movie.releaseDate)}</dd>
+            <dt>上映終了日</dt>
+            <dd>{movie.screeningEndDate ? formatDate(movie.screeningEndDate) : '—'}</dd>
+            <dt>上映シアター</dt>
+            <dd>
+              {THEATER_TYPES.filter((t) => movie.theaterTypes.includes(t.value)).map((t) => t.label).join('、') ||
+                '—（自動編成しない）'}
+            </dd>
             <dt>年齢区分</dt>
             <dd>{ageRatingLabel(movie.ageRating)}</dd>
             <dt>監督</dt>

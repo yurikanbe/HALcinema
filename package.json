@@ -12,6 +12,7 @@
     "start": "next start",
     "lint": "eslint .",
     "db:seed": "prisma db seed",
+    "db:sync-movies": "node prisma/sync-movies.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "node --env-file=.env scripts/e2e/booking-flow.mjs && node --env-file=.env scripts/e2e/seat-move-and-suspend.mjs"

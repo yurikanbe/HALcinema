@@ -73,6 +73,8 @@ npm run db:seed             # デモデータ（予約データは消えるの�
 npm run dev                 # http://localhost:3000
 ```
 
+作品を追加・変更したときは `src/data/movies.json` を直して `npm run db:sync-movies` を実行します。公開日（`releaseDate`）を過ぎると自動で「上映中」になり、上映シアター（`theaters`）のスクリーンに上映回が自動で組まれます。
+
 ### 環境変数
 
 | 変数名 | 必須 | 用途 |

@@ -76,10 +76,10 @@ function toDirectors(value) {
   return Array.isArray(value) ? value.join(', ') : value;
 }
 
-/** 公開年を日付にする */
-function toReleaseDate(year) {
-  if (!year) return null;
-  return new Date(`${year}-01-01T00:00:00.000Z`);
+/** 公開日（YYYY-MM-DD）を日付にする */
+function toReleaseDate(isoDate) {
+  if (!isoDate) return null;
+  return new Date(`${isoDate}T00:00:00.000Z`);
 }
 
 /** 上映形式の表記を列挙値にする */
@@ -163,8 +163,9 @@ async function seedMovies() {
         durationMinutes: movie.duration,
         description: movie.description,
         posterImageUrl: movie.poster,
-        isActive: movie.status === 'now_showing',
-        releaseDate: toReleaseDate(movie.year),
+        isActive: true,
+        releaseDate: toReleaseDate(movie.releaseDate),
+        theaterTypes: movie.theaters,
         normalPrice: 2000,
         secondMoviePrice: 1200,
       },

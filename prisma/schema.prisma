@@ -275,6 +275,8 @@ model Movie {
   posterImageUrl  String?   @map("poster_image_url") @db.VarChar(500)
   isActive        Boolean   @default(true) @map("is_active")
   releaseDate       DateTime? @map("release_date") @db.Date
+  screeningEndDate  DateTime? @map("screening_end_date") @db.Date // 上映終了日（自動編成はこの日まで）
+  theaterTypes      String[]  @default([]) @map("theater_types") // 上映するシアター（starry / abyss / cyber）
   normalPrice       Int       @default(1800) @map("normal_price")
   secondMoviePrice  Int       @default(1200) @map("second_movie_price")
   createdAt         DateTime  @default(now()) @map("created_at")

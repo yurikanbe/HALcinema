@@ -5,6 +5,7 @@ import PageHeader from '@/components/admin/PageHeader';
 import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminPage } from '@/lib/admin/session';
+import { autoFillSchedules } from '../actions';
 import ResultNotice from '../ResultNotice';
 import ScheduleBlock from '../ScheduleBlock';
 import { getWeekSchedule, listMoviesForSelect, listScreens } from '../queries';
@@ -78,9 +79,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         title="上映スケジュール"
         crumbs={[{ label: '上映スケジュール' }]}
         actions={
-          <Link href={adminRoutes.scheduleNew({ screenId: screen?.id })} className="adm-btn adm-btn--primary">
-            上映を登録
-          </Link>
+          <>
+            {/* 上映回のないスクリーンだけに組む（登録済みの回は変えない） */}
+            <form action={autoFillSchedules}>
+              <input type="hidden" name="screen" value={screen?.id ?? ''} />
+              <input type="hidden" name="week" value={monday} />
+              <button type="submit" className="adm-btn" title="上映回のないスクリーンに、今日から2週間分の上映回を組みます">
+                空き枠を自動編成
+              </button>
+            </form>
+            <Link href={adminRoutes.scheduleNew({ screenId: screen?.id })} className="adm-btn adm-btn--primary">
+              上映を登録
+            </Link>
+          </>
         }
       />
       <Suspense>

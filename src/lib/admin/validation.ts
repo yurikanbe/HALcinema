@@ -40,6 +40,8 @@ export interface MovieInput {
   synopsis: string;
   trailerUrl: string;
   isPublic: string; // 'true' | 'false'
+  theaterTypes: string[]; // 上映するシアター（自動編成に使う）
+  screeningEndDate: string; // 上映終了日。空なら終了日なし
   hasPoster: boolean; // 新しい画像を選んだ、または登録済み画像がある
 }
 
@@ -70,6 +72,9 @@ export function validateMovie(input: MovieInput): FieldErrors {
   }
   if (input.trailerUrl.trim() && !YOUTUBE_RE.test(input.trailerUrl.trim())) e.trailerUrl = msg('E0003', '予告編URL');
   if (input.castIds.length > MAX_CAST) e.castIds = msg('E0021', MAX_CAST);
+  if (input.screeningEndDate && input.releaseDate && input.screeningEndDate < input.releaseDate) {
+    e.screeningEndDate = msg('E0035');
+  }
   return e;
 }
 

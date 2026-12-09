@@ -5,7 +5,7 @@ import { formatJstFullDate, formatJstIsoDate, formatJstTime } from '@/lib/jstDat
 import { ensureUpcomingScreenings } from '@/lib/screeningAutoFill';
 
 // 上映形式の表示名
-const FORMAT_LABEL: Record<ScreeningFormat, string> = {
+export const FORMAT_LABEL: Record<ScreeningFormat, string> = {
   SUBTITLED: '字幕',
   DUBBED: '吹替',
   ORIGINAL: 'オリジナル',

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { preload } from 'react-dom';
 import theatersData from '@/data/theaters.json';
 import schedulesData from '@/data/schedules.json';
-import moviesData from '@/data/movies.json';
+import { getMovies } from '@/lib/movies';
 import type { Theater, ScreenSchedule, Movie } from '@/types';
 import { useLightboxKeyboard } from '@/hooks/useLightboxKeyboard';
 import { THEATER_CONFIG } from '@/lib/theaterConfig';
@@ -17,11 +17,11 @@ import s from './page.module.css';
 
 const theaters  = theatersData  as Theater[];
 const schedules = schedulesData as ScreenSchedule[];
-const movies    = moviesData    as Movie[];
+const movies    = getMovies();
 
 /** シアターで上映する作品の一覧 */
 function getMoviesForTheater(theaterId: string): Movie[] {
-  return movies.filter(m => m.theaters.includes(theaterId));
+  return movies.filter(m => m.status === 'now_showing' && m.theaters.includes(theaterId));
 }
 
 const NAV_DOT_CLASS: Record<string, string> = {

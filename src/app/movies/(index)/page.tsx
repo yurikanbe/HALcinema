@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import Carousel3D from '@/components/movies/Carousel3D';
-import moviesData    from '@/data/movies.json';
-import schedulesData from '@/data/schedules.json';
-import type { Movie, ScreenSchedule } from '@/types';
+import type { ScreenSchedule } from '@/types';
+import { getMovies } from '@/lib/movies';
+import { getPublicScheduleOrEmpty } from '@/lib/api/publicSchedule';
 import MoviesClient from '../MoviesClient';
 import s from '../page.module.css';
 
@@ -10,17 +10,11 @@ export const metadata: Metadata = {
   title: 'HAL CINEMA | 映画一覧',
 };
 
-const movies    = moviesData    as Movie[];
-const schedules = schedulesData as ScreenSchedule[];
-
-const nowShowing = movies.filter(m => m.status === 'now_showing');
-const comingSoon = movies.filter(m => m.status === 'coming_soon');
-const theatersByMovie: Record<string, string[]> = Object.fromEntries(
-  movies.map(m => [m.id, m.theaters])
-);
+// 上映状態と空席が日々変わるので、5分ごとに作り直す
+export const revalidate = 300;
 
 /** 作品の空席状況（満席・残りわずか） */
-function computeSeatStatus(movieId: string): 'sold_out' | 'few' | null {
+function computeSeatStatus(schedules: ScreenSchedule[], movieId: string): 'sold_out' | 'few' | null {
   const shows = schedules.flatMap(sc => sc.shows.filter(sh => sh.movieId === movieId));
   if (!shows.length) return null;
   if (shows.every(sh => sh.taken)) return 'sold_out';
@@ -28,12 +22,18 @@ function computeSeatStatus(movieId: string): 'sold_out' | 'few' | null {
   return null;
 }
 
-const seatStatus: Record<string, 'sold_out' | 'few' | null> = Object.fromEntries(
-  nowShowing.map(m => [m.id, computeSeatStatus(m.id)])
-);
-
 /** 作品一覧ページ */
-export default function MoviesPage() {
+export default async function MoviesPage() {
+  const movies = getMovies();
+  const nowShowing = movies.filter(m => m.status === 'now_showing');
+  // 公開日が近い順
+  const comingSoon = movies.filter(m => m.status === 'coming_soon').sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
+  const theatersByMovie: Record<string, string[]> = Object.fromEntries(movies.map(m => [m.id, m.theaters]));
+  // 本日の上映回から空席状況を出す
+  const today = (await getPublicScheduleOrEmpty())[0]?.screens ?? [];
+  const seatStatus: Record<string, 'sold_out' | 'few' | null> = Object.fromEntries(
+    nowShowing.map(m => [m.id, computeSeatStatus(today, m.id)])
+  );
   const carouselMovies = nowShowing.map(m => ({
     id: m.id, title: m.title, category: m.category, poster: m.poster, description: m.description,
   }));

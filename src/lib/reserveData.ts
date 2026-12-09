@@ -1,11 +1,11 @@
 import scheduleData from '@/data/schedules.json';
-import moviesData from '@/data/movies.json';
-import type { Movie, ScreenSchedule } from '@/types';
+import { getMovies } from '@/lib/movies';
+import type { ScreenSchedule } from '@/types';
 import type { TheaterId } from '@/lib/theaterConfig';
 import { THEATER_CONFIG } from '@/lib/theaterConfig';
 
 const schedules = scheduleData as ScreenSchedule[];
-const movies = moviesData as Movie[];
+const movies = getMovies();
 
 /** database-data-items: ticket_types */
 export interface TicketType {
@@ -107,7 +107,8 @@ export interface ReserveDateOption {
   label: string;
 }
 
-const RESERVABLE_DAY_COUNT = 4;
+// 公開スケジュール・自動編成（AUTO_FILL_DAYS）と同じ日数
+const RESERVABLE_DAY_COUNT = 7;
 
 /** 予約できる日付の一覧 */
 export function listReservableDates(from = new Date()): ReserveDateOption[] {

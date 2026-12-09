@@ -2,8 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { preload } from 'react-dom';
 import Carousel3D from '@/components/movies/Carousel3D';
-import moviesData from '@/data/movies.json';
-import type { Movie } from '@/types';
+import { getMovies } from '@/lib/movies';
 import s from '../page.module.css';
 import shared from '@/styles/shared.module.css';
 
@@ -11,13 +10,14 @@ export const metadata: Metadata = {
   title: 'HAL CINEMA | Dive into Cinema',
 };
 
-const movies = moviesData as Movie[];
-const nowShowing   = movies.filter(m => m.status === 'now_showing');
+// 公開日で上映中かが変わるので、1時間ごとに作り直す
+export const revalidate = 3600;
 
 /** トップページ */
 export default function HomePage() {
   // ヒーローの背景は CSS で指定しているので、先に読み込みを始めさせる
   preload('/images/hero.webp', { as: 'image', fetchPriority: 'high' });
+  const nowShowing = getMovies().filter(m => m.status === 'now_showing');
   const carouselMovies = nowShowing.map(m => ({
     id:          m.id,
     title:       m.title,

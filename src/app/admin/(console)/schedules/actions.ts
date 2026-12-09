@@ -8,6 +8,7 @@ import { sendMail } from '@/lib/admin/mailer';
 import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminAction } from '@/lib/admin/session';
+import { ensureUpcomingScreenings } from '@/lib/screeningAutoFill';
 import type { FieldErrors } from '@/lib/admin/validation';
 import { FORM_ERROR, type ActionResult } from '../movies/shared';
 import {
@@ -337,4 +338,22 @@ export async function cancelScreening(idText: string): Promise<ActionResult> {
 
   revalidatePath(adminRoutes.schedules());
   redirect(`${adminRoutes.schedules()}?${query.toString()}`);
+}
+
+// 自動編成
+
+/** 自動編成で組む日数（今日から2週間） */
+const AUTO_FILL_ADMIN_DAYS = 14;
+
+/** 上映回のないスクリーンに、今日から2週間分の上映回を自動で組む */
+export async function autoFillSchedules(fd: FormData): Promise<void> {
+  await requireAdminAction();
+  const created = await ensureUpcomingScreenings(AUTO_FILL_ADMIN_DAYS);
+  const q = new URLSearchParams({ created: String(created) });
+  const screen = String(fd.get('screen') ?? '');
+  const week = String(fd.get('week') ?? '');
+  if (/^\d+$/.test(screen)) q.set('screen', screen);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(week)) q.set('week', week);
+  revalidatePath(adminRoutes.schedules());
+  redirect(`${adminRoutes.schedules()}?${q.toString()}`);
 }
