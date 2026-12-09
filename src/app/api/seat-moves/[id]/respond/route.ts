@@ -133,19 +133,22 @@ export const POST = withInvalidId(async (request: Request, context: RouteContext
           seatId: seatMoveRequest.targetBookingSeat.seatId,
         },
       });
+      const receivedSeatData = {
+        bookingId: requesterBookingId,
+        ticketTypeId: seatMoveRequest.prepaidTicketTypeId ?? seatMoveRequest.targetBookingSeat.ticketTypeId,
+        unitPrice: seatMoveRequest.prepaidUnitPrice ?? seatMoveRequest.targetBookingSeat.unitPrice,
+      };
+      // 譲ってキャンセルは、先約者の席の行をそのまま依頼者へ移す（消すとリクエストも一緒に消えるため）
       const receivedSeat =
         existingSeat ??
-        (await tx.bookingSeat.create({
-          data: {
-            bookingId: requesterBookingId,
-            screeningId,
-            seatId: seatMoveRequest.targetBookingSeat.seatId,
-            ticketTypeId:
-              seatMoveRequest.prepaidTicketTypeId ?? seatMoveRequest.targetBookingSeat.ticketTypeId,
-            unitPrice:
-              seatMoveRequest.prepaidUnitPrice ?? seatMoveRequest.targetBookingSeat.unitPrice,
-          },
-        }));
+        (payload.action === 'approve_cancel'
+          ? await tx.bookingSeat.update({
+              where: { id: seatMoveRequest.targetBookingSeatId },
+              data: receivedSeatData,
+            })
+          : await tx.bookingSeat.create({
+              data: { ...receivedSeatData, screeningId, seatId: seatMoveRequest.targetBookingSeat.seatId },
+            }));
       // 依頼者が受け取った席を記録する（仮予約を更新しても外さないため）
       await tx.seatMoveRequest.update({
         where: { id: requestId },
@@ -192,9 +195,6 @@ export const POST = withInvalidId(async (request: Request, context: RouteContext
             bookingId: seatMoveRequest.targetBookingId,
             seatId: seatMoveRequest.targetBookingSeat.seatId,
           },
-        });
-        await tx.bookingSeat.delete({
-          where: { id: seatMoveRequest.targetBookingSeatId },
         });
         const remainingSeats = await tx.bookingSeat.count({
           where: { bookingId: seatMoveRequest.targetBookingId },
