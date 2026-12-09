@@ -32,11 +32,15 @@ export async function sendResetMailAction(_prev: ResetState, formData: FormData)
     }
     const token = await issueResetToken(user.id);
     const url = `${base}${adminRoutes.passwordReset()}?token=${token}`;
-    await sendMail({
-      to: user.email,
-      subject: '【HAL CINEMA 管理】パスワード再設定のご案内',
-      text: `${user.name} 様\n\n次のリンクから新しいパスワードを設定してください。\nリンクの有効期限は1時間です。\n\n${url}\n\nお心当たりがない場合は、このメールを破棄してください。`,
-    });
+    try {
+      await sendMail({
+        to: user.email,
+        subject: '【HAL CINEMA 管理】パスワード再設定のご案内',
+        text: `${user.name} 様\n\n次のリンクから新しいパスワードを設定してください。\nリンクの有効期限は1時間です。\n\n${url}\n\nお心当たりがない場合は、このメールを破棄してください。`,
+      });
+    } catch (e) {
+      console.error('[password-reset] 再設定メールの送信に失敗しました', e);
+    }
   }
   return { info: msg('I0101') };
 }

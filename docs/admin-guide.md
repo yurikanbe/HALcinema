@@ -65,7 +65,7 @@ npm run dev
 | demo-staff@halcinema.test | 運営スタッフ（STAFF） | 権限の確認（管理者のみの画面は開けない） |
 | demo-a@halcinema.test | 会員 | 管理画面にはログインできない |
 
-- メール（パスワード再設定・お知らせ）は、`RESEND_API_KEY` と `MAIL_FROM` が `.env` になければ、送らずにサーバーのログに本文を出す。再設定リンクはログからコピーして開けばよい。
+- メール（パスワード再設定・お知らせ）は、`SMTP_USER`・`SMTP_PASS`（Gmail）も `RESEND_API_KEY`・`MAIL_FROM`（Resend）も `.env` になければ、送らずにサーバーのログに本文を出す。再設定リンクはログからコピーして開けばよい。
 
 ---
 
