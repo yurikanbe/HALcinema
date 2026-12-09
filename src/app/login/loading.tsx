@@ -22,6 +22,7 @@ export default function Loading() {
               </div>
             ))}
             <Bone w="100%" h={44} r={2} />
+            <Bone w="36%" h={12} style={{ margin: '0 auto' }} />
             <Bone w="60%" h={12} style={{ margin: '0 auto' }} />
           </div>
         </div>

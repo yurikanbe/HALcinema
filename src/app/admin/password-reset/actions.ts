@@ -1,9 +1,9 @@
 'use server';
 
 import bcrypt from 'bcryptjs';
-import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
+import { appBaseUrl } from '@/lib/appBaseUrl';
 import { ADMIN_ROLES } from '@/lib/admin/constants';
 import { sendMail } from '@/lib/admin/mailer';
 import { msg } from '@/lib/admin/messages';
@@ -17,17 +17,6 @@ export interface ResetState {
   fieldErrors?: Record<string, string>;
 }
 
-/** メール内リンクの基準 URL（Host ヘッダーは偽装できるため、使うのは開発時だけ） */
-async function baseUrl(): Promise<string | null> {
-  const fixed = process.env.NEXTAUTH_URL ?? process.env.AUTH_URL;
-  if (fixed) return fixed.replace(/\/$/, '');
-  if (process.env.NODE_ENV === 'production') return null;
-  const h = await headers();
-  const host = h.get('x-forwarded-host') ?? h.get('host') ?? 'localhost:3000';
-  const proto = h.get('x-forwarded-proto') ?? 'http';
-  return `${proto}://${host}`;
-}
-
 /** 送信ボタン押下(onClickSend)：登録の有無にかかわらず I0101 を表示する */
 export async function sendResetMailAction(_prev: ResetState, formData: FormData): Promise<ResetState> {
   const email = String(formData.get('email') ?? '').trim();
@@ -36,7 +25,7 @@ export async function sendResetMailAction(_prev: ResetState, formData: FormData)
 
   const user = await prisma.user.findUnique({ where: { email } });
   if (user && ADMIN_ROLES.includes(user.role) && user.status === 'ACTIVE') {
-    const base = await baseUrl();
+    const base = await appBaseUrl();
     if (!base) {
       console.error('[password-reset] NEXTAUTH_URL が未設定のため、再設定メールを送れません');
       return { info: msg('I0101') };

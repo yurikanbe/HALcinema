@@ -10,10 +10,11 @@ import s from './LoginForm.module.css';
 
 interface LoginFormProps {
   callbackUrl?: string;
+  notice?: string;
 }
 
 /** 会員のログインフォーム */
-export default function LoginForm({ callbackUrl }: LoginFormProps) {
+export default function LoginForm({ callbackUrl, notice }: LoginFormProps) {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -53,6 +54,7 @@ export default function LoginForm({ callbackUrl }: LoginFormProps) {
 
       <form className={s.form} onSubmit={handleSubmit}>
         {error && <div className={s.error}>{error}</div>}
+        {!error && notice && <div className={s.info} role="status">{notice}</div>}
 
         <label className={s.field}>
           <span>メールアドレス</span>
@@ -79,6 +81,10 @@ export default function LoginForm({ callbackUrl }: LoginFormProps) {
         <button type="submit" className={`${shared.btn} ${shared.btnSolid}`} disabled={isSubmitting}>
           {isSubmitting ? 'ログイン中' : 'ログイン'}
         </button>
+
+        <p className={s.switchLink}>
+          <Link href="/password-reset">パスワードを忘れた方</Link>
+        </p>
 
         <p className={s.switchLink}>
           会員登録がまだの方は <Link href="/signup">こちら</Link>

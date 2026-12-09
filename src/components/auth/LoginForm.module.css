@@ -53,6 +53,15 @@
   padding: 10px 12px;
 }
 
+.info {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink-700, #2b3d5f);
+  background: rgba(200, 164, 91, 0.12);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
 .switchLink {
   text-align: center;
   font-size: 13px;

@@ -11,9 +11,10 @@ export const metadata: Metadata = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ callbackUrl?: string }>;
+  searchParams: Promise<{ callbackUrl?: string; reset?: string }>;
 }) {
-  const { callbackUrl } = await searchParams;
+  const { callbackUrl, reset } = await searchParams;
+  const notice = reset === 'done' ? 'パスワードを再設定しました。新しいパスワードでログインしてください。' : undefined;
 
   return (
     <>
@@ -24,7 +25,7 @@ export default async function LoginPage({
       </section>
 
       <section className={`${shared.section} ${s.section}`}>
-        <LoginForm callbackUrl={callbackUrl} />
+        <LoginForm callbackUrl={callbackUrl} notice={notice} />
       </section>
     </>
   );
