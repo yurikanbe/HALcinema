@@ -1,9 +1,18 @@
 import NextAuth, { CredentialsSignin } from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
 import { PrismaAdapter } from '@auth/prisma-adapter';
-import bcrypt from 'bcryptjs';
 import { prisma } from '@/lib/prisma';
 import { verifyAdminCredentials } from '@/lib/admin/authCore';
+import { checkPasswordWithLock } from '@/lib/loginLock';
+import { allowRequest, clientIp } from '@/lib/api/rateLimit';
+
+/** 会員ログインの失敗理由（code は 'locked' | 'rate_limited'） */
+export class MemberSigninError extends CredentialsSignin {
+  constructor(code: 'locked' | 'rate_limited') {
+    super();
+    this.code = code;
+  }
+}
 
 /** 管理画面ログインの失敗理由（code は 'invalid' | 'locked'） */
 export class AdminSigninError extends CredentialsSignin {
@@ -39,20 +48,23 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         email: { label: 'Email', type: 'email' },
         password: { label: 'Password', type: 'password' },
       },
-      authorize: async (credentials) => {
+      authorize: async (credentials, request) => {
         const email = typeof credentials?.email === 'string' ? credentials.email.trim() : '';
         const password = typeof credentials?.password === 'string' ? credentials.password : '';
         if (!email || !password) return null;
+        // 同じ接続元からの総当たりを防ぐ（10分に20回まで）
+        if (!allowRequest(`login:${await clientIp(request.headers)}`, 20, 10 * 60 * 1000)) {
+          throw new MemberSigninError('rate_limited');
+        }
 
         const user = await prisma.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' } } });
-        if (!user || !user.passwordHash) return null;
-
-        const isValid = await bcrypt.compare(password, user.passwordHash);
-        if (!isValid) return null;
         // 管理画面で利用停止にした会員はログインできない
-        if (user.status === 'SUSPENDED') return null;
-        // 会員詳細の「最終ログイン日時」に使う
-        await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+        if (!user || !user.passwordHash || user.status === 'SUSPENDED') return null;
+
+        // 5回続けて間違えたら15分ロック。最終ログイン日時もここで記録する
+        const check = await checkPasswordWithLock(user, password);
+        if (check === 'locked') throw new MemberSigninError('locked');
+        if (check !== 'ok') return null;
 
         return {
           id: user.id,

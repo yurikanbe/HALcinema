@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useEffect } from 'react';
+import Link from 'next/link';
 import shared from '@/styles/shared.module.css';
 
 const ALL_LETTERS = ['a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','r','s','t','u','v'];
@@ -145,8 +146,8 @@ export default function Carousel3D({ movies, itemCount = 18, hasInfoPanel = fals
             <h3 className="card__title">映画タイトル</h3>
             <p className="card__short">映画の概要がここに表示されます。</p>
             <div style={{ display: 'flex', gap: '10px', marginTop: 'auto', paddingTop: '14px' }}>
-              <a className={`${shared.btn} ${shared.btnSolid}`} href="/reserve" style={{ flex: 1, fontSize: '12px', padding: '10px 14px' }}>チケット購入について</a>
-              <a className={`${shared.btn} ${shared.btnOutline}`} href="/movies" style={{ flex: 1, fontSize: '12px', padding: '10px 14px' }}>詳細を見る</a>
+              <Link className={`${shared.btn} ${shared.btnSolid}`} href="/reserve" style={{ flex: 1, fontSize: '12px', padding: '10px 14px' }}>チケット購入について</Link>
+              <Link className={`${shared.btn} ${shared.btnOutline}`} href="/movies" style={{ flex: 1, fontSize: '12px', padding: '10px 14px' }}>詳細を見る</Link>
             </div>
           </div>
           <div className="container">

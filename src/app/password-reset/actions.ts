@@ -7,6 +7,7 @@ import { appBaseUrl } from '@/lib/appBaseUrl';
 import { sendMail } from '@/lib/admin/mailer';
 import { findValidResetToken, issueResetToken } from '@/lib/admin/passwordReset';
 import { isEmail } from '@/lib/admin/validation';
+import { allowRequest, clientIp, TOO_MANY_REQUESTS } from '@/lib/api/rateLimit';
 
 export interface MemberResetState {
   error?: string;
@@ -26,6 +27,8 @@ export async function sendMemberResetMailAction(
 ): Promise<MemberResetState> {
   const email = String(formData.get('email') ?? '').trim();
   if (!email || !isEmail(email)) return { error: 'メールアドレスを正しく入力してください。' };
+  // 同じ接続元からの大量送信を防ぐ（10分に5回まで）
+  if (!allowRequest(`reset-mail:${await clientIp()}`, 5, 10 * 60 * 1000)) return { error: TOO_MANY_REQUESTS };
 
   const user = await prisma.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' } } });
   if (!user || user.role !== 'MEMBER' || user.status !== 'ACTIVE') return { info: SENT_MESSAGE };

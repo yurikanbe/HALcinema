@@ -37,6 +37,7 @@
 .navLinks a {
   position: relative;
   padding-bottom: 6px;
+  white-space: nowrap;
 }
 .navLinks a::after {
   content: "";
@@ -163,8 +164,71 @@
   color: #fff;
 }
 
-@media (max-width: 640px) {
+/* ── 小さい画面用のメニュー ── */
+.menuBtn {
+  order: 99;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid rgba(200, 164, 91, 0.5);
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+/* 三本線（開いているときは ×） */
+.menuIcon,
+.menuIcon::before,
+.menuIcon::after {
+  display: block;
+  width: 16px;
+  height: 1.5px;
+  background: var(--ink-700);
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+.menuIcon { position: relative; }
+.menuIcon::before,
+.menuIcon::after {
+  content: "";
+  position: absolute;
+  left: 0;
+}
+.menuIcon::before { top: -5px; }
+.menuIcon::after { top: 5px; }
+.menuIconOpen { background: transparent; }
+.menuIconOpen::before { transform: translateY(5px) rotate(45deg); }
+.menuIconOpen::after { transform: translateY(-5px) rotate(-45deg); }
+
+.mobileMenu {
+  display: none;
+  flex-direction: column;
+  padding: 6px 20px 14px;
+  border-top: 1px solid rgba(200, 164, 91, 0.18);
+  background: #fff;
+}
+.mobileMenu a {
+  padding: 12px 4px;
+  font-size: 15px;
+  color: var(--ink-700);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(16, 45, 92, 0.06);
+}
+.mobileMenu a:last-child { border-bottom: none; }
+
+@media (max-width: 1100px) {
   .navLinks { display: none; }
+  .menuBtn { display: inline-flex; }
+  .mobileMenu { display: flex; }
+}
+
+@media (max-width: 640px) {
+  .navInner { gap: 10px; padding-left: 14px; padding-right: 14px; }
+  .logoImage { height: 38px; }
+  .searchBtn { gap: 0; }
   .searchBtnLabel { display: none; }
   .searchKbd { display: none; }
+  .authBtn { min-width: 0; padding: 8px 14px; }
 }

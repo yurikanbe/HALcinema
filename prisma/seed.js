@@ -286,7 +286,7 @@ async function seedScreenings(movieIdBySlug, screenIdByKey) {
 }
 
 /** 2本目割引と館内フードのデータを登録する */
-async function seedSecondMovieAndConcession(screenIdByKey) {
+async function seedSecondMovieAndConcession() {
   const screens = await prisma.screen.findMany({ orderBy: { screenNumber: 'asc' } });
   const walkPairs = [];
   for (const from of screens) {
@@ -539,7 +539,7 @@ async function main() {
   const movieIdBySlug = await seedMovies();
   const screenIdByKey = await seedTheatersScreensAndSeats();
   await seedScreenings(movieIdBySlug, screenIdByKey);
-  await seedSecondMovieAndConcession(screenIdByKey);
+  await seedSecondMovieAndConcession();
   await seedDemoUsers();
   await seedAdminDemoData();
 

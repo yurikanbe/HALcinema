@@ -5,7 +5,7 @@ import Link from 'next/link';
 import BackButton from '@/components/ui/BackButton';
 import shared from '@/styles/shared.module.css';
 import { formatYen } from '@/lib/reserveData';
-import type { BookingView, SeatMoveRequestView } from '@/lib/api/bookingTypes';
+import type { BookingView } from '@/lib/api/bookingTypes';
 import s from './SeatMoveFlow.module.css';
 import { formatJstFullDate, formatJstTime } from '@/lib/jstDate';
 
@@ -15,23 +15,9 @@ const CASCADE_NOTICE =
 const CASCADE_CANCELLED_NOTICE =
   '表示が「連鎖キャンセル」となっているリクエストは、同じ上映回の別リクエストが拒否または承諾された結果、自動的にキャンセルされたものです。';
 
-const STATUS_DETAIL: Partial<Record<SeatMoveRequestView['status'], string>> = {
-  DECLINED: '相手がこのリクエストを拒否しました。同じ上映回の他の承認待ちリクエストも連鎖的にキャンセルされています。',
-  CANCELLED: '同じ上映回の別リクエストが拒否または承諾されたため、このリクエストは連鎖的に自動キャンセルされました。',
-  APPROVED: '座席譲渡が成立しました。同じ上映回の他の承認待ちリクエストは連鎖的にキャンセルされています。',
-};
-
 const SEAT_MOVE_FLASH_KEY = 'seatMoveFlashMessage';
 
 type ApproveStep = 'choose' | 'pick-seat' | 'confirm-cancel';
-
-const STATUS_LABEL: Record<SeatMoveRequestView['status'], string> = {
-  PENDING: '承認待ち',
-  APPROVED: '承認済み',
-  DECLINED: '拒否',
-  EXPIRED: '期限切れ',
-  CANCELLED: '連鎖キャンセル',
-};
 
 interface ScreeningSeat {
   id: string;
@@ -59,7 +45,6 @@ interface SeatMoveFlowProps {
 export default function SeatMoveFlow({ bookings, initialBookingId, seatMoveCashback }: SeatMoveFlowProps) {
   const [activeBookingId, setActiveBookingId] = useState<string | null>(initialBookingId ?? bookings[0]?.id ?? null);
   const [seats, setSeats] = useState<ScreeningSeat[]>([]);
-  const [loadingSeats, setLoadingSeats] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -82,7 +67,6 @@ export default function SeatMoveFlow({ bookings, initialBookingId, seatMoveCashb
   };
 
   const loadSeats = useCallback(async (screeningId: string) => {
-    setLoadingSeats(true);
     try {
       const res = await fetch(`/api/screenings/${screeningId}/seats`);
       const data = await res.json();
@@ -90,8 +74,6 @@ export default function SeatMoveFlow({ bookings, initialBookingId, seatMoveCashb
       setSeats(data.seats);
     } catch (err) {
       setError(err instanceof Error ? err.message : '座席情報の取得に失敗しました。');
-    } finally {
-      setLoadingSeats(false);
     }
   }, []);
 

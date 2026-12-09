@@ -1,8 +1,11 @@
 import { Prisma } from '@prisma/client';
+import { after } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { canAccessBooking } from '@/lib/api/bookingAccess';
 import { asBigIntId } from '@/lib/api/bookingPayload';
 import { jsonError, jsonOk, withInvalidId } from '@/lib/api/response';
+import { appBaseUrl } from '@/lib/appBaseUrl';
+import { sendBookingConfirmation } from '@/lib/bookingMail';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -86,6 +89,9 @@ export const POST = withInvalidId(async (request: Request, context: RouteContext
     }, { timeout: 15000 });
 
     if (!booking) return jsonError('座席の確保期限が切れました。もう一度お選びください', 400);
+    // 確定メールは応答を返したあとに送る
+    const baseUrl = await appBaseUrl();
+    after(() => sendBookingConfirmation(bookingId, baseUrl));
     return jsonOk({ booking });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {

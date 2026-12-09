@@ -35,7 +35,13 @@ export default function LoginForm({ callbackUrl, notice }: LoginFormProps) {
       });
 
       if (result?.error) {
-        setError('メールアドレスまたはパスワードが正しくありません。');
+        setError(
+          result.code === 'locked'
+            ? 'ログインに続けて失敗したため、しばらくログインできません。15分ほど待ってからお試しください。'
+            : result.code === 'rate_limited'
+              ? '短時間にログインが集中しています。しばらく待ってからお試しください。'
+              : 'メールアドレスまたはパスワードが正しくありません。',
+        );
         return;
       }
 

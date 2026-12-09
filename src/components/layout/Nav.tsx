@@ -5,7 +5,6 @@ import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { useSession, signOut } from 'next-auth/react';
 import styles from './Nav.module.css';
-import shared from '@/styles/shared.module.css';
 import { NAV_LINKS } from '@/lib/navLinks';
 import { isDemoAccountEmail } from '@/lib/devTools';
 import SearchModal from './SearchModal';
@@ -16,7 +15,31 @@ export default function Nav() {
   const { data: session, status } = useSession();
   const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
+
+  // ページを移ったら小さい画面用のメニューを閉じる
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    /** Esc でメニューを閉じる */
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
+
+  const links = [
+    ...NAV_LINKS,
+    ...(status === 'authenticated' ? [{ href: '/mypage', label: 'マイページ' }] : []),
+    ...(process.env.NODE_ENV === 'development' && isDemoAccountEmail(session?.user?.email)
+      ? [{ href: '/dev', label: 'Dev' }]
+      : []),
+  ];
 
   useEffect(() => {
     /** Ctrl+/ で検索を開閉する */
@@ -62,28 +85,24 @@ export default function Nav() {
           <Link className={styles.logo} href="/" aria-label="HAL CINEMA ホーム">
             <img className={styles.logoImage} src="/images/logo.png" alt="HAL CINEMA" />
           </Link>
-          <nav className={styles.navLinks}>
-            {NAV_LINKS.map(({ href, label }) => (
-              <Link
-                key={href}
-                href={href}
-                className={pathname === href ? styles.navLinkActive : undefined}
-              >
+          <nav className={styles.navLinks} aria-label="メインメニュー">
+            {links.map(({ href, label }) => (
+              <Link key={href} href={href} className={pathname === href ? styles.navLinkActive : undefined}>
                 {label}
               </Link>
             ))}
-            {status === 'authenticated' && (
-              <Link href="/mypage" className={pathname === '/mypage' ? styles.navLinkActive : undefined}>
-                マイページ
-              </Link>
-            )}
-            {process.env.NODE_ENV === 'development' && isDemoAccountEmail(session?.user?.email) && (
-              <Link href="/dev" className={pathname === '/dev' ? styles.navLinkActive : undefined}>
-                Dev
-              </Link>
-            )}
           </nav>
           <div className={styles.navCta}>
+            <button
+              type="button"
+              className={styles.menuBtn}
+              aria-label={menuOpen ? 'メニューを閉じる' : 'メニューを開く'}
+              aria-expanded={menuOpen}
+              aria-controls="mobile-menu"
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              <span className={`${styles.menuIcon}${menuOpen ? ` ${styles.menuIconOpen}` : ''}`} aria-hidden="true" />
+            </button>
             <button
               className={styles.searchBtn}
               onClick={() => setSearchOpen(true)}
@@ -117,6 +136,15 @@ export default function Nav() {
             ) : null}
           </div>
         </div>
+        {menuOpen && (
+          <nav id="mobile-menu" className={styles.mobileMenu} aria-label="メインメニュー">
+            {links.map(({ href, label }) => (
+              <Link key={href} href={href} className={pathname === href ? styles.navLinkActive : undefined}>
+                {label}
+              </Link>
+            ))}
+          </nav>
+        )}
       </header>
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
     </>

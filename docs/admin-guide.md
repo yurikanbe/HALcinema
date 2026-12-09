@@ -56,6 +56,16 @@ npm run db:seed             # デモデータ（予約データは消えるの�
 npm run dev
 ```
 
+- パッケージ管理は **npm に統一**（`pnpm` や `yarn` は使わない。ロックファイルは `package-lock.json` だけ）
+- プッシュ前の確認（GitHub Actions でも同じものが自動で走る）
+
+```bash
+npm run lint        # ESLint
+npm run typecheck   # 型チェック
+npm test            # 単体テスト（Vitest、DB は使わない）
+npm run test:e2e    # 結合テスト（起動中のサーバーと DB に予約を作る。E2E_ALLOW_DB_WRITE=1 が必要）
+```
+
 - 管理画面：http://localhost:3000/admin
 - デモアカウント（パスワードはどれも `demo1234`）
 

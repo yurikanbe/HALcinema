@@ -3,9 +3,14 @@ import bcrypt from 'bcryptjs';
 import { prisma } from '@/lib/prisma';
 import { assertSignupPayload, createMemberId } from '@/lib/api/authPayload';
 import { jsonError, jsonOk } from '@/lib/api/response';
+import { allowRequest, clientIp, TOO_MANY_REQUESTS } from '@/lib/api/rateLimit';
 
 /** 会員登録する */
 export async function POST(request: Request) {
+  // 大量登録を防ぐ（1時間に10件まで）
+  if (!allowRequest(`signup:${await clientIp(request.headers)}`, 10, 60 * 60 * 1000)) {
+    return jsonError(TOO_MANY_REQUESTS, 429);
+  }
   let payload;
 
   try {

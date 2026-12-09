@@ -298,15 +298,16 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
     return () => window.clearInterval(timer);
   }, [selection?.screeningId, sessionStatus, step, refreshBuyoutRequests]);
 
+  const selectedScreeningId = selection?.screeningId;
   useEffect(() => {
-    if (!selection?.screeningId || step !== 'seats') return;
+    if (!selectedScreeningId || step !== 'seats') return;
     let ignore = false;
 
     /** 選択中の上映回の座席を読み込む */
     async function loadSeats() {
       setLoadingScreeningSeats(true);
       try {
-        const res = await fetch(`/api/screenings/${selection!.screeningId}/seats`, { cache: 'no-store' });
+        const res = await fetch(`/api/screenings/${selectedScreeningId}/seats`, { cache: 'no-store' });
         const data = (await res.json()) as { seats?: ScreeningSeatDetail[] };
         if (!ignore) setScreeningSeats(data.seats ?? []);
       } catch {
@@ -320,7 +321,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
     return () => {
       ignore = true;
     };
-  }, [selection?.screeningId, step]);
+  }, [selectedScreeningId, step]);
 
   const seatDetailsByLabel = useMemo(() => {
     const map = new Map<string, ScreeningSeatDetail>();

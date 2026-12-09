@@ -86,7 +86,8 @@ export default function MenuPage() {
           el.style.transition = 'none';
           el.style.transform  = `translateX(${inX})`;
           el.style.opacity    = '0';
-          el.offsetHeight;
+          // 一度描画を確定させてからアニメーションを始める
+          void el.offsetHeight;
           el.style.transition = 'transform 0.22s ease, opacity 0.22s ease';
           el.style.transform  = 'translateX(0)';
           el.style.opacity    = '1';

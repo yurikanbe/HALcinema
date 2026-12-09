@@ -2,9 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import Carousel3D from '@/components/movies/Carousel3D';
 import moviesData from '@/data/movies.json';
-import newsData   from '@/data/news.json';
-import type { Movie, NewsItem } from '@/types';
-import { CATEGORY_LABEL, BADGE_CLASS } from '@/lib/newsCategories';
+import type { Movie } from '@/types';
 import s from '../page.module.css';
 import shared from '@/styles/shared.module.css';
 
@@ -13,9 +11,7 @@ export const metadata: Metadata = {
 };
 
 const movies = moviesData as Movie[];
-const news   = newsData   as NewsItem[];
 const nowShowing   = movies.filter(m => m.status === 'now_showing');
-const featuredNews = news.find(n => n.featured);
 
 /** トップページ */
 export default function HomePage() {
