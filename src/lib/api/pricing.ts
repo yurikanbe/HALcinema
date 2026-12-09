@@ -11,8 +11,8 @@ export const THEATER_ID_BY_NAME: Record<string, TheaterId> = {
   'Cyber Theater': 'cyber',
 };
 
-// 料金設定がまだないときの値（学校指定の料金）
-const DEFAULT_PRICES = {
+// 既定の料金（学校指定）。料金設定がまだないときと「既定値に戻す」で使う
+export const DEFAULT_PRICES = {
   starryBasePrice: 1800,
   abyssBasePrice: 1800,
   cyberBasePrice: 1800,

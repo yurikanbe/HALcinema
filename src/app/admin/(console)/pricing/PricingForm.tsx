@@ -12,10 +12,20 @@ import { adminRoutes } from '@/lib/admin/routes';
 import type { FieldErrors } from '@/lib/admin/validation';
 import { FORM_ERROR } from '../movies/shared';
 import { updatePriceSettings } from './actions';
-import { PRICE_FIELDS, validatePrices, type PriceInput } from './validation';
+import { PRICE_FIELDS, validatePrices, type PriceInput, type PriceKey } from './validation';
 
 /** 21 料金設定のフォーム。保存は W0082 で確認し、保存後は画面に留まる（I0001） */
-export default function PricingForm({ initial, updatedAt, updatedBy }: { initial: PriceInput; updatedAt: string; updatedBy: string | null }) {
+export default function PricingForm({
+  initial,
+  defaults,
+  updatedAt,
+  updatedBy,
+}: {
+  initial: PriceInput;
+  defaults: Record<PriceKey, number>;
+  updatedAt: string;
+  updatedBy: string | null;
+}) {
   const confirm = useConfirm();
   const { setDirty } = useUnsavedGuard();
   const [pending, startTransition] = useTransition();
@@ -23,6 +33,18 @@ export default function PricingForm({ initial, updatedAt, updatedBy }: { initial
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saved, setSaved] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(updatedAt);
+
+  const isDefault = PRICE_FIELDS.every(({ key }) => values[key] === String(defaults[key]));
+
+  /** 入力欄を既定値に戻す（保存は「保存」ボタンで行う） */
+  const onResetToDefault = () => {
+    setValues(
+      Object.fromEntries(PRICE_FIELDS.map(({ key }) => [key, String(defaults[key])])) as PriceInput,
+    );
+    setErrors({});
+    setSaved(false);
+    setDirty(true);
+  };
 
   /** 確認のうえ料金設定を保存する */
   const onSave = async () => {
@@ -63,7 +85,7 @@ export default function PricingForm({ initial, updatedAt, updatedBy }: { initial
 
       <div className="adm-form-grid adm-form-grid--2">
         {PRICE_FIELDS.map(({ key, label }) => (
-          <Field key={key} label={label} htmlFor={key} required error={errors[key]} hint="半角数字・5桁まで（円）">
+          <Field key={key} label={label} htmlFor={key} required error={errors[key]} hint={`半角数字・5桁まで（円）。既定値 ${defaults[key].toLocaleString()}円`}>
             <input
               id={key}
               className="adm-input"
@@ -82,6 +104,9 @@ export default function PricingForm({ initial, updatedAt, updatedBy }: { initial
       </div>
 
       <div className="adm-savebar">
+        <button type="button" className="adm-btn" onClick={onResetToDefault} disabled={pending || isDefault}>
+          既定値に戻す
+        </button>
         <div className="adm-actions adm-savebar__end">
           <CancelLink href={adminRoutes.dashboard()}>キャンセル</CancelLink>
           <button type="submit" className="adm-btn adm-btn--primary" disabled={pending}>
