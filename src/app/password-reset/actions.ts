@@ -27,7 +27,7 @@ export async function sendMemberResetMailAction(
   const email = String(formData.get('email') ?? '').trim();
   if (!email || !isEmail(email)) return { error: 'メールアドレスを正しく入力してください。' };
 
-  const user = await prisma.user.findUnique({ where: { email } });
+  const user = await prisma.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' } } });
   if (!user || user.role !== 'MEMBER' || user.status !== 'ACTIVE') return { info: SENT_MESSAGE };
 
   const recent = await prisma.passwordResetToken.findFirst({

@@ -2,7 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { asBigIntId } from '@/lib/api/bookingPayload';
 import { jsonError, jsonOk, withInvalidId } from '@/lib/api/response';
 import { getSessionUser } from '@/lib/api/session';
-import { refundInactiveMoveFeesForBooking } from '@/lib/api/seatMoveService';
+import { recalculateBookingTotalAmount, refundInactiveMoveFeesForBooking } from '@/lib/api/seatMoveService';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -43,6 +43,10 @@ export const DELETE = withInvalidId(async (_request: Request, context: RouteCont
         tx,
         seatMoveRequest.requesterBookingId,
       );
+      // 未決済の仮予約からも、取り消した手数料と前払い分を外す
+      if (seatMoveRequest.requesterBookingId) {
+        await recalculateBookingTotalAmount(tx, seatMoveRequest.requesterBookingId);
+      }
 
       return { cancelled: true, refunded };
     });

@@ -48,8 +48,11 @@ export const POST = withInvalidId(async (request: Request) => {
 
   const normalizedItems = payload.items.map((item) => ({
     productId: asBigIntId(item.productId, 'productId'),
-    quantity: Math.max(1, Math.min(10, Number(item.quantity ?? 1))),
+    quantity: Number(item.quantity ?? 1),
   }));
+  if (normalizedItems.some((item) => !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 10)) {
+    return jsonError('数量は1〜10の整数で指定してください', 400);
+  }
 
   try {
     const order = await prisma.$transaction(async (tx) => {

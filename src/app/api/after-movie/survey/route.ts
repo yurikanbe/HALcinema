@@ -4,6 +4,7 @@ import { jsonError, jsonOk, withInvalidId } from '@/lib/api/response';
 import { getSessionUser } from '@/lib/api/session';
 import { userWatchedFirstMovieToday } from '@/lib/api/secondMovieService';
 import { AFTER_MOVIE_SURVEY, type AfterMovieSurveyAnswers } from '@/lib/afterMovieSurvey';
+import { isDevToolsEnabled } from '@/lib/devTools';
 
 /** 鑑賞後アンケートの回答を保存する */
 export const POST = withInvalidId(async (request: Request) => {
@@ -43,7 +44,8 @@ export const POST = withInvalidId(async (request: Request) => {
     userId: sessionUser.id,
     bookingId,
     now,
-    simulateEnd: payload.simulateEnd === true,
+    // 上映終了のデモは開発環境だけ
+    simulateEnd: payload.simulateEnd === true && isDevToolsEnabled(),
   });
   if (!eligibility.ok || !eligibility.booking) {
     return jsonError(eligibility.reason ?? 'アンケートを提出できません', 400);

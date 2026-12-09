@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { asBigIntId } from '@/lib/api/bookingPayload';
+import { isDevToolsEnabled } from '@/lib/devTools';
 import AfterMovieExperience from '@/components/after-movie/AfterMovieExperience';
 import ConcessionOrderPanel from '@/components/after-movie/ConcessionOrderPanel';
 import shared from '@/styles/shared.module.css';
@@ -42,7 +43,7 @@ export default async function AfterMoviePage({
   });
   if (!booking) notFound();
 
-  const demoSimulate = simulateEnd === '1';
+  const demoSimulate = simulateEnd === '1' && isDevToolsEnabled();
 
   return (
     <>

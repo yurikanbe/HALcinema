@@ -3,6 +3,7 @@ import { asBigIntId, createBookingNumber } from '@/lib/api/bookingPayload';
 import { jsonError, jsonOk, withInvalidId } from '@/lib/api/response';
 import { getSessionUser } from '@/lib/api/session';
 import { seatPrice } from '@/lib/api/pricing';
+import { isDevToolsEnabled } from '@/lib/devTools';
 import {
   getSecondMovieRecommendations,
   userWatchedFirstMovieToday,
@@ -28,7 +29,8 @@ export const GET = withInvalidId(async (request: Request) => {
     return jsonError(error instanceof Error ? error.message : '予約の指定が正しくありません', 400);
   }
 
-  const simulateEnd = searchParams.get('simulateEnd') === '1';
+  // 上映終了のデモは開発環境だけ
+  const simulateEnd = searchParams.get('simulateEnd') === '1' && isDevToolsEnabled();
 
   try {
     const result = await getSecondMovieRecommendations({
@@ -62,7 +64,7 @@ export const POST = withInvalidId(async (request: Request) => {
     return jsonError('リクエストの形式が正しくありません', 400);
   }
 
-  const simulateEnd = new URL(request.url).searchParams.get('simulateEnd') === '1';
+  const simulateEnd = new URL(request.url).searchParams.get('simulateEnd') === '1' && isDevToolsEnabled();
 
   let parentBookingId: bigint;
   let screeningId: bigint;

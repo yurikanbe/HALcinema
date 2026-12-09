@@ -48,7 +48,8 @@ export const POST = withInvalidId(async (request: Request, context: RouteContext
         await tx.screeningSeatLock.deleteMany({
           where: { bookingId, status: 'HELD' },
         });
-        throw new Error('座席の確保期限が切れました。もう一度お選びください');
+        // throw すると期限切れの更新も取り消されるので、確定させてから断る
+        return null;
       }
 
       await tx.payment.create({
@@ -84,6 +85,7 @@ export const POST = withInvalidId(async (request: Request, context: RouteContext
       });
     }, { timeout: 15000 });
 
+    if (!booking) return jsonError('座席の確保期限が切れました。もう一度お選びください', 400);
     return jsonOk({ booking });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {

@@ -23,7 +23,7 @@ export async function sendResetMailAction(_prev: ResetState, formData: FormData)
   if (!email) return { fieldErrors: { email: msg('E0001', 'メールアドレス') } };
   if (!isEmail(email)) return { fieldErrors: { email: msg('E0003', 'メールアドレス') } };
 
-  const user = await prisma.user.findUnique({ where: { email } });
+  const user = await prisma.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' } } });
   if (user && ADMIN_ROLES.includes(user.role) && user.status === 'ACTIVE') {
     const base = await appBaseUrl();
     if (!base) {

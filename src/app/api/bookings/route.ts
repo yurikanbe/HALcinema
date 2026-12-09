@@ -115,6 +115,21 @@ export const POST = withInvalidId(async (request: Request) => {
       ]);
       const priceOf = ticketPricer(prices, activeTicketTypes, screening.screen.theater?.name);
 
+      // 新しく作る予約の共通項目（ゲストはお客様情報も保存する）
+      const newBookingFields = {
+        userId,
+        screeningId,
+        bookingNumber: createBookingNumber(),
+        bookingType: userId ? ('MEMBER' as const) : ('GUEST' as const),
+        guestName: userId ? null : payload.guestName?.trim(),
+        guestEmail: userId ? null : payload.guestEmail?.trim(),
+        guestPhone: userId ? null : payload.guestPhone?.trim() || null,
+        totalAmount: 0,
+        paymentMethod: payload.paymentMethod ?? null,
+        paymentStatus: 'UNPAID' as PaymentStatus,
+        status: 'PENDING' as BookingStatus,
+      };
+
       let existingPending = userId
         ? await tx.booking.findFirst({
             where: {
@@ -261,13 +276,7 @@ export const POST = withInvalidId(async (request: Request) => {
         } else {
           existingPending = await tx.booking.create({
             data: {
-              userId,
-              screeningId,
-              bookingNumber: createBookingNumber(),
-              bookingType: 'MEMBER',
-              totalAmount: 0,
-              paymentStatus: 'UNPAID' as PaymentStatus,
-              status: 'PENDING' as BookingStatus,
+              ...newBookingFields,
               expiresAt,
               bookingSeats: {
                 createMany: { data: newBookingSeats },
@@ -308,20 +317,9 @@ export const POST = withInvalidId(async (request: Request) => {
       }
 
       if (!existingPending) {
-        const bookingType = userId ? 'MEMBER' : 'GUEST';
         existingPending = await tx.booking.create({
           data: {
-            userId,
-            screeningId,
-            bookingNumber: createBookingNumber(),
-            bookingType,
-            guestName: userId ? null : payload.guestName?.trim(),
-            guestEmail: userId ? null : payload.guestEmail?.trim(),
-            guestPhone: userId ? null : payload.guestPhone?.trim() || null,
-            totalAmount: 0,
-            paymentMethod: payload.paymentMethod ?? null,
-            paymentStatus: 'UNPAID' as PaymentStatus,
-            status: 'PENDING' as BookingStatus,
+            ...newBookingFields,
             expiresAt: addMinutes(now, HOLD_MINUTES),
           },
           include: { bookingSeats: true },

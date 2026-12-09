@@ -152,9 +152,13 @@ export const POST = withInvalidId(async (request: Request, context: RouteContext
         data: { requesterBookingSeatId: receivedSeat.id },
       });
 
-      // 依頼者の押さえ期限を延ばす（承認待ちの間に期限が切れていても席を失わない）
-      const holdUntil = addMinutes(new Date(), HOLD_MINUTES);
-      await tx.booking.update({ where: { id: requesterBookingId }, data: { expiresAt: holdUntil } });
+      // 決済済みの依頼者は席を確定で押さえる。未決済なら押さえ期限を延ばす（承認待ちの間に切れていても席を失わない）
+      const requesterConfirmed = requesterBooking.status === 'CONFIRMED';
+      const holdUntil = requesterConfirmed ? null : addMinutes(new Date(), HOLD_MINUTES);
+      if (!requesterConfirmed) {
+        await tx.booking.update({ where: { id: requesterBookingId }, data: { expiresAt: holdUntil } });
+      }
+      const lockStatus = requesterConfirmed ? ('CONFIRMED' as const) : ('HELD' as const);
 
       const heldLock = await tx.screeningSeatLock.findFirst({
         where: { screeningId, seatId: seatMoveRequest.targetBookingSeat.seatId },
@@ -165,7 +169,7 @@ export const POST = withInvalidId(async (request: Request, context: RouteContext
           data: {
             bookingId: requesterBookingId,
             userId: requesterUserId,
-            status: 'HELD',
+            status: lockStatus,
             expiresAt: holdUntil,
           },
         });
@@ -176,7 +180,7 @@ export const POST = withInvalidId(async (request: Request, context: RouteContext
             seatId: seatMoveRequest.targetBookingSeat.seatId,
             userId: requesterUserId,
             bookingId: requesterBookingId,
-            status: 'HELD',
+            status: lockStatus,
             expiresAt: holdUntil,
           },
         });
@@ -220,12 +224,12 @@ export const POST = withInvalidId(async (request: Request, context: RouteContext
         const screening = await tx.screening.findUniqueOrThrow({ where: { id: screeningId }, select: { screenId: true } });
         const newSeat = await tx.seat.findFirst({ where: { id: newSeatId, screenId: screening.screenId } });
         if (!newSeat) throw new Error('選択した席が見つかりません');
+        // 期限切れの押さえは空席として扱い、先に消しておく
+        await tx.screeningSeatLock.deleteMany({
+          where: { screeningId, seatId: newSeatId, status: 'HELD', expiresAt: { lt: new Date() } },
+        });
         const takenLock = await tx.screeningSeatLock.findFirst({
-          where: {
-            screeningId,
-            seatId: newSeatId,
-            status: { in: ['CONFIRMED', 'HELD'] },
-          },
+          where: { screeningId, seatId: newSeatId },
         });
         if (takenLock) throw new Error('選択した席はすでに確保されています');
 
@@ -250,8 +254,6 @@ export const POST = withInvalidId(async (request: Request, context: RouteContext
         throw new Error('無効な操作です');
       }
 
-      await recalculateBookingTotalAmount(tx, requesterBookingId);
-
       await tx.seatMoveRequest.update({
         where: { id: requestId },
         data: { status: 'APPROVED', respondedAt: new Date() },
@@ -262,6 +264,8 @@ export const POST = withInvalidId(async (request: Request, context: RouteContext
         requesterBookingId,
         excludeRequestId: requestId,
       });
+      // 承認済みにしてから合計を出す（前払い分を受け取った席と二重に数えない）
+      await recalculateBookingTotalAmount(tx, requesterBookingId);
       const refunded = await refundInactiveMoveFeesForBooking(tx, requesterBookingId);
 
       return { approved: true, requesterBookingId: requesterBookingId.toString(), refunded };

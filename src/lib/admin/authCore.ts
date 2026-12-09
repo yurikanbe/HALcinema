@@ -11,7 +11,7 @@ export async function verifyAdminCredentials(emailRaw: string, password: string)
   const email = emailRaw.trim();
   if (!email || !password) return { ok: false, code: 'invalid' };
 
-  const user = await prisma.user.findUnique({ where: { email } });
+  const user = await prisma.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' } } });
   // 停止中のアカウントは認証失敗と同じ扱い（理由は示さない）
   if (!user || !ADMIN_ROLES.includes(user.role) || user.status !== 'ACTIVE') return { ok: false, code: 'invalid' };
 
