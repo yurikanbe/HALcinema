@@ -4,7 +4,15 @@
   min-height: 680px; height: calc(100svh - 72px); max-height: 960px;
   overflow: hidden; background: linear-gradient(180deg, #051221 0%, #091a33 55%, #0f2547 100%);
 }
-.hbBg { position: absolute; inset: 0; z-index: 0; }
+.hbBg {
+  position: absolute; inset: 0; z-index: 0;
+  background: url('/images/hero.webp') center / cover no-repeat;
+}
+/* ロゴが読めるよう背景画像を少し暗くする */
+.hbBg::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(5, 18, 33, 0.45) 0%, rgba(9, 26, 51, 0.3) 50%, rgba(15, 37, 71, 0.7) 100%);
+}
 .hbBgHalo {
   position: absolute; inset: 0;
   background:

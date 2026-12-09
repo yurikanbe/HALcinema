@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import newsData from '@/data/news.json';
 import type { NewsItem } from '@/types';
 import { CATEGORY_LABEL } from '@/lib/newsCategories';
@@ -14,6 +15,7 @@ const STORAGE_KEY = 'hal-banner-dismissed';
 
 /** ページ上部のお知らせバナー */
 export default function AnnouncementBanner() {
+  const pathname = usePathname();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -31,7 +33,7 @@ export default function AnnouncementBanner() {
   if (!featured || !visible) return null;
 
   return (
-    <div className={s.banner} role="banner">
+    <div className={`${s.banner}${pathname === '/' ? ` ${s.overlay}` : ''}`} role="banner">
       <div className={s.inner}>
         <span className={s.badge}>{CATEGORY_LABEL[featured.category]}</span>
         <Link href={`/news/${featured.id}`} className={s.text} onClick={dismiss}>
