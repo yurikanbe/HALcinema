@@ -91,3 +91,16 @@
 .closeBtn:hover {
   background: rgba(200, 164, 91, 0.25);
 }
+
+/* 読み上げ専用の文字（画面には出さない） */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

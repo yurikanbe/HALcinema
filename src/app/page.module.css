@@ -36,13 +36,13 @@
 .hbOrnamentLineL { background: linear-gradient(90deg, transparent, rgba(200, 164, 91, 0.6)); }
 .hbOrnamentLineR { background: linear-gradient(90deg, rgba(200, 164, 91, 0.6), transparent); }
 .hbOrnamentText {
-  font-family: 'Barlow Condensed', sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 10px; letter-spacing: 0.46em; text-indent: 0.46em; text-transform: uppercase;
   color: rgba(200, 164, 91, 0.68); white-space: nowrap;
 }
 .hbLogo { width: clamp(180px, 30vw, 420px); height: auto; filter: drop-shadow(0 0 60px rgba(200, 164, 91, 0.18)) drop-shadow(0 24px 48px rgba(5, 12, 30, 0.55)); }
 .hbTagline {
-  font-family: 'Zen Old Mincho', serif;
+  font-family: var(--font-mincho), serif;
   font-size: clamp(12px, 1.4vw, 17px); font-style: italic; letter-spacing: 0.14em;
   color: rgba(255, 255, 255, 0.46); margin: 0 0 clamp(18px, 3.2vh, 34px);
 }
@@ -83,9 +83,9 @@
   border-radius: inherit;
 }
 .hbTh:hover .hbThBg { transform: translateZ(-24px) scale(1.12); }
-.hbThStarry .hbThBg { background-image: url('/images/starry/starry1.png'); }
-.hbThAbyss  .hbThBg { background-image: url('/images/abyss/abyss1.png'); }
-.hbThCyber  .hbThBg { background-image: url('/images/cyber/cyber1.png'); }
+.hbThStarry .hbThBg { background-image: url('/images/starry/starry1.webp'); }
+.hbThAbyss  .hbThBg { background-image: url('/images/abyss/abyss1.webp'); }
+.hbThCyber  .hbThBg { background-image: url('/images/cyber/cyber1.webp'); }
 .hbThShade {
   position: absolute; inset: 0;
   background: linear-gradient(to bottom, transparent 0%, #040a18b3 100%);
@@ -97,7 +97,7 @@
 .hbThLabel {
   position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%) translateZ(30px);
   display: flex; align-items: center; gap: 8px;
-  font-family: 'Barlow Condensed', sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 13px; font-weight: 600; letter-spacing: 0.28em; text-transform: uppercase;
   color: rgba(255, 255, 255, 0.84); white-space: nowrap;
 }
@@ -188,7 +188,7 @@
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--ink-500);
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
 }
 .lobbyMeta span {
   padding: 6px 10px;
@@ -211,7 +211,7 @@
   margin-bottom: 8px;
 }
 .lobbyPaymentEyebrow {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 10px;
   letter-spacing: 0.4em;
   text-transform: uppercase;
@@ -255,7 +255,7 @@
   margin-bottom: 10px;
 }
 .lobbyAccessEyebrow {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 10px;
   letter-spacing: 0.42em;
   text-transform: uppercase;
@@ -287,7 +287,7 @@
   border-radius: 999px;
   background: rgba(14, 107, 134, 0.12);
   color: #0e6b86;
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 10px;
   letter-spacing: 0.2em;
   text-transform: uppercase;

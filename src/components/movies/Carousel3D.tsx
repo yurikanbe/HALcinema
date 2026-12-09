@@ -40,6 +40,8 @@ export default function Carousel3D({ movies, itemCount = 18, hasInfoPanel = fals
     const step = 360 / items.length;
     const movieData = items.map((_, i) => movies[i % movies.length]);
     const infoPanel = hasInfoPanel ? wrapper.querySelector<HTMLElement>('.carousel-info') : null;
+    // ポスターは、カルーセルが画面に近づいてから読み込む
+    let postersReady = false;
 
     /** 角度を -180〜180 度にそろえる */
     function normalizeAngle(a: number) {
@@ -70,7 +72,7 @@ export default function Carousel3D({ movies, itemCount = 18, hasInfoPanel = fals
         item.style.pointerEvents = shouldShow ? 'auto' : 'none';
 
         const m = movieData[index];
-        if (m?.poster) {
+        if (m?.poster && postersReady) {
           item.style.backgroundImage    = `url('${m.poster}')`;
           item.style.backgroundSize     = 'cover';
           item.style.backgroundPosition = 'center';
@@ -120,6 +122,17 @@ export default function Carousel3D({ movies, itemCount = 18, hasInfoPanel = fals
 
     updateItems();
 
+    const posterObserver = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        postersReady = true;
+        updateItems();
+        posterObserver.disconnect();
+      },
+      { rootMargin: '300px' },
+    );
+    posterObserver.observe(wrapper);
+
     /** 次へ回す */
     const nextHandler = () => rotate('n');
     /** 前へ回す */
@@ -132,6 +145,7 @@ export default function Carousel3D({ movies, itemCount = 18, hasInfoPanel = fals
       nextBtn.removeEventListener('click', nextHandler);
       prevBtn.removeEventListener('click', prevHandler);
       clearInterval(timer);
+      posterObserver.disconnect();
     };
   }, [movies, hasInfoPanel]);
 

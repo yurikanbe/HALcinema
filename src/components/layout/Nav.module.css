@@ -57,7 +57,7 @@
   font-size: 13px;
 }
 .logo {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   letter-spacing: 0.28em;
   font-size: 22px;
   color: var(--ink-700);

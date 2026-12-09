@@ -79,8 +79,8 @@ export default function AccessPage() {
       {/* ── Exterior ── */}
       <section className={`${shared.section} ${s.exteriorSection}`} data-reveal>
         <div className={s.exteriorWrap}>
-          <ZoomableImage src="/images/exterior.png" alt="HAL CINEMA 外観" className={s.exteriorImg}>
-            <div className={s.exteriorCaption} aria-hidden="true">
+          <ZoomableImage src="/images/exterior.webp" alt="HAL CINEMA 外観" className={s.exteriorImg}>
+            <div className={s.exteriorCaption}>
               <span className={s.exteriorCaptionLabel}>HAL CINEMA</span>
               <span className={s.exteriorCaptionSub}>名古屋市中村区名駅 — 地下街直結</span>
             </div>

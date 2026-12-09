@@ -140,7 +140,7 @@ export default function FacilityPage() {
 
       {/* ── Lobby visual ── */}
       <div className={s.lobbyBanner}>
-        <ZoomableImage src="/images/lobby.png" alt="HAL CINEMA ロビー" className={s.lobbyBannerImg}>
+        <ZoomableImage src="/images/lobby.webp" alt="HAL CINEMA ロビー" className={s.lobbyBannerImg} eager>
           <div className={s.lobbyBannerOverlay} aria-hidden="true">
             <p className={s.lobbyBannerLead}>上映前の静けさと高揚が交差するロビー</p>
           </div>
@@ -158,7 +158,7 @@ export default function FacilityPage() {
         <div className={s.floorContent}>
           <div className={s.floorMapWrap}>
             <ZoomableImage
-              src="/images/facility/floormap.png"
+              src="/images/facility/floormap.webp"
               alt="HAL CINEMA フロアマップ"
               className={s.floorMapImg}
             />

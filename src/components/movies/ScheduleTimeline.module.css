@@ -34,7 +34,7 @@
   font-size: 9px;
   letter-spacing: 0.28em;
   text-transform: uppercase;
-  color: rgb(200, 164, 91);
+  color: var(--gold-700);
   display: flex;
   align-items: center;
   box-sizing: border-box;
@@ -49,7 +49,7 @@
 .tlAxisHour {
   width: 100px; min-width: 100px;
   padding: 9px 0;
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 12px; font-weight: 500; letter-spacing: 0.1em;
   color: var(--ink-600, #4c5e7f);
   border-left: 1px solid rgba(200,164,91,0.2);
@@ -106,7 +106,7 @@
 }
 .tlRowScreen {
   margin: 0 auto;
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 0.85rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase;
   color: var(--ink-700, #3a4f6c);
 }
@@ -129,7 +129,7 @@
 }
 .tlBlock:hover { filter: brightness(1.14); box-shadow: 0 10px 28px rgba(6,13,31,0.32), inset 0 1px 0 rgba(255,255,255,0.12); }
 .tlBlockTaken { opacity: 0.3; cursor: not-allowed; pointer-events: none; }
-.tlBlockTime { font-family: "Barlow Condensed", sans-serif; font-size: 14px; font-weight: 600; letter-spacing: 0.08em; color: rgba(255,255,255,0.95); line-height: 1; flex-shrink: 0; }
+.tlBlockTime { font-family: var(--font-barlow), sans-serif; font-size: 14px; font-weight: 600; letter-spacing: 0.08em; color: rgba(255,255,255,0.95); line-height: 1; flex-shrink: 0; }
 .tlBlockTitle { font-size: 11px; letter-spacing: 0.02em; color: rgba(255,255,255,0.82); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; flex-shrink: 0; }
 .tlBlockFoot { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-shrink: 0; }
 .tlBlockSeats { font-size: 10px; letter-spacing: 0.06em; color: rgba(255,255,255,0.5); white-space: nowrap; }
@@ -153,7 +153,7 @@
 }
 .tlNowTime {
   position: absolute; top: 6px; left: 7px;
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 11px; font-weight: 600; letter-spacing: 0.1em;
   color: rgba(200,164,91,0.98); white-space: nowrap;
   background: rgba(235,242,252,0.93);

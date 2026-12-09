@@ -44,7 +44,7 @@ export default function PublicChrome({
         {nav}
         {banner}
         {reveal}
-        {children}
+        <main id="main">{children}</main>
         {footer}
       </div>
     </>

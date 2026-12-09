@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { preload } from 'react-dom';
 import Carousel3D from '@/components/movies/Carousel3D';
 import moviesData from '@/data/movies.json';
 import type { Movie } from '@/types';
@@ -15,6 +16,8 @@ const nowShowing   = movies.filter(m => m.status === 'now_showing');
 
 /** トップページ */
 export default function HomePage() {
+  // ヒーローの背景は CSS で指定しているので、先に読み込みを始めさせる
+  preload('/images/hero.webp', { as: 'image', fetchPriority: 'high' });
   const carouselMovies = nowShowing.map(m => ({
     id:          m.id,
     title:       m.title,
@@ -42,7 +45,7 @@ export default function HomePage() {
             <span className={s.hbOrnamentText}>Nagoya · CINEMA</span>
             <span className={`${s.hbOrnamentLine} ${s.hbOrnamentLineR}`}></span>
           </div>
-          <img className={`${s.hbLogo} ${shared.fadeUp} ${shared.delay1}`} src="/images/logo_dark.png" alt="HAL CINEMA" />
+          <img className={`${s.hbLogo} ${shared.fadeUp} ${shared.delay1}`} src="/images/logo_dark.webp" alt="HAL CINEMA" />
           <p className={`${s.hbTagline} ${shared.fadeUp} ${shared.delay2}`}><em>Dive into Cinema</em></p>
         </div>
         <div className={s.hbTheaters}>
@@ -88,7 +91,7 @@ export default function HomePage() {
         <div className={s.theaterShowcase}>
           <div className={s.lobbyShowcase}>
             <div className={s.lobbyVisual} aria-hidden="true">
-              <img className={s.lobbyImg} src="/images/lobby.png" alt="HAL CINEMAのロビー" />
+              <img className={s.lobbyImg} src="/images/lobby.webp" alt="HAL CINEMAのロビー" loading="lazy" decoding="async" />
             </div>
             <div className={s.lobbyContent}>
               <div className={s.lobbyHead}>

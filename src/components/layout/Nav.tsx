@@ -83,7 +83,7 @@ export default function Nav() {
       >
         <div className={styles.navInner}>
           <Link className={styles.logo} href="/" aria-label="HAL CINEMA ホーム">
-            <img className={styles.logoImage} src="/images/logo.png" alt="HAL CINEMA" />
+            <img className={styles.logoImage} src="/images/logo.webp" alt="HAL CINEMA" />
           </Link>
           <nav className={styles.navLinks} aria-label="メインメニュー">
             {links.map(({ href, label }) => (

@@ -16,12 +16,11 @@ const STORAGE_KEY = 'hal-banner-dismissed';
 /** ページ上部のお知らせバナー */
 export default function AnnouncementBanner() {
   const pathname = usePathname();
-  const [visible, setVisible] = useState(false);
+  // 最初から表示しておき（あとから差し込むと本文がずれる）、閉じたことがあれば隠す
+  const [visible, setVisible] = useState(true);
 
   useEffect(() => {
-    if (!featured) return;
-    const dismissed = sessionStorage.getItem(STORAGE_KEY);
-    if (dismissed !== featured.id) setVisible(true);
+    if (featured && sessionStorage.getItem(STORAGE_KEY) === featured.id) setVisible(false);
   }, []);
 
   /** バナーを閉じる */

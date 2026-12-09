@@ -9,10 +9,12 @@ interface Props {
   alt: string;
   className?: string;
   children?: ReactNode;
+  /** 最初から見える位置にあるときは true（遅延読み込みしない） */
+  eager?: boolean;
 }
 
 /** 押すと拡大表示する画像 */
-export default function ZoomableImage({ src, alt, className, children }: Props) {
+export default function ZoomableImage({ src, alt, className, children, eager = false }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   const open = useCallback(() => {
@@ -31,10 +33,10 @@ export default function ZoomableImage({ src, alt, className, children }: Props) 
         type="button"
         className={s.trigger}
         onClick={open}
-        aria-label={`${alt}を拡大表示`}
       >
-        <img src={src} alt={alt} className={className} />
+        <img src={src} alt={alt} className={className} loading={eager ? 'eager' : 'lazy'} decoding="async" />
         {children}
+        <span className={s.srOnly}>（拡大表示）</span>
         <span className={s.zoomHint} aria-hidden="true">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="11" cy="11" r="8"/>
@@ -49,7 +51,7 @@ export default function ZoomableImage({ src, alt, className, children }: Props) 
         onClick={(e) => { if (e.target === dialogRef.current) close(); }}
         onCancel={close}
       >
-        <img src={src} alt={alt} className={s.dialogImg} />
+        <img src={src} alt={alt} className={s.dialogImg} loading="lazy" decoding="async" />
         <button
           type="button"
           className={s.closeBtn}

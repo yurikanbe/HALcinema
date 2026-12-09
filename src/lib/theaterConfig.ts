@@ -19,7 +19,7 @@ export const THEATER_CONFIG: Record<TheaterId, TheaterConfig> = {
     shortLabel: 'STARRY',
     href: '/theaters#starry',
     meta: '80席 × 3スクリーン',
-    heroImage: '/images/starry/starry1.png',
+    heroImage: '/images/starry/starry1.webp',
     heroCaption: 'Starry Theater',
   },
   abyss: {
@@ -28,7 +28,7 @@ export const THEATER_CONFIG: Record<TheaterId, TheaterConfig> = {
     shortLabel: 'ABYSS',
     href: '/theaters#abyss',
     meta: '60席 × 2スクリーン',
-    heroImage: '/images/abyss/abyss1.png',
+    heroImage: '/images/abyss/abyss1.webp',
     heroCaption: 'Abyss Theater',
   },
   cyber: {
@@ -37,7 +37,7 @@ export const THEATER_CONFIG: Record<TheaterId, TheaterConfig> = {
     shortLabel: 'CYBER',
     href: '/theaters#cyber',
     meta: '40席 × 3スクリーン',
-    heroImage: '/images/cyber/cyber1.png',
+    heroImage: '/images/cyber/cyber1.webp',
     heroCaption: 'Cyber Theater',
   },
 };

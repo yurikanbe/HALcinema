@@ -135,7 +135,8 @@ export default async function MovieDetailPage({ params }: { params: Promise<{ id
             <div className={`${shared.filmGrid} ${shared.filmGridMovies}`}>
               {related.map(m => (
                 <Link key={m.id} className={`${shared.filmCard} ${shared.filmCardPortrait}`} href={`/movies/${m.id}`}>
-                  <div className={shared.filmCardPoster} style={{ backgroundImage: `url('${m.poster}')` }}>
+                  <div className={shared.filmCardPoster}>
+                    <img className={shared.filmCardPosterImg} src={m.poster} alt="" loading="lazy" decoding="async" />
                     <div className={shared.filmCardPosterOverlay} />
                     <div className={shared.filmCardBadge}>{m.category}</div>
                   </div>

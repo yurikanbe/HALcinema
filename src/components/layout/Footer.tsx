@@ -19,7 +19,7 @@ export default function Footer() {
         <div className={styles.brand}>
           <div className={styles.brandHead}>
             <Link href="/" className={styles.logoLink}>
-              <img src="/images/logo_dark.png" alt="HAL CINEMA" className={styles.logo} />
+              <img src="/images/logo_dark.webp" alt="HAL CINEMA" className={styles.logo} />
             </Link>
             <p className={styles.tagline}>Dive into Cinema</p>
             <p className={styles.desc}>

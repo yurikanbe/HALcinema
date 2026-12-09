@@ -145,7 +145,7 @@
   font-size: 14px;
   transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
   width: 100%;
-  font-family: "Zen Old Mincho", serif;
+  font-family: var(--font-mincho), serif;
 }
 
 .input:focus {

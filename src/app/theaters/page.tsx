@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { preload } from 'react-dom';
 import theatersData from '@/data/theaters.json';
 import schedulesData from '@/data/schedules.json';
 import moviesData from '@/data/movies.json';
@@ -36,6 +37,8 @@ const HERO_CLASS: Record<string, string> = {
 
 /** シアター紹介ページ */
 export default function TheatersPage() {
+  // 最初に見える劇場の写真は CSS の背景なので、先に読み込みを始めさせる
+  preload('/images/starry/starry1.webp', { as: 'image', fetchPriority: 'high' });
   const [lb, setLb] = useState<{ images: { src: string; caption: string }[]; index: number } | null>(null);
   const chaptersRef = useRef<HTMLElement[]>([]);
   const [activeId, setActiveId] = useState('starry');
@@ -165,7 +168,7 @@ export default function TheatersPage() {
                   <div className={s.seatLayoutGrid}>
                     <div className={s.seatLayoutImgWrap}>
                       <ZoomableImage
-                        src={`/images/${theater.id}/seatmap.png`}
+                        src={`/images/${theater.id}/seatmap.webp`}
                         alt={`${theater.name} 座席レイアウト`}
                         className={s.seatLayoutImg}
                       />

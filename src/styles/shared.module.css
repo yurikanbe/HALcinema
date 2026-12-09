@@ -38,7 +38,8 @@
   font-size: 11px;
   letter-spacing: 0.36em;
   text-transform: uppercase;
-  color: var(--gold-500);
+  /* 暗い背景の上では --hint-color で明るい金色にする */
+  color: var(--hint-color, var(--gold-700));
   margin-bottom: 2px;
   display: flex;
   align-items: center;
@@ -94,7 +95,7 @@
   justify-content: center;
   padding: 10px 18px;
   font-size: 13px;
-  font-family: "Zen Old Mincho", serif;
+  font-family: var(--font-mincho), serif;
   letter-spacing: 0.08em;
   border: 1px solid rgba(200, 164, 91, 0.8);
   background: rgba(255, 255, 255, 0.9);
@@ -159,7 +160,7 @@
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), #eef3fb);
   border: 1px solid rgba(200, 164, 91, 0.16);
   box-shadow: 0 12px 24px rgba(10, 22, 40, 0.08);
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 26px;
   letter-spacing: 0.08em;
   color: var(--ink-900);
@@ -220,7 +221,7 @@
 }
 
 .priceListRowAmount {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 30px;
   letter-spacing: 0.08em;
   color: var(--ink-900);
@@ -265,7 +266,7 @@
   font-size: 10px;
   letter-spacing: 0.28em;
   text-transform: uppercase;
-  color: var(--gold-600);
+  color: var(--gold-700);
   margin-bottom: 10px;
 }
 
@@ -332,15 +333,15 @@
 }
 
 .theaterCardStarry {
-  background-image: url("/images/starry/starry1.png");
+  background-image: url("/images/starry/starry1.webp");
 }
 
 .theaterCardAbyss {
-  background-image: url("/images/abyss/abyss1.png");
+  background-image: url("/images/abyss/abyss1.webp");
 }
 
 .theaterCardCyber {
-  background-image: url("/images/cyber/cyber1.png");
+  background-image: url("/images/cyber/cyber1.webp");
 }
 
 /* ── Film grid / cards ──────────────────────── */
@@ -423,6 +424,16 @@
   flex-shrink: 0;
 }
 
+/* ポスター画像（画面に近づいてから読み込む） */
+.filmCardPortrait .filmCardPosterImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
 .filmCardPortrait .filmCardPosterOverlay {
   position: absolute;
   inset: 0;
@@ -481,7 +492,7 @@
   font-size: 11px;
   letter-spacing: 0.14em;
   color: var(--ink-500);
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
 }
 
 .filmCardCta {
@@ -495,7 +506,7 @@
 .filterBtn {
   padding: 6px 14px;
   font-size: 12px;
-  font-family: "Zen Old Mincho", serif;
+  font-family: var(--font-mincho), serif;
   letter-spacing: 0.1em;
   border: 1px solid rgba(200, 164, 91, 0.3);
   background: rgba(255, 255, 255, 0.7);
@@ -572,7 +583,7 @@
 }
 
 .dateBtnNum {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 22px;
   line-height: 1;
 }
@@ -619,7 +630,7 @@
 }
 
 .timeBtnTime {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 18px;
   letter-spacing: 0.08em;
   color: var(--ink-900);
@@ -747,7 +758,7 @@
   font-size: 11px;
   color: rgba(200, 164, 91, 0.6);
   letter-spacing: 0.14em;
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
 }
 
 .newsFeaturedBody {
@@ -813,7 +824,7 @@
   color: var(--ink-600);
   letter-spacing: 0.1em;
   white-space: nowrap;
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
 }
 
 .newsFilter {

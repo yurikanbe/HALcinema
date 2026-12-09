@@ -86,7 +86,8 @@ export default function MovieCarousel({ movies }: Props) {
         tabIndex={interactive ? 0 : -1}
         aria-hidden={interactive ? undefined : true}
       >
-        <div className={shared.filmCardPoster} style={{ backgroundImage: `url('${m.poster}')` }}>
+        <div className={shared.filmCardPoster}>
+          <img className={shared.filmCardPosterImg} src={m.poster} alt="" loading="lazy" decoding="async" />
           <div className={shared.filmCardPosterOverlay} />
           <div className={shared.filmCardBadge}>{m.category}</div>
         </div>

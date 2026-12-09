@@ -136,7 +136,7 @@
 }
 
 .exteriorCaptionLabel {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 16px;
   letter-spacing: 0.3em;
   text-transform: uppercase;
@@ -179,7 +179,7 @@
 }
 
 .stationHubName {
-  font-family: "Zen Old Mincho", serif;
+  font-family: var(--font-mincho), serif;
   font-size: 26px;
   letter-spacing: 0.1em;
   color: var(--ink-900);
@@ -260,7 +260,7 @@
 }
 
 .stationWalkNum {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 38px;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -393,7 +393,7 @@
 }
 
 .airportFlowTime {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 30px;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -417,6 +417,8 @@
 .facilityCtaSection { padding-top: 0; }
 
 .facilityCta {
+  /* 暗い背景なので見出しラベルは明るい金色にする */
+  --hint-color: var(--gold-500);
   display: flex;
   align-items: center;
   justify-content: space-between;

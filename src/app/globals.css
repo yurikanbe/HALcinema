@@ -1,7 +1,6 @@
 /* 全体のスタイル（CSS 変数・背景・リセット） */
 
 /* ── Google Fonts ───────────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@400;600;700&family=Barlow+Condensed:wght@400;500;600&display=swap');
 
 /* ── CSS Variables ──────────────────────────────────────── */
 :root {
@@ -11,6 +10,7 @@
   --ink-700: #12305f;
   --ink-600: #4c5e7f;
   --ink-500: #1b4a8a;
+  --gold-700: #86672a; /* 明るい背景の上の文字用 */
   --gold-600: #a8823a;
   --gold-500: #c8a45b;
   --gold-300: #e3c788;
@@ -104,7 +104,7 @@ html {
 
 body {
   margin: 0;
-  font-family: "Zen Old Mincho", serif;
+  font-family: var(--font-mincho), serif;
   color: var(--ink-900);
   position: relative;
   overflow-x: hidden;
@@ -844,12 +844,12 @@ body::after {
 
 .next {
   right: -1rem;
-  background-image: url("/images/right.png");
+  background-image: url("/images/right.webp");
 }
 
 .prev {
   left: -1rem;
-  background-image: url("/images/left.png");
+  background-image: url("/images/left.webp");
 }
 
 .carousel__badge {

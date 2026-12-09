@@ -17,7 +17,7 @@
 }
 
 .bookingNumber {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 14px;
   letter-spacing: 0.08em;
   color: var(--ink-800, #1d2c47);

@@ -159,7 +159,7 @@
   border-radius: 10px;
   border: 1px solid rgba(200, 164, 91, 0.35);
   background: rgba(255, 255, 255, 0.92);
-  font-family: "Zen Old Mincho", serif;
+  font-family: var(--font-mincho), serif;
   font-size: 14px;
   color: var(--ink-800);
 }
@@ -346,7 +346,7 @@
 
 .rowLabel {
   width: 22px;
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 14px;
   font-weight: 600;
   color: var(--ink-600);
@@ -367,7 +367,7 @@
   border: 1px solid rgba(200, 164, 91, 0.35);
   background: rgba(255, 255, 255, 0.95);
   color: var(--ink-700);
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
@@ -576,7 +576,7 @@
   border-radius: 8px;
   border: 1px solid rgba(200, 164, 91, 0.35);
   background: #fff;
-  font-family: "Zen Old Mincho", serif;
+  font-family: var(--font-mincho), serif;
   font-size: 14px;
 }
 
@@ -625,7 +625,7 @@
   border-radius: 8px;
   border: 1px solid rgba(200, 164, 91, 0.35);
   background: rgba(255, 255, 255, 0.9);
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 14px;
   cursor: pointer;
 }
@@ -645,7 +645,7 @@
 }
 
 .prototypeNote code {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 12px;
   letter-spacing: 0.04em;
 }

@@ -54,7 +54,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 15px;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -201,7 +201,7 @@
 }
 
 .showCardTime {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 22px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -384,7 +384,7 @@
 
 .rowLabel {
   width: 22px;
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 14px;
   font-weight: 600;
   color: var(--ink-600);
@@ -405,7 +405,7 @@
   border: 1px solid rgba(200, 164, 91, 0.35);
   background: rgba(255, 255, 255, 0.95);
   color: var(--ink-700);
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
@@ -525,7 +525,7 @@
   border-radius: 8px;
   border: 1px solid rgba(200, 164, 91, 0.35);
   background: #fff;
-  font-family: "Zen Old Mincho", serif;
+  font-family: var(--font-mincho), serif;
   font-size: 14px;
   color: var(--ink-800);
 }
@@ -792,7 +792,7 @@
   border-radius: 8px;
   border: 1px solid rgba(200, 164, 91, 0.35);
   background: #fff;
-  font-family: "Zen Old Mincho", serif;
+  font-family: var(--font-mincho), serif;
   font-size: 14px;
   color: var(--ink-800);
 }
@@ -811,7 +811,7 @@
 }
 
 .totalBar strong {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 24px;
   letter-spacing: 0.06em;
   color: var(--ink-900);
@@ -992,7 +992,7 @@
 }
 
 .completeTicketValue {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 17px;
   letter-spacing: 0.08em;
 }
@@ -1027,7 +1027,7 @@
 }
 
 .completeRef {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 20px;
   letter-spacing: 0.16em;
   color: var(--ink-700);

@@ -99,9 +99,13 @@ export const POST = withInvalidId(async (request: Request) => {
     const booking = await prisma.$transaction(async (tx) => {
       const screening = await tx.screening.findUnique({
         where: { id: screeningId },
-        include: { screen: { include: { theater: { select: { name: true } } } } },
+        include: {
+          screen: { include: { theater: { select: { name: true } } } },
+          movie: { select: { isActive: true } },
+        },
       });
-      if (!screening || screening.status !== 'SCHEDULED') {
+      // 中止した上映や、非公開にした作品の上映は予約できない
+      if (!screening || screening.status !== 'SCHEDULED' || !screening.movie.isActive) {
         throw new Error('この上映回は予約できません');
       }
       if (screening.startTime <= now) {

@@ -99,7 +99,7 @@
 }
 
 .detailValue {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 17px;
   letter-spacing: 0.08em;
 }
@@ -134,7 +134,7 @@
 }
 
 .ref {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 13px;
   letter-spacing: 0.2em;
   color: var(--ink-700);

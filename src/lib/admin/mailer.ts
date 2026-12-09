@@ -7,6 +7,13 @@ interface MailInput {
 }
 
 const SENDER_NAME = 'HAL CINEMA';
+// 実在しないと決まっているドメイン（デモアカウントなど）。送っても戻ってくるだけなのでログに出す
+const RESERVED_DOMAIN = /\.(test|example|invalid|localhost)$/i;
+
+/** 届かないと決まっている宛先か */
+export function isUndeliverableAddress(to: string): boolean {
+  return RESERVED_DOMAIN.test(to.trim().split('@')[1] ?? '');
+}
 
 let gmailTransport: Transporter | null = null;
 
@@ -27,6 +34,10 @@ async function getGmailTransport(user: string, pass: string): Promise<Transporte
 
 /** メールを送る（Gmail → Resend の順に設定を探し、どちらもなければログに出す） */
 export async function sendMail({ to, subject, text }: MailInput): Promise<void> {
+  if (isUndeliverableAddress(to)) {
+    console.info(`[mail:skip] 送信しない宛先です to=${to}\nsubject=${subject}\n${text}`);
+    return;
+  }
   const smtpUser = process.env.SMTP_USER;
   const smtpPass = process.env.SMTP_PASS;
   if (smtpUser && smtpPass) {
