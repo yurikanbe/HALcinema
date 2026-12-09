@@ -21,6 +21,7 @@ interface NotificationInboxProps {
   simulateBookingId?: string;
 }
 
+/** 通知の日時を「M/D HH:mm」にする */
 function formatWhen(iso: string): string {
   return new Intl.DateTimeFormat('ja-JP', {
     month: 'numeric',
@@ -31,6 +32,7 @@ function formatWhen(iso: string): string {
   }).format(new Date(iso));
 }
 
+/** 通知の受信箱 */
 export default function NotificationInbox({ simulateBookingId }: NotificationInboxProps) {
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -63,6 +65,7 @@ export default function NotificationInbox({ simulateBookingId }: NotificationInb
     return () => window.clearInterval(timer);
   }, [load]);
 
+  /** 通知を1件既読にする */
   const markRead = async (id: string) => {
     await fetch('/api/notifications', {
       method: 'PATCH',
@@ -77,6 +80,7 @@ export default function NotificationInbox({ simulateBookingId }: NotificationInb
     setUnreadCount((count) => Math.max(0, count - 1));
   };
 
+  /** 通知をすべて既読にする */
   const markAllRead = async () => {
     await fetch('/api/notifications', {
       method: 'PATCH',

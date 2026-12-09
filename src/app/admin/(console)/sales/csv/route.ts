@@ -17,6 +17,7 @@ export async function GET(request: Request) {
   if (from > to || daysBetween(from, to) > 800) return new Response('Bad Request', { status: 400 });
 
   const { byMovie } = await getSalesSummary(from, to);
+  /** CSV の1セルを作る（必要なら引用符で囲む） */
   const cell = (v: string | number) => {
     const s = String(v);
     return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;

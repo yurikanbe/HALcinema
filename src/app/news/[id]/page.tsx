@@ -9,16 +9,19 @@ import s from './page.module.css';
 
 const news = newsData as NewsItem[];
 
+/** お知らせ詳細ページを事前に作る一覧 */
 export function generateStaticParams() {
   return news.map(n => ({ id: n.id }));
 }
 
+/** お知らせ詳細ページのタイトルと説明 */
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   const item = news.find(n => n.id === id);
   return { title: item ? `HAL CINEMA | ${item.title}` : 'HAL CINEMA' };
 }
 
+/** お知らせ詳細ページ */
 export default async function NewsDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const idx  = news.findIndex(n => n.id === id);

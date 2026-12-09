@@ -1,11 +1,12 @@
 import { prisma } from '@/lib/prisma';
 import { asBigIntId } from '@/lib/api/bookingPayload';
-import { jsonError, jsonOk } from '@/lib/api/response';
+import { jsonError, jsonOk, withInvalidId } from '@/lib/api/response';
 import { getSessionUser } from '@/lib/api/session';
 import { userWatchedFirstMovieToday } from '@/lib/api/secondMovieService';
 import { AFTER_MOVIE_SURVEY, type AfterMovieSurveyAnswers } from '@/lib/afterMovieSurvey';
 
-export async function POST(request: Request) {
+/** 鑑賞後アンケートの回答を保存する */
+export const POST = withInvalidId(async (request: Request) => {
   const sessionUser = await getSessionUser();
   if (!sessionUser) {
     return jsonError('アンケート回答にはログインが必要です', 401);
@@ -19,14 +20,14 @@ export async function POST(request: Request) {
   try {
     payload = await request.json();
   } catch {
-    return jsonError('Request body must be JSON', 400);
+    return jsonError('リクエストの形式が正しくありません', 400);
   }
 
   let bookingId: bigint;
   try {
     bookingId = asBigIntId(payload.bookingId, 'bookingId');
   } catch (error) {
-    return jsonError(error instanceof Error ? error.message : 'Invalid bookingId', 400);
+    return jsonError(error instanceof Error ? error.message : '予約の指定が正しくありません', 400);
   }
 
   const answers = payload.answers ?? {};
@@ -80,4 +81,4 @@ export async function POST(request: Request) {
     discountUnlocked: true,
     message: 'アンケート回答完了。2本目限定価格が解放されました。',
   });
-}
+});

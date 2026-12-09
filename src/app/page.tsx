@@ -17,6 +17,7 @@ const news   = newsData   as NewsItem[];
 const nowShowing   = movies.filter(m => m.status === 'now_showing');
 const featuredNews = news.find(n => n.featured);
 
+/** トップページ */
 export default function HomePage() {
   const carouselMovies = nowShowing.map(m => ({
     id:          m.id,

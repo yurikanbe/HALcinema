@@ -10,6 +10,7 @@ import { adminRoutes } from '@/lib/admin/routes';
 import { isEmail } from '@/lib/admin/validation';
 import { loginAction, type LoginState } from './actions';
 
+/** 管理画面のログインフォーム */
 export default function LoginForm({ flash }: { flash: MessageId | null }) {
   const [state, action, pending] = useActionState<LoginState, FormData>(loginAction, {});
   const [clientErrors, setClientErrors] = useState<LoginState['fieldErrors']>({});

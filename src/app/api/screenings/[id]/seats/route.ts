@@ -1,12 +1,13 @@
 import { prisma } from '@/lib/prisma';
 import { asBigIntId } from '@/lib/api/bookingPayload';
-import { jsonError, jsonOk } from '@/lib/api/response';
+import { jsonError, jsonOk, withInvalidId } from '@/lib/api/response';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
 }
 
-export async function GET(_request: Request, context: RouteContext) {
+/** 上映回の座席と空き状況を返す */
+export const GET = withInvalidId(async (_request: Request, context: RouteContext) => {
   const { id } = await context.params;
   const screeningId = asBigIntId(id, 'id');
 
@@ -30,14 +31,14 @@ export async function GET(_request: Request, context: RouteContext) {
       },
       screeningSeatLocks: true,
       bookingSeats: {
-        where: { booking: { status: { not: 'CANCELLED' } } },
-        select: { id: true, seatId: true, bookingId: true },
+        where: { booking: { status: 'CONFIRMED' } },
+        select: { id: true, seatId: true },
       },
     },
   });
 
   if (!screening) {
-    return jsonError('Screening not found', 404);
+    return jsonError('上映回が見つかりません', 404);
   }
 
   const lockBySeatId = new Map(
@@ -57,7 +58,6 @@ export async function GET(_request: Request, context: RouteContext) {
       status,
       holdExpiresAt: lock?.expiresAt ?? null,
       bookingSeatId: bookingSeat?.id.toString() ?? null,
-      bookingId: bookingSeat?.bookingId.toString() ?? null,
     };
   });
 
@@ -65,4 +65,4 @@ export async function GET(_request: Request, context: RouteContext) {
     screeningId,
     seats,
   });
-}
+});

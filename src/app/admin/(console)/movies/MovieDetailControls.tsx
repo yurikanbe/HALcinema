@@ -7,16 +7,14 @@ import { msg } from '@/lib/admin/messages';
 import { deleteMovie, setMoviePublic } from './actions';
 import styles from './movies.module.css';
 
-/**
- * 映画詳細の公開状態トグルと、右上メニュー内の削除。
- * 予約済みの上映がある映画を非公開にするときだけ W0023 で確認する。
- */
+/** 映画詳細の公開状態トグル（予約済みの上映があれば W0023 で確認） */
 export function PublicToggle({ movieId, initialPublic, hasBookedScreenings }: { movieId: string; initialPublic: boolean; hasBookedScreenings: boolean }) {
   const confirm = useConfirm();
   const [isPublic, setIsPublic] = useState(initialPublic);
   const [notice, setNotice] = useState<'I0001' | 'E0006' | null>(null);
   const [pending, startTransition] = useTransition();
 
+  /** 公開状態を切り替える */
   const onChange = async (next: boolean) => {
     if (!next && hasBookedScreenings && !(await confirm(msg('W0023')))) return;
     // 押した結果をすぐ見せ、保存に失敗したら元に戻す
@@ -45,6 +43,7 @@ export function DetailMenu({ movieId }: { movieId: string }) {
   const [error, setError] = useState('');
   const [pending, startTransition] = useTransition();
 
+  /** 確認のうえ映画を削除する */
   const onDelete = async () => {
     if (!(await confirm(msg('W0009', '映画'), { danger: true, okLabel: '削除' }))) return;
     startTransition(async () => {

@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   title: 'HAL CINEMA | 通知',
 };
 
+/** 通知ページ */
 export default async function NotificationsPage() {
   const session = await auth();
   if (!session?.user) {

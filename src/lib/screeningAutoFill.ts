@@ -10,6 +10,7 @@ const THEATER_CONCEPT_NAMES: Record<string, string> = {
   cyber: 'Cyber',
 };
 
+/** 日本時間の YYYY-MM-DD */
 function toIsoDateJst(date: Date): string {
   return new Intl.DateTimeFormat('sv-SE', {
     year: 'numeric',
@@ -19,35 +20,37 @@ function toIsoDateJst(date: Date): string {
   }).format(date);
 }
 
+/** 日付（YYYY-MM-DD）に日数を足す */
 function addDaysIso(isoDate: string, days: number): string {
   const date = new Date(`${isoDate}T00:00:00+09:00`);
   date.setUTCDate(date.getUTCDate() + days);
   return toIsoDateJst(date);
 }
 
+/** 上映形式の文字列を列挙型にする */
 function toScreeningFormat(format: string): ScreeningFormat {
   if (format.includes('吹替')) return 'DUBBED';
   if (format.includes('字幕')) return 'SUBTITLED';
   return 'ORIGINAL';
 }
 
+/** 日本時間の日付と時刻から Date を作る */
 function toDateTime(isoDate: string, time: string): Date {
   return new Date(`${isoDate}T${time}:00+09:00`);
 }
 
+/** 日時に分を足す */
 function addMinutes(date: Date, minutes: number): Date {
   return new Date(date.getTime() + minutes * 60 * 1000);
 }
 
+/** 「Screen 2」からスクリーン番号を取り出す */
 function parseScreenNumber(screen: string): number {
   const match = screen.match(/(\d+)/);
   return match ? Number(match[1]) : 1;
 }
 
-/**
- * 上映回は「今日から RESERVABLE_DAY_COUNT 日分」だけ選択可能な設計のため、
- * リクエスト時点でその範囲にレコードが無い日付があれば schedules.json から補充する。
- */
+/** 予約できる期間で上映回がない日を schedules.json から補充する */
 export async function ensureUpcomingScreenings(): Promise<void> {
   const today = toIsoDateJst(new Date());
   const targetDates = Array.from({ length: RESERVABLE_DAY_COUNT }, (_, i) => addDaysIso(today, i));

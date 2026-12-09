@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { loadPrices } from '@/lib/api/pricing';
 import { toJsonSafe } from '@/lib/api/response';
 import type { BookingView } from '@/lib/api/bookingTypes';
 import SeatMoveFlow from '@/components/seat-move/SeatMoveFlow';
@@ -13,6 +14,7 @@ export const metadata: Metadata = {
   title: 'HAL CINEMA | 席交換リクエスト',
 };
 
+/** 座席譲渡リクエストのページ */
 export default async function SeatMovePage({
   searchParams,
 }: {
@@ -25,38 +27,41 @@ export default async function SeatMovePage({
 
   const { bookingId } = await searchParams;
 
-  const bookings = await prisma.booking.findMany({
-    where: {
-      userId: session.user.id,
-      status: 'CONFIRMED',
-      screening: { startTime: { gt: new Date() } },
-    },
-    orderBy: { screening: { startTime: 'asc' } },
-    include: {
-      screening: {
-        include: {
-          movie: true,
-          screen: { include: { theater: true } },
+  const [bookings, prices] = await Promise.all([
+    prisma.booking.findMany({
+      where: {
+        userId: session.user.id,
+        status: 'CONFIRMED',
+        screening: { startTime: { gt: new Date() } },
+      },
+      orderBy: { screening: { startTime: 'asc' } },
+      include: {
+        screening: {
+          include: {
+            movie: true,
+            screen: { include: { theater: true } },
+          },
+        },
+        bookingSeats: { include: { seat: true, ticketType: true } },
+        payments: { orderBy: { createdAt: 'desc' } },
+        requestedSeatMoves: {
+          include: {
+            targetBookingSeat: { include: { seat: true } },
+            requesterBookingSeat: { include: { seat: true } },
+          },
+          orderBy: { requestedAt: 'desc' },
+        },
+        targetedSeatMoves: {
+          include: {
+            targetBookingSeat: { include: { seat: true } },
+            requesterBookingSeat: { include: { seat: true } },
+          },
+          orderBy: { requestedAt: 'desc' },
         },
       },
-      bookingSeats: { include: { seat: true, ticketType: true } },
-      payments: { orderBy: { createdAt: 'desc' } },
-      requestedSeatMoves: {
-        include: {
-          targetBookingSeat: { include: { seat: true } },
-          requesterBookingSeat: { include: { seat: true } },
-        },
-        orderBy: { requestedAt: 'desc' },
-      },
-      targetedSeatMoves: {
-        include: {
-          targetBookingSeat: { include: { seat: true } },
-          requesterBookingSeat: { include: { seat: true } },
-        },
-        orderBy: { requestedAt: 'desc' },
-      },
-    },
-  });
+    }),
+    loadPrices(),
+  ]);
 
   return (
     <>
@@ -77,6 +82,7 @@ export default async function SeatMovePage({
         <SeatMoveFlow
           bookings={toJsonSafe(bookings) as unknown as BookingView[]}
           initialBookingId={bookingId}
+          seatMoveCashback={prices.seatMoveCashback}
         />
       </section>
     </>

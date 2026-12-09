@@ -14,21 +14,25 @@ const schedules = schedulesData as ScreenSchedule[];
 
 const THEATER_NAME: Record<string,string> = { starry: 'Starry Theater', abyss: 'Abyss Theater', cyber: 'Cyber Theater' };
 
+/** 作品詳細ページを事前に作る作品の一覧 */
 export async function generateStaticParams() {
   return movies.map(m => ({ id: m.id }));
 }
 
+/** 作品詳細ページのタイトルと説明 */
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   const movie = movies.find(m => m.id === id);
   return { title: movie ? `HAL CINEMA | ${movie.title}` : 'HAL CINEMA' };
 }
 
+/** 上映時間を「X時間Y分」にする */
 function formatDuration(min: number) {
   const h = Math.floor(min / 60), m = min % 60;
   return m === 0 ? `${h}時間` : `${h}時間${m}分`;
 }
 
+/** 作品詳細ページ */
 export default async function MovieDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const movie = movies.find(m => m.id === id);

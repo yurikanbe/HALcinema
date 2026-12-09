@@ -54,6 +54,7 @@ export interface SecondMovieRecommendation {
   score: number;
 }
 
+/** 日本時間の HH:mm */
 function formatTime(date: Date): string {
   return new Intl.DateTimeFormat('ja-JP', {
     hour: '2-digit',
@@ -63,6 +64,7 @@ function formatTime(date: Date): string {
   }).format(date);
 }
 
+/** ジャンルの近さの点数 */
 function genreMatchScore(firstGenre: string | null, candidateGenre: string | null): number {
   if (!firstGenre || !candidateGenre) return 0;
   if (firstGenre === candidateGenre) return 30;
@@ -72,6 +74,7 @@ function genreMatchScore(firstGenre: string | null, candidateGenre: string | nul
   return 0;
 }
 
+/** 2本目のおすすめを並べる */
 export function buildSecondMovieRecommendations(params: {
   now: Date;
   firstScreenId: bigint;

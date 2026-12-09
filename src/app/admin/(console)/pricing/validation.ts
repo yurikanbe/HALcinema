@@ -1,7 +1,4 @@
-/**
- * 料金設定の入力チェック（クライアントとサーバーで共通）
- *  E0001 必須 / E0080 は半角数字の0〜99,999の整数 / E0081 キャッシュバックは追加料金以下
- */
+/** 料金設定の入力チェック（クライアントとサーバーで共通） */
 import { msg } from '@/lib/admin/messages';
 import type { FieldErrors } from '@/lib/admin/validation';
 
@@ -16,6 +13,7 @@ export const PRICE_FIELDS = [
 export type PriceKey = (typeof PRICE_FIELDS)[number]['key'];
 export type PriceInput = Record<PriceKey, string>;
 
+/** 料金設定の入力チェック */
 export function validatePrices(input: PriceInput): FieldErrors {
   const e: FieldErrors = {};
   for (const { key, label } of PRICE_FIELDS) {

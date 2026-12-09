@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   title: 'HAL CINEMA | 会員登録',
 };
 
+/** 会員登録ページ */
 export default function SignupPage() {
   return (
     <>

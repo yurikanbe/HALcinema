@@ -23,6 +23,8 @@ export const TICKET_TYPES: TicketType[] = [
 ];
 
 export const PREMIUM_SURCHARGE = 500;
+// 座席譲渡リクエストの手数料（料金設定を読めないときの値）
+export const DEFAULT_SEAT_MOVE_FEE = 100;
 export const MAX_SEATS_PER_BOOKING = 6;
 
 export interface SeatCell {
@@ -72,18 +74,22 @@ export interface ScreeningSelection {
 
 export interface ReserveShowOption extends ScreeningSelection {
   screeningKey: string;
+  seatMoveFee?: number;
 }
 
+/** 「Screen 2」からスクリーン番号を取り出す */
 function parseScreenNumber(screen: string): number {
   const match = screen.match(/(\d+)/);
   return match ? Number(match[1]) : 1;
 }
 
+/** 日付を「YYYY年M月D日（曜）」にする */
 function formatDateLabel(date: Date): string {
   const days = ['日', '月', '火', '水', '木', '金', '土'];
   return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日（${days[date.getDay()]}）`;
 }
 
+/** 日付を YYYY-MM-DD にする */
 function toISODate(date: Date): string {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -91,6 +97,7 @@ function toISODate(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
+/** 上映回を表すキーを作る */
 export function buildScreeningKey(selection: Pick<ScreeningSelection, 'movieId' | 'theaterId' | 'screen' | 'time' | 'date'>): string {
   return `${selection.date}:${selection.theaterId}:${selection.screen}:${selection.time}:${selection.movieId}`;
 }
@@ -102,6 +109,7 @@ export interface ReserveDateOption {
 
 const RESERVABLE_DAY_COUNT = 4;
 
+/** 予約できる日付の一覧 */
 export function listReservableDates(from = new Date()): ReserveDateOption[] {
   const options: ReserveDateOption[] = [];
   for (let i = 0; i < RESERVABLE_DAY_COUNT; i += 1) {
@@ -111,6 +119,7 @@ export function listReservableDates(from = new Date()): ReserveDateOption[] {
   return options;
 }
 
+/** 座席表のマス目を作る */
 export function buildSeatGrid(layout: SeatLayout): SeatCell[] {
   const premiumRows = new Set(['A', 'B']);
   const seats: SeatCell[] = [];
@@ -150,6 +159,7 @@ export function getOccupiedSeatIds(screeningKey: string, layout: SeatLayout): Se
   return occupied;
 }
 
+/** URL の指定に合う上映回を探す */
 export function findShowFromParams(params: {
   movieId?: string;
   theater?: string;
@@ -196,6 +206,7 @@ export function findShowFromParams(params: {
   };
 }
 
+/** 固定データから予約できる上映回の一覧を作る */
 export function listAvailableShows(date = new Date()): ReserveShowOption[] {
   const iso = toISODate(date);
   const dateLabel = formatDateLabel(date);
@@ -235,15 +246,18 @@ export function listAvailableShows(date = new Date()): ReserveShowOption[] {
   return options.sort((a, b) => a.time.localeCompare(b.time));
 }
 
+/** 固定の券種で座席1席の料金を計算する */
 export function calcSeatPrice(ticketTypeId: string, isPremium: boolean): number {
   const ticket = TICKET_TYPES.find((t) => t.id === ticketTypeId) ?? TICKET_TYPES[0];
   return ticket.basePrice + (isPremium ? PREMIUM_SURCHARGE : 0);
 }
 
+/** 金額を「¥1,800」にする */
 export function formatYen(amount: number): string {
   return `¥${amount.toLocaleString('ja-JP')}`;
 }
 
+/** 上映回の予約ページの URL を作る */
 export function buildReserveUrl(selection: Pick<ScreeningSelection, 'movieId' | 'theaterId' | 'screen' | 'time' | 'date' | 'format'>): string {
   const q = new URLSearchParams({
     movieId: selection.movieId,

@@ -3,11 +3,7 @@
 import { useEffect, useState } from 'react';
 import { IMAGE_TYPES } from '@/lib/admin/validation';
 
-/**
- * 画像の選択とプレビュー（ポスター・人物写真・視点プレビューで共通）
- * 形式とサイズの確認は onInvalid で親に知らせる（E0020 / E0050 / E0043 など）。
- * フォームには name で File が入る（未選択なら空）。
- */
+/** 画像の選択とプレビュー（不正な画像は onInvalid で知らせる） */
 export default function ImagePicker({
   id,
   name,

@@ -12,7 +12,9 @@ import { requireAdminAction } from '@/lib/admin/session';
 import { FORM_ERROR, type ActionResult } from '../movies/shared';
 import { validateAccount, type AccountInput } from './validation';
 
+/** 入力値を文字列にそろえる */
 function sanitize(input: AccountInput): AccountInput {
+  /** 文字列以外を空文字にする */
   const str = (v: unknown) => (typeof v === 'string' ? v : '');
   return { name: str(input?.name).trim(), email: str(input?.email).trim(), role: str(input?.role), status: str(input?.status), password: str(input?.password) };
 }
@@ -26,6 +28,7 @@ async function emailTaken(email: string, exceptId?: string) {
   return !!found;
 }
 
+/** アカウントを登録する（運営管理者のみ） */
 export async function createAccount(rawInput: AccountInput): Promise<ActionResult> {
   await requireAdminAction({ adminOnly: true });
   const input = sanitize(rawInput);
@@ -64,6 +67,7 @@ export async function createAccount(rawInput: AccountInput): Promise<ActionResul
   redirect(`${adminRoutes.accounts()}?msg=I0001`);
 }
 
+/** アカウントを更新する（運営管理者のみ） */
 export async function updateAccount(id: string, rawInput: AccountInput): Promise<ActionResult> {
   const me = await requireAdminAction({ adminOnly: true });
   const input = sanitize(rawInput);

@@ -31,6 +31,7 @@ export const DEV_DEMO_ACCOUNTS: DevDemoAccount[] = [
   },
 ];
 
+/** 開発用ツールを使える環境か */
 export function isDevToolsEnabled(): boolean {
   return process.env.NODE_ENV === 'development' || process.env.ENABLE_DEV_TOOLS === 'true';
 }

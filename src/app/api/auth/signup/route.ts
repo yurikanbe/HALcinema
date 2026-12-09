@@ -4,13 +4,14 @@ import { prisma } from '@/lib/prisma';
 import { assertSignupPayload, createMemberId } from '@/lib/api/authPayload';
 import { jsonError, jsonOk } from '@/lib/api/response';
 
+/** 会員登録する */
 export async function POST(request: Request) {
   let payload;
 
   try {
     payload = assertSignupPayload(await request.json());
   } catch (error) {
-    return jsonError(error instanceof Error ? error.message : 'Invalid request body', 400);
+    return jsonError(error instanceof Error ? error.message : 'リクエストの形式が正しくありません', 400);
   }
 
   try {
@@ -29,8 +30,8 @@ export async function POST(request: Request) {
     return jsonOk({ ok: true }, { status: 201 });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-      return jsonError('This email is already registered', 409);
+      return jsonError('このメールアドレスはすでに登録されています', 409);
     }
-    return jsonError(error instanceof Error ? error.message : 'Failed to sign up', 400);
+    return jsonError(error instanceof Error ? error.message : '会員登録に失敗しました', 400);
   }
 }

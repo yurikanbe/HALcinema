@@ -1,12 +1,14 @@
 import { prisma } from '@/lib/prisma';
+import { canAccessBooking } from '@/lib/api/bookingAccess';
 import { asBigIntId } from '@/lib/api/bookingPayload';
-import { jsonError, jsonOk } from '@/lib/api/response';
+import { jsonError, jsonOk, withInvalidId } from '@/lib/api/response';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
 }
 
-export async function GET(_request: Request, context: RouteContext) {
+/** 予約の詳細を返す（本人のみ） */
+export const GET = withInvalidId(async (_request: Request, context: RouteContext) => {
   const { id } = await context.params;
   const bookingId = asBigIntId(id, 'id');
 
@@ -47,9 +49,10 @@ export async function GET(_request: Request, context: RouteContext) {
     },
   });
 
-  if (!booking) {
-    return jsonError('Booking not found', 404);
+  // 本人以外には存在も知らせない（ゲストは /api/guest-bookings/lookup を使う）
+  if (!booking || !(await canAccessBooking(booking))) {
+    return jsonError('予約が見つかりません', 404);
   }
 
   return jsonOk({ booking });
-}
+});

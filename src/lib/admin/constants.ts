@@ -17,6 +17,7 @@ export const GENRES = [
   'ドキュメンタリー',
 ] as const;
 
+/** ジャンルの表示名 */
 export function genreLabel(value: string): string {
   return value.replace('_', '・');
 }
@@ -28,6 +29,7 @@ export const AGE_RATINGS: { value: AgeRating; label: string }[] = [
   { value: 'R18', label: 'R18+' },
 ];
 
+/** 年齢区分の表示名 */
 export function ageRatingLabel(value: AgeRating): string {
   return AGE_RATINGS.find((r) => r.value === value)?.label ?? value;
 }

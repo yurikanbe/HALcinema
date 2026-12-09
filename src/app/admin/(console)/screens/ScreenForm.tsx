@@ -47,12 +47,15 @@ export default function ScreenForm({
   const [areas, setAreas] = useState<AreaRow[]>(initialAreas.map((a, i) => ({ key: i, name: a.name, url: a.url, file: null, invalid: false })));
   const [errors, setErrors] = useState<FieldErrors>({});
 
+  /** 入力途中の印を付ける */
   const touch = () => setDirty(true);
+  /** 視点プレビューの区域を1つ更新する */
   const update = (key: number, patch: Partial<AreaRow>) => {
     setAreas((rows) => rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
     touch();
   };
 
+  /** 視点プレビューの区域を追加する */
   const addArea = () => {
     // 10件を超えるときは追加せず E0044 を表示する
     if (areas.length >= MAX_PREVIEW_AREAS) {
@@ -64,6 +67,7 @@ export default function ScreenForm({
     touch();
   };
 
+  /** 入力チェックのうえ確認して保存する */
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     const found = validateScreen({

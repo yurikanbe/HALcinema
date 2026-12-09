@@ -1,7 +1,4 @@
-/**
- * 期間（開始日・終了日）の扱い。売上サマリー・予約一覧・会員一覧で使う。
- * 日付は 'yyyy-mm-dd'（日本時間）。開始日の 0:00 から終了日の翌日 0:00 の手前までを対象にする。
- */
+/** 期間（開始日・終了日。日本時間の yyyy-mm-dd）の扱い */
 import { addDays, isDateString, jstDateString, mondayOf } from '../schedules/time';
 
 export type PeriodError = 'E0060' | null;
@@ -29,6 +26,7 @@ export function periodRange(period: Period): { gte?: Date; lt?: Date } | null {
   };
 }
 
+/** 今日の日付（日本時間の YYYY-MM-DD） */
 export const todayYmd = () => jstDateString(new Date());
 
 /** 「今日」「今週」「今月」のボタンの期間（今週は月曜から、今月は月初から、どれも今日まで） */

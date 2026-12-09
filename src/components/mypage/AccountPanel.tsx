@@ -12,6 +12,7 @@ interface SavedCard {
 
 const CARD_STORAGE_KEY = 'hal_cinema_account_card';
 
+/** アカウント設定のパネル */
 export default function AccountPanel({
   name,
   email,
@@ -45,6 +46,7 @@ export default function AccountPanel({
     }
   }, []);
 
+  /** カード情報を保存する */
   const handleSaveCard = () => {
     const rawNumber = cardNumber.replace(/\s+/g, '');
     const last4 = rawNumber.slice(-4);
@@ -60,6 +62,7 @@ export default function AccountPanel({
     window.alert('クレジットカードを登録しました。');
   };
 
+  /** 入力を元に戻す */
   const handleReset = () => {
     setDisplayName(name);
     setDisplayEmail(email);

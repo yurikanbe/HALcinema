@@ -9,6 +9,7 @@ import { adminRoutes } from '@/lib/admin/routes';
 export default function IdleTimeout() {
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
+    /** 操作がないときのログアウトまでの時間を測り直す */
     const reset = () => {
       clearTimeout(timer);
       timer = setTimeout(() => {

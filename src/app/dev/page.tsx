@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+/** 開発用ページ */
 export default function DevLabPage() {
   if (!isDevToolsEnabled()) {
     notFound();

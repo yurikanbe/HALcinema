@@ -26,6 +26,7 @@ export const metadata: Metadata = { title: '上映スケジュール' };
 const ROWS = 32; // 9:00〜25:00 を30分刻み
 const ROW_PX = 24;
 
+/** 9:00 からの分数を HH:mm にする */
 function hhmm(minutesFrom9: number): string {
   const total = (9 * 60 + minutesFrom9) % 1440;
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
@@ -35,6 +36,7 @@ function hhmm(minutesFrom9: number): string {
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireAdminPage();
   const raw = await searchParams;
+  /** 検索条件の値を1つ取り出す */
   const one = (k: string) => (typeof raw[k] === 'string' ? (raw[k] as string) : '');
 
   const today = currentBusinessDate();
@@ -58,6 +60,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const now = new Date();
   const todayStart = jstDateTime(jstDateString(now), '00:00');
 
+  /** スクリーン・週を変えたリンク先 */
   const href = (over: { screen?: string; week?: string }) => {
     const q = new URLSearchParams();
     const s = over.screen ?? screen?.id;

@@ -13,6 +13,7 @@ export const metadata: Metadata = {
   title: 'HAL CINEMA | 鑑賞後のご案内',
 };
 
+/** 鑑賞後ページ（2本目のおすすめ・館内注文） */
 export default async function AfterMoviePage({
   params,
   searchParams,

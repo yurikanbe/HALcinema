@@ -7,8 +7,7 @@ import shared from '@/styles/shared.module.css';
 import { formatYen } from '@/lib/reserveData';
 import type { BookingView, SeatMoveRequestView } from '@/lib/api/bookingTypes';
 import s from './SeatMoveFlow.module.css';
-
-const SEAT_MOVE_CASHBACK = 100;
+import { formatJstFullDate, formatJstTime } from '@/lib/jstDate';
 
 const CASCADE_NOTICE =
   '同じ上映回に複数の席へリクエストを送った場合、いずれか1件が拒否または承諾されると、残りの承認待ちリクエストは連鎖的に自動キャンセルされます。';
@@ -45,31 +44,19 @@ interface ScreeningSeat {
   bookingId: string | null;
 }
 
+/** 座席の表示名（A1 など） */
 function seatLabel(row: string, number: number): string {
   return `${row}${number}`;
-}
-
-function formatDateLabel(iso: string): string {
-  const days = ['日', '月', '火', '水', '木', '金', '土'];
-  const date = new Date(iso);
-  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日（${days[date.getDay()]}）`;
-}
-
-function formatTime(iso: string): string {
-  return new Intl.DateTimeFormat('ja-JP', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-    timeZone: 'Asia/Tokyo',
-  }).format(new Date(iso));
 }
 
 interface SeatMoveFlowProps {
   bookings: BookingView[];
   initialBookingId?: string;
+  seatMoveCashback: number;
 }
 
-export default function SeatMoveFlow({ bookings, initialBookingId }: SeatMoveFlowProps) {
+/** 届いた譲渡リクエストへの応答画面 */
+export default function SeatMoveFlow({ bookings, initialBookingId, seatMoveCashback }: SeatMoveFlowProps) {
   const [activeBookingId, setActiveBookingId] = useState<string | null>(initialBookingId ?? bookings[0]?.id ?? null);
   const [seats, setSeats] = useState<ScreeningSeat[]>([]);
   const [loadingSeats, setLoadingSeats] = useState(false);
@@ -86,6 +73,7 @@ export default function SeatMoveFlow({ bookings, initialBookingId }: SeatMoveFlo
     [bookings, activeBookingId],
   );
 
+  /** 別席への移動の選択を取り消す */
   const resetApproveFlow = () => {
     setRespondingRequestId(null);
     setDecliningRequestId(null);
@@ -119,8 +107,7 @@ export default function SeatMoveFlow({ bookings, initialBookingId }: SeatMoveFlo
     setMessage(flash);
   }, []);
 
-  // 同一上映回に自分の予約が複数ある場合、他の自分の予約の座席も「自分の席」として除外する
-  // （API側は予約単位ではなくユーザー単位で所有権を判定するため、表示もそれに合わせる）
+  // 同じ上映回の自分の別の予約の席も「自分の席」とする
   const ownSeatIds = useMemo(() => {
     const screeningId = activeBooking?.screening.id;
     const seatIds = bookings
@@ -158,10 +145,12 @@ export default function SeatMoveFlow({ bookings, initialBookingId }: SeatMoveFlo
     });
   }, [respondingRequest, seats, ownSeatIds]);
 
+  /** 画面を最新にする */
   const refresh = () => {
     window.location.reload();
   };
 
+  /** 譲渡リクエストに応答する */
   const respond = async (
     requestId: string,
     action: 'decline' | 'approve_reseat' | 'approve_cancel',
@@ -229,7 +218,7 @@ export default function SeatMoveFlow({ bookings, initialBookingId }: SeatMoveFlo
         <h2 className={s.introTitle}>届いた譲渡リクエスト</h2>
         <p className={s.introLead}>
           先約者として、依頼者から届いた座席譲渡リクエストに応答できます。承諾時のキャッシュバックは
-          {formatYen(SEAT_MOVE_CASHBACK)} です（DB記録のみ）。上映開始後は応答できません。
+          {formatYen(seatMoveCashback)} です（DB記録のみ）。上映開始後は応答できません。
         </p>
         <p className={s.introLead}>
           譲渡リクエストの<strong>送信</strong>は <Link href="/reserve">オンライン予約</Link> の座席選択画面から行います。
@@ -268,11 +257,11 @@ export default function SeatMoveFlow({ bookings, initialBookingId }: SeatMoveFlo
       {activeBooking && (
         <div className={s.summaryBar}>
           <div>
-            <div className={s.summaryEyebrow}>{formatDateLabel(activeBooking.screening.startTime)}</div>
+            <div className={s.summaryEyebrow}>{formatJstFullDate(activeBooking.screening.startTime)}</div>
             <div className={s.summaryTitle}>{activeBooking.screening.movie.titleJa}</div>
             <div className={s.summaryMeta}>
               {theaterName} {activeBooking.screening.screen.conceptName} · Screen{' '}
-              {activeBooking.screening.screen.screenNumber} · {formatTime(activeBooking.screening.startTime)} 開始
+              {activeBooking.screening.screen.screenNumber} · {formatJstTime(activeBooking.screening.startTime)} 開始
             </div>
             <div className={s.summarySeats}>
               あなたの席: {activeBooking.bookingSeats.map((seat) => seatLabel(seat.seat.rowLabel, seat.seat.seatNumber)).join(' · ')}

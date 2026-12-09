@@ -1,19 +1,20 @@
 import { prisma } from '@/lib/prisma';
 import { asBigIntId } from '@/lib/api/bookingPayload';
-import { jsonError, jsonOk } from '@/lib/api/response';
+import { jsonError, jsonOk, withInvalidId } from '@/lib/api/response';
 import { getSessionUser } from '@/lib/api/session';
 import {
   ensureScreeningAllowsSeatMove,
   ensureTargetBookingAllowsSeatMove,
   SeatMoveGuardError,
 } from '@/lib/api/seatMoveGuards';
-import { SEAT_MOVE_CASHBACK, SEAT_MOVE_FEE } from '@/lib/api/seatMoveService';
+import { loadPrices } from '@/lib/api/pricing';
 
 interface CreateSeatMoveRequestPayload {
   screeningId?: string | number;
   targetBookingSeatId?: string | number;
 }
 
+/** 譲渡リクエストを返却用の形にする */
 function serializeSeatMoveRequest(request: {
   id: bigint;
   status: string;
@@ -39,7 +40,8 @@ function serializeSeatMoveRequest(request: {
   };
 }
 
-export async function GET(request: Request) {
+/** 上映回で送った譲渡リクエストの一覧を返す */
+export const GET = withInvalidId(async (request: Request) => {
   const sessionUser = await getSessionUser();
   if (!sessionUser) {
     return jsonError('譲渡リクエストを確認するにはログインしてください', 401);
@@ -48,7 +50,7 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const screeningIdParam = searchParams.get('screeningId');
   if (!screeningIdParam) {
-    return jsonError('screeningId is required', 400);
+    return jsonError('上映回を指定してください', 400);
   }
 
   const screeningId = asBigIntId(screeningIdParam, 'screeningId');
@@ -109,9 +111,10 @@ export async function GET(request: Request) {
         }
       : null,
   });
-}
+});
 
-export async function POST(request: Request) {
+/** 譲渡リクエストを送る */
+export const POST = withInvalidId(async (request: Request) => {
   const sessionUser = await getSessionUser();
   if (!sessionUser) {
     return jsonError('譲渡リクエストを送るにはログインしてください', 401);
@@ -121,7 +124,7 @@ export async function POST(request: Request) {
   try {
     payload = await request.json();
   } catch {
-    return jsonError('Request body must be JSON', 400);
+    return jsonError('リクエストの形式が正しくありません', 400);
   }
 
   let screeningId: bigint;
@@ -130,7 +133,7 @@ export async function POST(request: Request) {
     screeningId = asBigIntId(payload.screeningId, 'screeningId');
     targetBookingSeatId = asBigIntId(payload.targetBookingSeatId, 'targetBookingSeatId');
   } catch (error) {
-    return jsonError(error instanceof Error ? error.message : 'Invalid request body', 400);
+    return jsonError(error instanceof Error ? error.message : 'リクエストの形式が正しくありません', 400);
   }
 
   try {
@@ -185,6 +188,8 @@ export async function POST(request: Request) {
     return jsonError('この席への譲渡リクエストはすでに送信済みです', 409);
   }
 
+  // 手数料・キャッシュバックは管理画面の料金設定の値を記録する
+  const prices = await loadPrices();
   const seatMoveRequest = await prisma.seatMoveRequest.create({
     data: {
       requesterUserId: sessionUser.id,
@@ -193,8 +198,8 @@ export async function POST(request: Request) {
       targetBookingId: targetBookingSeat.bookingId,
       requesterBookingId: null,
       requesterBookingSeatId: null,
-      fee: SEAT_MOVE_FEE,
-      cashbackAmount: SEAT_MOVE_CASHBACK,
+      fee: prices.seatMoveFee,
+      cashbackAmount: prices.seatMoveCashback,
       status: 'PENDING',
     },
     include: {
@@ -203,4 +208,4 @@ export async function POST(request: Request) {
   });
 
   return jsonOk({ seatMoveRequest: serializeSeatMoveRequest(seatMoveRequest) }, { status: 201 });
-}
+});

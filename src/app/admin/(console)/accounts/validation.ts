@@ -1,8 +1,4 @@
-/**
- * アカウント登録・編集の入力チェック（クライアントとサーバーで共通）
- *  E0001 必須 / E0002 文字数 / E0003 形式（メール・初期パスワード）
- * 重複・自分自身・最後の運営管理者（E0090・E0091・E0092）は、サーバー側（actions.ts）で確認する。
- */
+/** アカウント登録・編集の入力チェック（重複などはサーバー側で確認） */
 import { msg } from '@/lib/admin/messages';
 import { isEmail, isStrongPassword, type FieldErrors } from '@/lib/admin/validation';
 
@@ -25,6 +21,7 @@ export const STATUS_OPTIONS = [
   { value: 'SUSPENDED', label: '停止' },
 ] as const;
 
+/** アカウントの入力チェック */
 export function validateAccount(input: AccountInput, isNew: boolean): FieldErrors {
   const e: FieldErrors = {};
   const name = input.name.trim();

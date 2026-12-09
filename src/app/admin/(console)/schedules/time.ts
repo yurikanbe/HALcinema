@@ -1,18 +1,16 @@
-/**
- * 上映スケジュールで使う日本時間（JST）の日付・時刻の計算。
- * 日付は 'yyyy-mm-dd'、時刻は 'HH:MM' の文字列で扱う。
- * 営業日は 9:00 に始まり、翌 1:00（25:00）までを同じ日として扱う。
- */
+/** 上映スケジュールの日本時間の日付・時刻（営業日は 9:00〜翌 1:00） */
 const DAY_MS = 24 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 
 const dateFmt = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit' });
 const timeFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
+/** 日本時間の YYYY-MM-DD */
 export function jstDateString(date: Date): string {
   return dateFmt.format(date);
 }
 
+/** 日本時間の HH:mm */
 export function jstTimeString(date: Date): string {
   return timeFmt.format(date);
 }
@@ -22,14 +20,17 @@ export function jstDateTime(date: string, time: string): Date {
   return new Date(`${date}T${time}:00+09:00`);
 }
 
+/** YYYY-MM-DD の形式か */
 export function isDateString(value: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(new Date(`${value}T00:00:00Z`).getTime());
 }
 
+/** HH:mm の形式か */
 export function isTimeString(value: string): boolean {
   return /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 }
 
+/** 日付（YYYY-MM-DD）に日数を足す */
 export function addDays(date: string, days: number): string {
   const d = new Date(`${date}T00:00:00Z`);
   return new Date(d.getTime() + days * DAY_MS).toISOString().slice(0, 10);

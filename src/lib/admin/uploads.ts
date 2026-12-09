@@ -2,15 +2,12 @@ import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-/**
- * 管理画面からアップロードした画像の保存先。
- * 既定はプロジェクト直下の uploads/（.gitignore 済み）。/uploads/... で配信する。
- * 本番で Vercel などファイルが残らない環境に置く場合は、ここをストレージサービスに差し替える。
- */
+/** アップロード画像の保存先（既定は uploads/） */
 export const UPLOAD_ROOT = path.resolve(process.env.UPLOAD_DIR ?? path.join(process.cwd(), 'uploads'));
 
 const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png' };
 
+/** アップロード画像を保存してパスを返す */
 export async function saveImage(file: File, folder: 'movies' | 'people' | 'screens'): Promise<string> {
   const ext = EXT[file.type];
   if (!ext) throw new Error('UNSUPPORTED_TYPE');

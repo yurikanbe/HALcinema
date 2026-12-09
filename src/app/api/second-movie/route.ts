@@ -1,13 +1,15 @@
 import { prisma } from '@/lib/prisma';
 import { asBigIntId, createBookingNumber } from '@/lib/api/bookingPayload';
-import { jsonError, jsonOk } from '@/lib/api/response';
+import { jsonError, jsonOk, withInvalidId } from '@/lib/api/response';
 import { getSessionUser } from '@/lib/api/session';
+import { seatPrice } from '@/lib/api/pricing';
 import {
   getSecondMovieRecommendations,
   userWatchedFirstMovieToday,
 } from '@/lib/api/secondMovieService';
 
-export async function GET(request: Request) {
+/** 2本目のおすすめを返す */
+export const GET = withInvalidId(async (request: Request) => {
   const sessionUser = await getSessionUser();
   if (!sessionUser) {
     return jsonError('2本目レコメンドの利用にはログインが必要です', 401);
@@ -16,14 +18,14 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const bookingIdParam = searchParams.get('bookingId');
   if (!bookingIdParam) {
-    return jsonError('bookingId is required', 400);
+    return jsonError('予約を指定してください', 400);
   }
 
   let bookingId: bigint;
   try {
     bookingId = asBigIntId(bookingIdParam, 'bookingId');
   } catch (error) {
-    return jsonError(error instanceof Error ? error.message : 'Invalid bookingId', 400);
+    return jsonError(error instanceof Error ? error.message : '予約の指定が正しくありません', 400);
   }
 
   const simulateEnd = searchParams.get('simulateEnd') === '1';
@@ -36,9 +38,9 @@ export async function GET(request: Request) {
     });
     return jsonOk(result);
   } catch (error) {
-    return jsonError(error instanceof Error ? error.message : 'Failed to load recommendations', 500);
+    return jsonError(error instanceof Error ? error.message : 'おすすめの読み込みに失敗しました', 500);
   }
-}
+});
 
 interface SecondMovieBookPayload {
   parentBookingId?: string | number;
@@ -46,7 +48,8 @@ interface SecondMovieBookPayload {
   seatId?: string | number;
 }
 
-export async function POST(request: Request) {
+/** 2本目の上映回を予約する */
+export const POST = withInvalidId(async (request: Request) => {
   const sessionUser = await getSessionUser();
   if (!sessionUser) {
     return jsonError('2本目購入にはログインが必要です', 401);
@@ -56,7 +59,7 @@ export async function POST(request: Request) {
   try {
     payload = await request.json();
   } catch {
-    return jsonError('Request body must be JSON', 400);
+    return jsonError('リクエストの形式が正しくありません', 400);
   }
 
   const simulateEnd = new URL(request.url).searchParams.get('simulateEnd') === '1';
@@ -69,7 +72,7 @@ export async function POST(request: Request) {
     screeningId = asBigIntId(payload.screeningId, 'screeningId');
     seatId = asBigIntId(payload.seatId, 'seatId');
   } catch (error) {
-    return jsonError(error instanceof Error ? error.message : 'Invalid payload', 400);
+    return jsonError(error instanceof Error ? error.message : 'リクエストの形式が正しくありません', 400);
   }
 
   const now = new Date();
@@ -133,7 +136,7 @@ export async function POST(request: Request) {
       });
       if (!ticketType) throw new Error('券種が見つかりません');
 
-      const unitPrice = screening.movie.secondMoviePrice + (seat.isPremium ? 500 : 0);
+      const unitPrice = seatPrice(screening.movie.secondMoviePrice, seat.isPremium);
 
       const created = await tx.booking.create({
         data: {
@@ -187,4 +190,4 @@ export async function POST(request: Request) {
   } catch (error) {
     return jsonError(error instanceof Error ? error.message : '2本目の購入に失敗しました', 400);
   }
-}
+});

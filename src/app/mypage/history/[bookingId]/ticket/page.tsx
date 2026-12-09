@@ -14,6 +14,7 @@ export const metadata: Metadata = {
   title: 'HAL CINEMA | 電子チケット',
 };
 
+/** 電子チケットページ */
 export default async function TicketPage({
   params,
 }: {

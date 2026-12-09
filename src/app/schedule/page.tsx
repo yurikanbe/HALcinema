@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   title: 'HAL CINEMA | 上映スケジュール',
 };
 
+/** 上映スケジュールページ */
 export default async function SchedulePage({
   searchParams,
 }: {

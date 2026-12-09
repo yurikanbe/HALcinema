@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { asBigIntId, optionalBigIntId } from '@/lib/api/bookingPayload';
-import { jsonError, jsonOk } from '@/lib/api/response';
+import { jsonError, jsonOk, withInvalidId } from '@/lib/api/response';
 import { getSessionUser } from '@/lib/api/session';
 import {
   ensureRequesterBookingAllowsSeatMove,
@@ -10,7 +10,9 @@ import {
   SeatMoveGuardError,
 } from '@/lib/api/seatMoveGuards';
 import {
+  addMinutes,
   cascadeCancelRequesterMoves,
+  HOLD_MINUTES,
   ensureRequesterPendingBooking,
   linkPendingMovesToBooking,
   recalculateBookingTotalAmount,
@@ -27,7 +29,8 @@ interface RespondPayload {
   newSeatId?: string | number;
 }
 
-export async function POST(request: Request, context: RouteContext) {
+/** 届いた譲渡リクエストに応答する */
+export const POST = withInvalidId(async (request: Request, context: RouteContext) => {
   const sessionUser = await getSessionUser();
   if (!sessionUser) {
     return jsonError('譲渡リクエストに応答するにはログインしてください', 401);
@@ -40,7 +43,7 @@ export async function POST(request: Request, context: RouteContext) {
   try {
     payload = await request.json();
   } catch {
-    return jsonError('Request body must be JSON', 400);
+    return jsonError('リクエストの形式が正しくありません', 400);
   }
 
   const newSeatId = payload.action === 'approve_reseat'
@@ -144,6 +147,10 @@ export async function POST(request: Request, context: RouteContext) {
         });
       }
 
+      // 依頼者の押さえ期限を延ばす（承認待ちの間に期限が切れていても席を失わない）
+      const holdUntil = addMinutes(new Date(), HOLD_MINUTES);
+      await tx.booking.update({ where: { id: requesterBookingId }, data: { expiresAt: holdUntil } });
+
       const heldLock = await tx.screeningSeatLock.findFirst({
         where: { screeningId, seatId: seatMoveRequest.targetBookingSeat.seatId },
       });
@@ -154,7 +161,7 @@ export async function POST(request: Request, context: RouteContext) {
             bookingId: requesterBookingId,
             userId: requesterUserId,
             status: 'HELD',
-            expiresAt: requesterBooking.expiresAt,
+            expiresAt: holdUntil,
           },
         });
       } else {
@@ -165,7 +172,7 @@ export async function POST(request: Request, context: RouteContext) {
             userId: requesterUserId,
             bookingId: requesterBookingId,
             status: 'HELD',
-            expiresAt: requesterBooking.expiresAt,
+            expiresAt: holdUntil,
           },
         });
       }
@@ -204,6 +211,10 @@ export async function POST(request: Request, context: RouteContext) {
           });
         }
       } else if (payload.action === 'approve_reseat' && newSeatId) {
+        // 移動先は同じスクリーンの空いている席に限る
+        const screening = await tx.screening.findUniqueOrThrow({ where: { id: screeningId }, select: { screenId: true } });
+        const newSeat = await tx.seat.findFirst({ where: { id: newSeatId, screenId: screening.screenId } });
+        if (!newSeat) throw new Error('選択した席が見つかりません');
         const takenLock = await tx.screeningSeatLock.findFirst({
           where: {
             screeningId,
@@ -217,9 +228,18 @@ export async function POST(request: Request, context: RouteContext) {
           where: { id: seatMoveRequest.targetBookingSeatId },
           data: { seatId: newSeatId },
         });
-        await tx.screeningSeatLock.updateMany({
-          where: { screeningId, seatId: seatMoveRequest.targetBookingSeat.seatId },
-          data: { seatId: newSeatId },
+        // 譲った側の移動先の席を、元の予約と同じ状態で押さえる
+        const targetBooking = seatMoveRequest.targetBooking;
+        const confirmed = targetBooking.status === 'CONFIRMED';
+        await tx.screeningSeatLock.create({
+          data: {
+            screeningId,
+            seatId: newSeatId,
+            userId: targetBooking.userId,
+            bookingId: targetBooking.id,
+            status: confirmed ? 'CONFIRMED' : 'HELD',
+            expiresAt: confirmed ? null : targetBooking.expiresAt,
+          },
         });
       } else {
         throw new Error('無効な操作です');
@@ -252,4 +272,4 @@ export async function POST(request: Request, context: RouteContext) {
     }
     return jsonError(error instanceof Error ? error.message : 'リクエストの処理に失敗しました', 400);
   }
-}
+});

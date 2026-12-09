@@ -1,9 +1,7 @@
-/**
- * 日付ユーティリティ（管理画面は日本時間で日付を区切る）
- * サーバーが UTC で動いていても「本日」「今月」が JST になるようにする。
- */
+/** 管理画面の日付（日本時間で区切る） */
 const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
 
+/** 日本時間の年・月・日 */
 function jstParts(date: Date) {
   const shifted = new Date(date.getTime() + JST_OFFSET_MS);
   return { y: shifted.getUTCFullYear(), m: shifted.getUTCMonth(), d: shifted.getUTCDate() };
@@ -15,6 +13,7 @@ export function startOfJstDay(date = new Date(), addDays = 0): Date {
   return new Date(Date.UTC(y, m, d + addDays) - JST_OFFSET_MS);
 }
 
+/** 日本時間の月初（0:00） */
 export function startOfJstMonth(date = new Date(), addMonths = 0): Date {
   const { y, m } = jstParts(date);
   return new Date(Date.UTC(y, m + addMonths, 1) - JST_OFFSET_MS);

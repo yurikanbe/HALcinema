@@ -44,6 +44,7 @@ const LOCAL_NAV = [
 
 const SCROLL_IDS = ['section-ticket', 'popcorn', 'drink', 'food', 'sweets', 'set'];
 
+/** 料金・メニューページ */
 export default function MenuPage() {
   const [lbIndex, setLbIndex] = useState<number | null>(null);
   const [activeNav, setActiveNav] = useState('section-ticket');

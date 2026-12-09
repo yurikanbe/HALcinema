@@ -25,23 +25,28 @@ const THEATERS = THEATER_IDS.map(id => ({ id, label: THEATER_CONFIG[id].shortLab
 const screens = scheduleData as ScreenSchedule[];
 const movies  = moviesData   as Movie[];
 
+/** 作品ごとの色 */
 function getMovieColors(movieId: string) {
   const m = movies.find(m => m.id === movieId);
   if (!m?.colors) return null;
   return { poster: m.poster, solid: m.colors.solid, fade: m.colors.fade };
 }
 
+/** HH:mm を分にする */
 function toMin(t: string) {
   const [h, m] = t.split(':').map(Number);
   return h * 60 + m;
 }
+/** 開始時刻の横位置（px） */
 function timeLeft(t: string)    { return (toMin(t) - TL_START * 60) / 60 * PX_HR; }
+/** 日付を YYYY-MM-DD にする */
 function toISODate(date: Date): string {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
   const d = String(date.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
 }
+/** 上映時間の幅（px） */
 function durWidth(min: number)  { return min / 60 * PX_HR - 4; }
 
 const THEATER_VARIANT: Record<string, string> = {
@@ -55,6 +60,7 @@ const THEATER_HEAD_VARIANT: Record<string, string> = {
   cyber:  tl.tlTheaterHeadCyber,
 };
 
+/** 上映スケジュールのタイムライン */
 export default function ScheduleTimeline({ initialTheater }: { initialTheater?: string }) {
   const [dates, setDates]               = useState<Date[]>([]);
   const [today, setToday]               = useState<Date | null>(null);
@@ -81,6 +87,7 @@ export default function ScheduleTimeline({ initialTheater }: { initialTheater?: 
     const wrap  = wrapRef.current;
     const axis  = axisStickyRef.current;
     if (!wrap || !axis) return;
+    /** 時刻の目盛りを本体の横スクロールに合わせる */
     const onScroll = () => { axis.scrollLeft = wrap.scrollLeft; };
     wrap.addEventListener('scroll', onScroll, { passive: true });
     return () => wrap.removeEventListener('scroll', onScroll);

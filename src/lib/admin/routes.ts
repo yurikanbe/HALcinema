@@ -1,7 +1,4 @@
-/**
- * 映画情報管理システムの画面とURLの一覧（画面一覧 No.1〜23 に対応）
- * 画面間のリンクは必ずここの関数を使う。URL を変えるときはここだけ直す。
- */
+/** 管理画面の URL の一覧（画面間のリンクは必ずここを使う） */
 export const adminRoutes = {
   login: () => '/admin/login', // 01 管理者ログイン
   passwordReset: () => '/admin/password-reset', // 02 パスワード再設定
@@ -26,10 +23,7 @@ export const adminRoutes = {
   personEdit: (id: string | bigint) => `/admin/people/${id}/edit`, // 14 人物登録・編集（編集）
 
   members: () => '/admin/members', // 15 会員一覧
-  /**
-   * 16 会員詳細。予約一覧から開くときは from: 'reservations' と、予約一覧の検索条件（back）を渡す。
-   * 会員詳細の「戻る」が予約一覧（同じ条件）に戻るようになる。
-   */
+  /** 16 会員詳細（予約一覧から開くときは戻り先の条件を渡す） */
   memberDetail: (id: string, params: { from?: 'reservations'; back?: string } = {}) =>
     withQuery(`/admin/members/${id}`, params),
 
@@ -49,6 +43,7 @@ export const adminRoutes = {
   accountEdit: (id: string) => `/admin/accounts/${id}/edit`, // 23 アカウント登録・編集（編集）
 };
 
+/** パスにクエリ文字列を付ける（空の値は除く） */
 function withQuery(path: string, params: Record<string, string | undefined>) {
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) if (v) q.set(k, v);

@@ -11,6 +11,7 @@ interface Props {
   children?: ReactNode;
 }
 
+/** 押すと拡大表示する画像 */
 export default function ZoomableImage({ src, alt, className, children }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 

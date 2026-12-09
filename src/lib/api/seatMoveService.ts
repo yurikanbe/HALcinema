@@ -1,14 +1,16 @@
 import { createBookingNumber } from '@/lib/api/bookingPayload';
 import type { Prisma } from '@prisma/client';
 
-const HOLD_MINUTES = 15;
+export const HOLD_MINUTES = 15;
 
-function addMinutes(date: Date, minutes: number): Date {
+/** 日時に分を足す */
+export function addMinutes(date: Date, minutes: number): Date {
   return new Date(date.getTime() + minutes * 60 * 1000);
 }
 
 type Tx = Prisma.TransactionClient;
 
+/** 依頼者の同じ上映回の承認待ちリクエストをまとめて取り消す */
 export async function cascadeCancelRequesterMoves(
   tx: Tx,
   params: {
@@ -40,6 +42,7 @@ export async function cascadeCancelRequesterMoves(
   });
 }
 
+/** 依頼者の仮予約を用意する（なければ作る） */
 export async function ensureRequesterPendingBooking(
   tx: Tx,
   params: { userId: string; screeningId: bigint; now?: Date },
@@ -71,6 +74,7 @@ export async function ensureRequesterPendingBooking(
   });
 }
 
+/** 承認待ちの譲渡リクエストを仮予約にひも付ける */
 export async function linkPendingMovesToBooking(
   tx: Tx,
   params: { userId: string; screeningId: bigint; bookingId: bigint },
@@ -85,9 +89,6 @@ export async function linkPendingMovesToBooking(
     data: { requesterBookingId: params.bookingId },
   });
 }
-
-export const SEAT_MOVE_FEE = 100;
-export const SEAT_MOVE_CASHBACK = 100;
 
 const REFUNDABLE_MOVE_STATUSES = ['CANCELLED', 'DECLINED', 'EXPIRED'] as const;
 
@@ -196,6 +197,7 @@ export async function refundFullBookingOnTransferDecline(
   return netPaid;
 }
 
+/** 予約の合計金額を計算し直す */
 export async function recalculateBookingTotalAmount(tx: Tx, bookingId: bigint): Promise<void> {
   const seatTotal = await tx.bookingSeat.aggregate({
     where: { bookingId },

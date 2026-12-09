@@ -27,12 +27,14 @@ export const PUBLIC_OPTIONS: { value: MovieSearch['pub']; label: string }[] = [
   { value: 'private', label: '非公開' },
 ];
 
+/** 許可された値ならそのまま、違えば既定値を返す */
 function pick<T extends string>(value: string | undefined, allowed: readonly T[], fallback: T): T {
   return allowed.includes(value as T) ? (value as T) : fallback;
 }
 
 /** URL のクエリを検索条件にする（不正な値は初期値にする） */
 export function parseMovieSearch(raw: Record<string, string | string[] | undefined>): MovieSearch {
+  /** 検索条件の値を1つ取り出す */
   const one = (key: string) => {
     const v = raw[key];
     return typeof v === 'string' ? v : undefined;
@@ -76,6 +78,7 @@ function showStatusWhere(status: MovieSearch['status']): Prisma.MovieWhereInput 
   return {};
 }
 
+/** 一覧の並び順を作る */
 function orderBy(s: MovieSearch): Prisma.MovieOrderByWithRelationInput[] {
   const dir = s.order;
   const primary: Prisma.MovieOrderByWithRelationInput =
@@ -102,6 +105,7 @@ export interface MovieRow {
   isActive: boolean;
 }
 
+/** 映画を検索する（件数とページつき） */
 export async function searchMovies(s: MovieSearch): Promise<{ items: MovieRow[]; total: number; page: number; totalPages: number }> {
   const and: Prisma.MovieWhereInput[] = [showStatusWhere(s.status)];
   if (s.keyword) {

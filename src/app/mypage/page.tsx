@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   title: 'HAL CINEMA | マイページ',
 };
 
+/** マイページ */
 export default async function MyPage() {
   const session = await auth();
 

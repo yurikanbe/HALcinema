@@ -1,7 +1,4 @@
-/**
- * スクリーン編集の入力チェック（クライアントとサーバーで共通）
- * E0001 必須 / E0002 エリア名10字 / E0043 画像 / E0044 エリアは10件まで
- */
+/** スクリーン編集の入力チェック */
 import { msg } from '@/lib/admin/messages';
 import type { FieldErrors } from '@/lib/admin/validation';
 
@@ -19,6 +16,7 @@ export interface AreaCheck {
 /** 行ごとのエラーのキー */
 export const areaKey = (index: number, field: 'name' | 'image') => `area${index}_${field}`;
 
+/** スクリーンの入力チェック */
 export function validateScreen(input: { status: string; areas: AreaCheck[] }): FieldErrors {
   const e: FieldErrors = {};
   if (input.status !== 'ACTIVE' && input.status !== 'SUSPENDED') e.status = msg('E0001', '状態');

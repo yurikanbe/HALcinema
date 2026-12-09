@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import shared from '@/styles/shared.module.css';
 import s from './ConcessionOrderPanel.module.css';
+import { formatYen } from '@/lib/reserveData';
 
 interface Product {
   id: string;
@@ -23,10 +24,7 @@ interface ConcessionOrderPanelProps {
   fromScreenId?: string;
 }
 
-function formatYen(amount: number): string {
-  return `¥${amount.toLocaleString('ja-JP')}`;
-}
-
+/** 館内フードの注文パネル */
 export default function ConcessionOrderPanel({ bookingId, fromScreenId }: ConcessionOrderPanelProps) {
   const [products, setProducts] = useState<Product[]>([]);
   const [counters, setCounters] = useState<PickupCounter[]>([]);
@@ -37,6 +35,7 @@ export default function ConcessionOrderPanel({ bookingId, fromScreenId }: Conces
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    /** 商品と受け取りカウンターを読み込む */
     async function load() {
       const [productsRes, countersRes] = await Promise.all([
         fetch('/api/concession/products', { cache: 'no-store' }),
@@ -69,6 +68,7 @@ export default function ConcessionOrderPanel({ bookingId, fromScreenId }: Conces
     [quantities],
   );
 
+  /** 商品の数量を増減する */
   const adjustQty = (productId: string, delta: number) => {
     setQuantities((prev) => {
       const next = Math.max(0, Math.min(5, (prev[productId] ?? 0) + delta));
@@ -76,6 +76,7 @@ export default function ConcessionOrderPanel({ bookingId, fromScreenId }: Conces
     });
   };
 
+  /** 注文を送信する */
   const submitOrder = async () => {
     if (submitting || selectedCount === 0 || !pickupCounterId) return;
     setSubmitting(true);

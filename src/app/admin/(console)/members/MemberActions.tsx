@@ -9,11 +9,7 @@ import { resumeMember, suspendMember } from './actions';
 
 const REASON_MAX = 200;
 
-/**
- * 会員詳細の右上のボタン。
- *  - 利用を停止する：停止理由（必須・200字）を入力するダイアログ → 入力チェック（E0001・E0002）→ W0073 で確認
- *  - 停止を解除：W0074 で確認
- */
+/** 会員詳細の利用停止・停止解除のボタン */
 export default function MemberActions({ memberId, memberName, status }: { memberId: string; memberName: string; status: 'ACTIVE' | 'SUSPENDED' }) {
   const router = useRouter();
   const confirm = useConfirm();
@@ -23,12 +19,14 @@ export default function MemberActions({ memberId, memberName, status }: { member
   const [error, setError] = useState('');
   const [notice, setNotice] = useState<'I0001' | null>(null);
 
+  /** 確認ダイアログを閉じて入力を消す */
   const closeDialog = () => {
     dialog.current?.close();
     setReason('');
     setError('');
   };
 
+  /** 会員を利用停止にする */
   const onSuspend = async () => {
     const text = reason.trim();
     if (!text) return setError(msg('E0001', '停止理由'));
@@ -44,6 +42,7 @@ export default function MemberActions({ memberId, memberName, status }: { member
     });
   };
 
+  /** 会員の利用を再開する */
   const onResume = async () => {
     if (!(await confirm(msg('W0074', memberName)))) return;
     startTransition(async () => {

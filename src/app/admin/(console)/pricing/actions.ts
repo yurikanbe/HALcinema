@@ -11,10 +11,7 @@ import { PRICE_FIELDS, validatePrices, type PriceInput } from './validation';
 
 export type PricingResult = { errors: FieldErrors } | { ok: true; updatedAt: string };
 
-/**
- * 料金設定の保存（運営管理者のみ）。price_settings（id = 1）を更新し、更新したユーザーを記録する。
- * 予約サイトの料金計算には反映しない（決定済み）。
- */
+/** 料金設定を保存する（運営管理者のみ。新しい予約の料金計算に使われる） */
 export async function updatePriceSettings(rawInput: PriceInput): Promise<PricingResult> {
   const user = await requireAdminAction({ adminOnly: true });
   const input = Object.fromEntries(PRICE_FIELDS.map(({ key }) => [key, String(rawInput?.[key] ?? '')])) as PriceInput;

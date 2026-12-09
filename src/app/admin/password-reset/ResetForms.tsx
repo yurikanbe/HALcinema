@@ -10,6 +10,7 @@ import { adminRoutes } from '@/lib/admin/routes';
 import { isEmail, isStrongPassword } from '@/lib/admin/validation';
 import { sendResetMailAction, setPasswordAction, type ResetState } from './actions';
 
+/** ログイン画面へ戻るリンク */
 function BackLink() {
   return (
     <div className="adm-auth__foot">

@@ -10,6 +10,7 @@ export const DEFAULT_WALK_MINUTES_BY_CONCEPT: Record<string, Record<string, numb
   Cyber: { Starry: 3, Abyss: 2, Cyber: 0 },
 };
 
+/** 徒歩時間が未登録のときの目安（分） */
 export function fallbackWalkMinutes(fromConcept: string, toConcept: string): number {
   return DEFAULT_WALK_MINUTES_BY_CONCEPT[fromConcept]?.[toConcept] ?? 3;
 }

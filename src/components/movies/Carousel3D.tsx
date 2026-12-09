@@ -19,6 +19,7 @@ interface Carousel3DProps {
   hasInfoPanel?: boolean;
 }
 
+/** 作品の3D カルーセル */
 export default function Carousel3D({ movies, itemCount = 18, hasInfoPanel = false }: Carousel3DProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const letters = ALL_LETTERS.slice(0, itemCount);
@@ -39,6 +40,7 @@ export default function Carousel3D({ movies, itemCount = 18, hasInfoPanel = fals
     const movieData = items.map((_, i) => movies[i % movies.length]);
     const infoPanel = hasInfoPanel ? wrapper.querySelector<HTMLElement>('.carousel-info') : null;
 
+    /** 角度を -180〜180 度にそろえる */
     function normalizeAngle(a: number) {
       let v = ((a + 180) % 360) - 180;
       if (v > 180) v -= 360;
@@ -46,10 +48,12 @@ export default function Carousel3D({ movies, itemCount = 18, hasInfoPanel = fals
       return v;
     }
 
+    /** 文字列を n 文字で切り詰める */
     function truncateText(s: string, n: number) {
       return s.length > n ? s.slice(0, n - 1) + '…' : s;
     }
 
+    /** 回転角に合わせて各カードの位置を更新する */
     function updateItems() {
       let centerIndex = 0;
       let smallest = Infinity;
@@ -106,6 +110,7 @@ export default function Carousel3D({ movies, itemCount = 18, hasInfoPanel = fals
       });
     });
 
+    /** カルーセルを1つ回す */
     function rotate(dir: 'n' | 'p') {
       currdeg += dir === 'n' ? -step : step;
       carousel!.style.transform = `rotateY(${currdeg}deg)`;
@@ -114,7 +119,9 @@ export default function Carousel3D({ movies, itemCount = 18, hasInfoPanel = fals
 
     updateItems();
 
+    /** 次へ回す */
     const nextHandler = () => rotate('n');
+    /** 前へ回す */
     const prevHandler = () => rotate('p');
     nextBtn.addEventListener('click', nextHandler);
     prevBtn.addEventListener('click', prevHandler);

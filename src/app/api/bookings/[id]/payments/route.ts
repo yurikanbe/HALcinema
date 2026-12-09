@@ -1,13 +1,15 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { canAccessBooking } from '@/lib/api/bookingAccess';
 import { asBigIntId } from '@/lib/api/bookingPayload';
-import { jsonError, jsonOk } from '@/lib/api/response';
+import { jsonError, jsonOk, withInvalidId } from '@/lib/api/response';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
 }
 
-export async function POST(request: Request, context: RouteContext) {
+/** 予約の決済を確定する（本人のみ） */
+export const POST = withInvalidId(async (request: Request, context: RouteContext) => {
   const { id } = await context.params;
   const bookingId = asBigIntId(id, 'id');
   const body = await request.json().catch(() => ({}));
@@ -28,9 +30,12 @@ export async function POST(request: Request, context: RouteContext) {
         },
       });
 
-      if (!existing) throw new Error('Booking not found');
+      if (!existing || !(await canAccessBooking(existing, body))) throw new Error('予約が見つかりません');
       if (existing.status === 'CANCELLED' || existing.status === 'EXPIRED') {
-        throw new Error('Booking is not payable');
+        throw new Error('この予約は決済できません');
+      }
+      if (existing.paymentStatus === 'COMPLETED') {
+        throw new Error('この予約はすでに決済済みです。');
       }
       if (existing.screening.startTime <= new Date()) {
         throw new Error('上映開始後は決済できません。');
@@ -43,7 +48,7 @@ export async function POST(request: Request, context: RouteContext) {
         await tx.screeningSeatLock.deleteMany({
           where: { bookingId, status: 'HELD' },
         });
-        throw new Error('Booking hold has expired');
+        throw new Error('座席の確保期限が切れました。もう一度お選びください');
       }
 
       await tx.payment.create({
@@ -82,8 +87,8 @@ export async function POST(request: Request, context: RouteContext) {
     return jsonOk({ booking });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-      return jsonError('Payment transaction already exists', 409);
+      return jsonError('この決済はすでに処理されています', 409);
     }
-    return jsonError(error instanceof Error ? error.message : 'Failed to complete payment', 400);
+    return jsonError(error instanceof Error ? error.message : '決済に失敗しました', 400);
   }
-}
+});

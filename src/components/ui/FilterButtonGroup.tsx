@@ -15,6 +15,7 @@ interface Props {
   id?: string;
 }
 
+/** 絞り込みのボタン群 */
 export default function FilterButtonGroup({ options, active, onChange, className, id }: Props) {
   return (
     <div className={className} id={id}>

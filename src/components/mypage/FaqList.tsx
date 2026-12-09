@@ -64,6 +64,7 @@ const FAQ_ITEMS: { category: Exclude<Category, 'all'>; question: string; answer:
   },
 ];
 
+/** マイページのよくある質問の一覧 */
 export default function FaqList() {
   const [category, setCategory] = useState<Category>('all');
 

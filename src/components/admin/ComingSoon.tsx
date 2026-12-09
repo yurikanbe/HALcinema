@@ -1,9 +1,6 @@
 import PageHeader from './PageHeader';
 
-/**
- * まだ実装していない画面の仮ページ。担当者はこのファイルを呼んでいる page.tsx を書き換える。
- * URL とメニュー・画面遷移は先に通しておき、どの画面からでもたどれるようにしている。
- */
+/** 未実装の画面の仮ページ */
 export default function ComingSoon({
   no,
   title,

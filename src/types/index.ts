@@ -1,4 +1,4 @@
-// ── Movie ────────────────────────────────────────────────────────
+// 映画
 export interface Movie {
   id: string;
   title: string;
@@ -19,7 +19,7 @@ export interface Movie {
   };
 }
 
-// ── Theater ──────────────────────────────────────────────────────
+// シアター
 export interface TheaterGalleryPhoto {
   src: string;
   caption: string;
@@ -39,7 +39,7 @@ export interface Theater {
   stats: { label: string; value: string }[];
 }
 
-// ── Schedule ─────────────────────────────────────────────────────
+// 上映スケジュール
 export interface Show {
   movieId: string;
   title: string;
@@ -56,7 +56,7 @@ export interface ScreenSchedule {
   shows: Show[];
 }
 
-// ── News ─────────────────────────────────────────────────────────
+// お知らせ
 export type NewsCategory = 'campaign' | 'event' | 'info';
 
 export interface NewsItem {
@@ -70,7 +70,7 @@ export interface NewsItem {
   imageGradient?: string; // CSS gradient for thumbnail
 }
 
-// ── Menu ─────────────────────────────────────────────────────────
+// メニュー
 export interface MenuItem {
   id: string;
   name: string;
@@ -79,7 +79,7 @@ export interface MenuItem {
   description: string;
 }
 
-// ── Booking (localStorage – Phase 1 stub) ────────────────────────
+// 予約（localStorage 用）
 export interface BookingData {
   movieId?: string;
   movieTitle?: string;

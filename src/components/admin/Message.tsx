@@ -33,10 +33,7 @@ export function Message({
   );
 }
 
-/**
- * 画面遷移後の結果メッセージ（?msg=I0001 など）を表示し、URL からは消す。
- * 例：router.push(`${adminRoutes.movieDetail(id)}?msg=I0001`)
- */
+/** 画面遷移後の結果メッセージ（?msg=）を表示し、URL から消す */
 export function FlashMessage() {
   const params = useSearchParams();
   const router = useRouter();

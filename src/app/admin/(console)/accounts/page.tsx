@@ -15,6 +15,7 @@ export const metadata: Metadata = { title: 'アカウント一覧' };
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireAdminPage({ adminOnly: true });
   const raw = await searchParams;
+  /** 検索条件の値を1つ取り出す */
   const one = (k: string) => (typeof raw[k] === 'string' ? (raw[k] as string) : '');
   const keyword = one('q').trim().slice(0, 255);
   const role = one('role') === 'ADMIN' || one('role') === 'STAFF' ? (one('role') as 'ADMIN' | 'STAFF') : '';

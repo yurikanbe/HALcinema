@@ -11,6 +11,7 @@ interface LookupApiResponse {
   error?: string;
 }
 
+/** ゲスト予約の照会フォーム */
 export default function GuestLookupForm() {
   const [bookingNumber, setBookingNumber] = useState('');
   const [guestEmail, setGuestEmail] = useState('');
@@ -18,6 +19,7 @@ export default function GuestLookupForm() {
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  /** 予約番号とメールアドレスで予約を探す */
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);

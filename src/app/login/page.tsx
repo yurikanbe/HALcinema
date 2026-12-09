@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   title: 'HAL CINEMA | ログイン',
 };
 
+/** ログインページ */
 export default async function LoginPage({
   searchParams,
 }: {

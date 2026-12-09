@@ -58,10 +58,7 @@ export interface WeekSlot {
   capacity: number;
 }
 
-/**
- * 週・スクリーンごとの上映枠（月曜 9:00 〜 翌週月曜 9:00）。
- * 予約済み座席数は有効な予約（CONFIRMED）の座席数。予約率＝予約済み座席数÷座席数。
- */
+/** 週・スクリーンごとの上映枠と予約率 */
 export async function getWeekSchedule(screenId: bigint, monday: string): Promise<WeekSlot[]> {
   const weekStart = jstDateTime(monday, '09:00');
   const weekEnd = jstDateTime(addDays(monday, 7), '09:00');

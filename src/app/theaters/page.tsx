@@ -18,6 +18,7 @@ const theaters  = theatersData  as Theater[];
 const schedules = schedulesData as ScreenSchedule[];
 const movies    = moviesData    as Movie[];
 
+/** シアターで上映する作品の一覧 */
 function getMoviesForTheater(theaterId: string): Movie[] {
   return movies.filter(m => m.theaters.includes(theaterId));
 }
@@ -33,6 +34,7 @@ const HERO_CLASS: Record<string, string> = {
   cyber:  s.theaterChapterHeroCyber,
 };
 
+/** シアター紹介ページ */
 export default function TheatersPage() {
   const [lb, setLb] = useState<{ images: { src: string; caption: string }[]; index: number } | null>(null);
   const chaptersRef = useRef<HTMLElement[]>([]);

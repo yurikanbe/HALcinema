@@ -3,24 +3,7 @@ import { jsonError, jsonOk } from '@/lib/api/response';
 import { getSessionUser } from '@/lib/api/session';
 import { DEV_DEMO_ACCOUNTS, DEV_DEMO_PASSWORD, isDevToolsEnabled } from '@/lib/devTools';
 import { ensureDemoUsers } from '@/lib/devDemoUsers';
-
-function formatTime(date: Date): string {
-  return new Intl.DateTimeFormat('ja-JP', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-    timeZone: 'Asia/Tokyo',
-  }).format(date);
-}
-
-function formatIsoDate(date: Date): string {
-  return new Intl.DateTimeFormat('sv-SE', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    timeZone: 'Asia/Tokyo',
-  }).format(date);
-}
+import { formatJstIsoDate, formatJstTime } from '@/lib/jstDate';
 
 const THEATER_ID_BY_NAME: Record<string, string> = {
   'Starry Theater': 'starry',
@@ -34,9 +17,10 @@ const FORMAT_LABEL: Record<string, string> = {
   ORIGINAL: 'オリジナル',
 };
 
+/** 開発用：デモの状態を返す */
 export async function GET() {
   if (!isDevToolsEnabled()) {
-    return jsonError('Not found', 404);
+    return jsonError('見つかりません', 404);
   }
 
   await ensureDemoUsers();
@@ -105,8 +89,8 @@ export async function GET() {
     screenings: screenings.map((screening) => {
       const theaterName = screening.screen.theater?.name ?? '';
       const theaterId = THEATER_ID_BY_NAME[theaterName] ?? 'starry';
-      const date = formatIsoDate(screening.startTime);
-      const time = formatTime(screening.startTime);
+      const date = formatJstIsoDate(screening.startTime);
+      const time = formatJstTime(screening.startTime);
       const format = FORMAT_LABEL[screening.format] ?? screening.format;
 
       return {
@@ -125,9 +109,10 @@ export async function GET() {
   });
 }
 
+/** 開発用：デモ会員を作り直す */
 export async function POST() {
   if (!isDevToolsEnabled()) {
-    return jsonError('Not found', 404);
+    return jsonError('見つかりません', 404);
   }
 
   await ensureDemoUsers(prisma, { resetPassword: true });

@@ -12,6 +12,7 @@ export const metadata: Metadata = {
   title: 'HAL CINEMA | 上映中・近日上映',
 };
 
+/** 上映中ページ */
 export default function NowShowingPage() {
   return (
     <>

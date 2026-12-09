@@ -6,12 +6,7 @@ export type AdminLoginResult =
   | { ok: true; user: { id: string; email: string; name: string; role: string } }
   | { ok: false; code: 'invalid' | 'locked' };
 
-/**
- * 管理画面ログインの認証（画面設計書：管理者ログイン）
- * - 運営管理者・運営スタッフのみ
- * - 5回連続で失敗したら15分間ロック（E0102）
- * - どちらが誤りかは示さない（E0101）
- */
+/** 管理画面ログインの認証（5回連続で失敗したら15分ロック） */
 export async function verifyAdminCredentials(emailRaw: string, password: string): Promise<AdminLoginResult> {
   const email = emailRaw.trim();
   if (!email || !password) return { ok: false, code: 'invalid' };

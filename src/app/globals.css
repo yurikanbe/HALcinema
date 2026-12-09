@@ -1,8 +1,4 @@
-/* ═══════════════════════════════════════════════════════════
-   HAL CINEMA – Global Stylesheet
-   Contains: CSS vars, parallax layers, base reset, carousel
-   All other styles live in *.module.css files.
-   ═══════════════════════════════════════════════════════════ */
+/* 全体のスタイル（CSS 変数・背景・リセット） */
 
 /* ── Google Fonts ───────────────────────────────────────── */
 @import url('https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@400;600;700&family=Barlow+Condensed:wght@400;500;600&display=swap');

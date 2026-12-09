@@ -1,14 +1,17 @@
 import { prisma } from '@/lib/prisma';
+import { canAccessBooking } from '@/lib/api/bookingAccess';
 import { asBigIntId } from '@/lib/api/bookingPayload';
-import { jsonError, jsonOk } from '@/lib/api/response';
+import { jsonError, jsonOk, withInvalidId } from '@/lib/api/response';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
 }
 
-export async function POST(_request: Request, context: RouteContext) {
+/** 予約をキャンセルする（本人のみ） */
+export const POST = withInvalidId(async (request: Request, context: RouteContext) => {
   const { id } = await context.params;
   const bookingId = asBigIntId(id, 'id');
+  const body = await request.json().catch(() => ({}));
 
   try {
     const booking = await prisma.$transaction(async (tx) => {
@@ -17,10 +20,10 @@ export async function POST(_request: Request, context: RouteContext) {
         include: { screening: true },
       });
 
-      if (!existing) throw new Error('Booking not found');
-      if (existing.status === 'CANCELLED') throw new Error('Booking is already cancelled');
+      if (!existing || !(await canAccessBooking(existing, body))) throw new Error('予約が見つかりません');
+      if (existing.status === 'CANCELLED') throw new Error('この予約はすでにキャンセルされています');
       if (existing.screening.startTime.getTime() - Date.now() < 24 * 60 * 60 * 1000) {
-        throw new Error('Bookings can only be cancelled until 24 hours before screening');
+        throw new Error('キャンセルは上映開始の24時間前までです');
       }
 
       await tx.screeningSeatLock.deleteMany({
@@ -43,6 +46,6 @@ export async function POST(_request: Request, context: RouteContext) {
 
     return jsonOk({ booking });
   } catch (error) {
-    return jsonError(error instanceof Error ? error.message : 'Failed to cancel booking', 400);
+    return jsonError(error instanceof Error ? error.message : 'キャンセルに失敗しました', 400);
   }
-}
+});

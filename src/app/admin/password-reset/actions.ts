@@ -17,8 +17,11 @@ export interface ResetState {
   fieldErrors?: Record<string, string>;
 }
 
-async function baseUrl() {
-  if (process.env.NEXTAUTH_URL) return process.env.NEXTAUTH_URL.replace(/\/$/, '');
+/** メール内リンクの基準 URL（Host ヘッダーは偽装できるため、使うのは開発時だけ） */
+async function baseUrl(): Promise<string | null> {
+  const fixed = process.env.NEXTAUTH_URL ?? process.env.AUTH_URL;
+  if (fixed) return fixed.replace(/\/$/, '');
+  if (process.env.NODE_ENV === 'production') return null;
   const h = await headers();
   const host = h.get('x-forwarded-host') ?? h.get('host') ?? 'localhost:3000';
   const proto = h.get('x-forwarded-proto') ?? 'http';
@@ -33,8 +36,13 @@ export async function sendResetMailAction(_prev: ResetState, formData: FormData)
 
   const user = await prisma.user.findUnique({ where: { email } });
   if (user && ADMIN_ROLES.includes(user.role) && user.status === 'ACTIVE') {
+    const base = await baseUrl();
+    if (!base) {
+      console.error('[password-reset] NEXTAUTH_URL が未設定のため、再設定メールを送れません');
+      return { info: msg('I0101') };
+    }
     const token = await issueResetToken(user.id);
-    const url = `${await baseUrl()}${adminRoutes.passwordReset()}?token=${token}`;
+    const url = `${base}${adminRoutes.passwordReset()}?token=${token}`;
     await sendMail({
       to: user.email,
       subject: '【HAL CINEMA 管理】パスワード再設定のご案内',

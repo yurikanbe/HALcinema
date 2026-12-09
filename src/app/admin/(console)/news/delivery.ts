@@ -2,10 +2,7 @@ import type { AnnouncementTarget, Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { sendMail } from '@/lib/admin/mailer';
 
-/**
- * お知らせの配信。「配信する」ボタンも、予約配信の実行も、ここの deliverAnnouncement を使う。
- * 通知設定（notification_settings）は予約サイトのどこでも使われていないので、配信でも見ない。
- */
+/** お知らせの配信（「配信する」と予約配信の共通処理） */
 
 export interface RecipientQuery {
   target: AnnouncementTarget;
@@ -24,17 +21,12 @@ function recipientWhere(q: RecipientQuery): Prisma.UserWhereInput {
   return base;
 }
 
+/** 配信対象の会員数を数える */
 export function countRecipients(q: RecipientQuery): Promise<number> {
   return prisma.user.count({ where: recipientWhere(q) });
 }
 
-/**
- * お知らせを配信する。下書き・予約配信のものだけが対象（配信済みは何もしない＝二重配信の防止）。
- *  - 会員ごとに user_notifications を作る（announcement_id を付ける）
- *  - メールは、会員が登録したアドレスへ送る
- *  - status = SENT、sent_at、recipient_count を記録する
- * 戻り値は配信人数。すでに配信済みなら null。
- */
+/** お知らせを配信して人数を返す（配信済みなら null） */
 export async function deliverAnnouncement(id: bigint): Promise<number | null> {
   const delivered = await prisma.$transaction(async (tx) => {
     // 状態を SENT に変えられた1回だけが配信する（同時に呼ばれても、片方は count = 0 になる）
@@ -75,10 +67,7 @@ export async function deliverAnnouncement(id: bigint): Promise<number | null> {
   return users.length;
 }
 
-/**
- * 配信時刻が来た予約配信を、まとめて配信する。
- * 予約配信は自動では動かない（決定済み）。管理画面（ダッシュボード・お知らせ一覧）を開いたときに実行する。
- */
+/** 配信時刻を過ぎた予約配信をまとめて配信する（管理画面を開いたときに実行） */
 export async function deliverDueAnnouncements(): Promise<number> {
   const due = await prisma.memberAnnouncement.findMany({
     where: { status: 'SCHEDULED', scheduledAt: { lte: new Date() } },

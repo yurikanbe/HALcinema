@@ -4,11 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { createMemberId } from '@/lib/api/authPayload';
 import { DEV_DEMO_ACCOUNTS, DEV_DEMO_PASSWORD } from '@/lib/devTools';
 
-/**
- * デモユーザーを用意する。
- * GET のたびに bcrypt.hash すると /api/dev/lab が遅く、ログインと競合しやすい。
- * パスワード再設定は resetPassword: true（POST）のときだけ行う。
- */
+/** デモユーザーを用意する（パスワードの再設定は resetPassword のときだけ） */
 export async function ensureDemoUsers(
   client: PrismaClient = prisma,
   options: { resetPassword?: boolean } = {},

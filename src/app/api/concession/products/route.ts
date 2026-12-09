@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { jsonOk } from '@/lib/api/response';
 
+/** 館内フードの商品一覧を返す */
 export async function GET() {
   const products = await prisma.concessionProduct.findMany({
     where: { isActive: true },

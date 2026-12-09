@@ -27,11 +27,7 @@ const yen = new Intl.NumberFormat('ja-JP');
 const PAYMENT_METHOD: Record<string, string> = { CREDIT_CARD: 'クレジットカード', QR: 'QR決済' };
 const PAYMENT_STATUS: Record<string, string> = { UNPAID: '未払い', PROCESSING: '処理中', COMPLETED: '支払い済み', FAILED: '失敗', REFUNDED: '返金済み' };
 
-/**
- * 20 予約一覧（運営管理者のみ・閲覧のみ）。
- * 行を押すと、右側に予約の全項目と座席交換の履歴を出す（URL の detail。条件はそのまま保つ）。
- * 売上サマリーからは movieId・from・to を検索条件の初期値にして開く。
- */
+/** 20 予約一覧（運営管理者のみ。行を押すと右に詳細を出す） */
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireAdminPage({ adminOnly: true });
   const raw = await searchParams;
@@ -46,7 +42,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     detailId ? getReservationDetail(detailId) : null,
   ]);
 
+  /** 指定ページへのリンク先 */
   const hrefFor = (page: number) => adminRoutes.reservations() + reservationQuery(search, { page });
+  /** 予約詳細を開くリンク先 */
   const detailHref = (id: string) => adminRoutes.reservations() + reservationQuery(search, { detail: id });
   const closeHref = adminRoutes.reservations() + reservationQuery(search);
   // 会員詳細へは、今の検索条件（開いている詳細パネルも）を渡し、「予約一覧へ戻る」で同じ表示に戻れるようにする

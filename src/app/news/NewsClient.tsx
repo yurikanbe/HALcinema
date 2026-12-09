@@ -13,15 +13,18 @@ interface Props {
   listItems: NewsItem[];
 }
 
+/** 日付を「YYYY年M月D日」にする */
 function formatDate(dateStr: string) {
   return new Date(dateStr).toLocaleDateString('ja-JP', {
     year: 'numeric', month: 'long', day: 'numeric',
   });
 }
 
+/** お知らせ一覧（カテゴリの絞り込みつき） */
 export default function NewsClient({ featured, listItems }: Props) {
   const [activeCategory, setActiveCategory] = useState('all');
 
+  /** 選択中のカテゴリで表示するか */
   const isVisible = (cat: string) => activeCategory === 'all' || cat === activeCategory;
 
   return (

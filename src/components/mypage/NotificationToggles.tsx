@@ -16,6 +16,7 @@ const ITEMS: { key: keyof Settings; title: string; desc: string }[] = [
   { key: 'campaign', title: 'キャンペーン情報', desc: '限定特典やキャンペーンのお知らせ' },
 ];
 
+/** 通知設定の切り替え */
 export default function NotificationToggles() {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
 
@@ -28,6 +29,7 @@ export default function NotificationToggles() {
     }
   }, []);
 
+  /** 通知設定を1つ切り替える */
   const toggle = (key: keyof Settings) => {
     setSettings((prev) => {
       const next = { ...prev, [key]: !prev[key] };

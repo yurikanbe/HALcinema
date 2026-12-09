@@ -17,6 +17,7 @@ const PAYMENT_STATUS_LABEL: Record<string, string> = {
   REFUNDED: '返金済み',
 };
 
+/** 日本時間の日時（YYYY/M/D HH:mm） */
 function formatDateTime(iso: string): string {
   return new Intl.DateTimeFormat('ja-JP', {
     year: 'numeric',
@@ -29,6 +30,7 @@ function formatDateTime(iso: string): string {
   }).format(new Date(iso));
 }
 
+/** 予約1件のカード */
 export default function BookingCard({ booking }: { booking: BookingView }) {
   return (
     <div className={s.card}>

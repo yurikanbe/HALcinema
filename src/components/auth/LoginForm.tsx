@@ -12,6 +12,7 @@ interface LoginFormProps {
   callbackUrl?: string;
 }
 
+/** 会員のログインフォーム */
 export default function LoginForm({ callbackUrl }: LoginFormProps) {
   const router = useRouter();
   const [email, setEmail] = useState('');
@@ -19,6 +20,7 @@ export default function LoginForm({ callbackUrl }: LoginFormProps) {
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  /** ログインする */
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);

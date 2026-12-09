@@ -2,10 +2,7 @@
 
 import { useId, useState } from 'react';
 
-/**
- * 作品の検索つきプルダウン。入力した文字で候補が絞られ、候補と一致したらその作品で検索する。
- * フォームには movieId（空なら絞り込みなし）が入る。
- */
+/** 作品の検索つきプルダウン（フォームには movieId が入る） */
 export default function MovieCombobox({ movies, defaultMovieId }: { movies: { id: string; title: string }[]; defaultMovieId: string }) {
   const listId = useId();
   const [text, setText] = useState(movies.find((m) => m.id === defaultMovieId)?.title ?? '');

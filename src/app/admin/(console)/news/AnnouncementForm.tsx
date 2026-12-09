@@ -24,10 +24,7 @@ import {
   type SubmitMode,
 } from './validation';
 
-/**
- * 18 お知らせ作成・編集のフォーム。
- * 配信済み、または配信時刻を過ぎた予約配信は、全項目を非活性にして閲覧のみにする。
- */
+/** 18 お知らせ作成・編集のフォーム（配信済みは閲覧のみ） */
 export default function AnnouncementForm({
   announcementId,
   initial,
@@ -62,6 +59,7 @@ export default function AnnouncementForm({
     setDirty(true);
   };
 
+  /** 配信対象の指定がそろっているか */
   const targetReady = (x: AnnouncementInput) =>
     x.target === 'ALL_MEMBERS' || (x.target === 'CREATOR_FANS' && !!x.targetCreatorId) || (x.target === 'MOVIE_BOOKERS' && !!x.targetMovieId);
 
@@ -83,6 +81,7 @@ export default function AnnouncementForm({
 
   const disabled = readOnly || pending;
 
+  /** お知らせを保存・配信する */
   const submit = async (mode: SubmitMode) => {
     // 通信の要らない入力チェックを先に行い、すぐに表示する（配信人数のチェック E0070 は後で）
     const early = validateAnnouncement(v, mode, new Date(), null);
@@ -118,6 +117,7 @@ export default function AnnouncementForm({
     });
   };
 
+  /** 確認のうえお知らせを削除する */
   const onDelete = async () => {
     if (!(await confirm(msg('W0009', 'お知らせ'), { danger: true, okLabel: '削除' }))) return;
     setDirty(false);

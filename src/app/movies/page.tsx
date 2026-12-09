@@ -19,6 +19,7 @@ const theatersByMovie: Record<string, string[]> = Object.fromEntries(
   movies.map(m => [m.id, m.theaters])
 );
 
+/** 作品の空席状況（満席・残りわずか） */
 function computeSeatStatus(movieId: string): 'sold_out' | 'few' | null {
   const shows = schedules.flatMap(sc => sc.shows.filter(sh => sh.movieId === movieId));
   if (!shows.length) return null;
@@ -31,6 +32,7 @@ const seatStatus: Record<string, 'sold_out' | 'few' | null> = Object.fromEntries
   nowShowing.map(m => [m.id, computeSeatStatus(m.id)])
 );
 
+/** 作品一覧ページ */
 export default function MoviesPage() {
   const carouselMovies = nowShowing.map(m => ({
     id: m.id, title: m.title, category: m.category, poster: m.poster, description: m.description,

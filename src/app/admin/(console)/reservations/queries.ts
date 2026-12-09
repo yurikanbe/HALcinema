@@ -19,6 +19,7 @@ export const BOOKING_STATUS_BADGE: Record<BookingStatus, string> = {
   PENDING: 'adm-badge--orange',
 };
 
+/** 座席の表示名（A1 など） */
 export const seatLabel = (s: { rowLabel: string; seatNumber: number }) => `${s.rowLabel}${s.seatNumber}`;
 
 export interface ReservationSearch {
@@ -29,7 +30,9 @@ export interface ReservationSearch {
   page: number;
 }
 
+/** URL の検索条件を読み取る */
 export function parseReservationSearch(raw: Record<string, string | string[] | undefined>, period: Period): ReservationSearch {
+  /** 検索条件の値を1つ取り出す */
   const one = (k: string) => (typeof raw[k] === 'string' ? (raw[k] as string) : '');
   const page = Number(one('page'));
   const status = one('status');
@@ -57,10 +60,7 @@ export function reservationQuery(s: ReservationSearch, extra: { page?: number; d
   return text ? `?${text}` : '';
 }
 
-/**
- * 会員詳細から予約一覧へ戻るリンク。back は予約一覧の検索条件（reservationQuery の結果）。
- * URL から来る値なので、そのまま使わず検索条件として読み直してから組み立てる。
- */
+/** 会員詳細から予約一覧へ戻るリンク（URL の値は検索条件として読み直す） */
 export function reservationBackHref(back: unknown): string {
   const raw = Object.fromEntries(new URLSearchParams(typeof back === 'string' ? back : ''));
   const search = parseReservationSearch(raw, parsePeriod(raw.from, raw.to));
@@ -84,6 +84,7 @@ export interface ReservationRow {
   hasSeatMove: boolean;
 }
 
+/** 予約を検索する（件数とページつき） */
 export async function searchReservations(s: ReservationSearch): Promise<{ items: ReservationRow[]; total: number; page: number; totalPages: number }> {
   const range = periodRange(s.period);
   const where: Prisma.BookingWhereInput = {
@@ -205,6 +206,7 @@ export async function getMemberSeatMoves(userId: string): Promise<SeatMoveRow[]>
   return rows.map((m) => toSeatMoveRow(m, m.requesterUserId === userId));
 }
 
+/** 予約の詳細を取得する */
 export async function getReservationDetail(idText: string) {
   if (!/^\d+$/.test(idText)) return null;
   const id = BigInt(idText);

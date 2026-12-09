@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { asBigIntId, optionalBigIntId } from '@/lib/api/bookingPayload';
-import { jsonError, jsonOk } from '@/lib/api/response';
+import { jsonError, jsonOk, withInvalidId } from '@/lib/api/response';
 import { getSessionUser } from '@/lib/api/session';
 
 interface OrderItemInput {
@@ -14,11 +14,13 @@ interface CreateOrderPayload {
   items?: OrderItemInput[];
 }
 
+/** 受け取り番号を作る */
 function createPickupCode(): string {
   return `F${Date.now().toString(36).toUpperCase().slice(-5)}${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
 }
 
-export async function POST(request: Request) {
+/** 館内フードを注文する */
+export const POST = withInvalidId(async (request: Request) => {
   const sessionUser = await getSessionUser();
   if (!sessionUser) {
     return jsonError('館内注文にはログインが必要です', 401);
@@ -28,7 +30,7 @@ export async function POST(request: Request) {
   try {
     payload = await request.json();
   } catch {
-    return jsonError('Request body must be JSON', 400);
+    return jsonError('リクエストの形式が正しくありません', 400);
   }
 
   if (!payload.items?.length) {
@@ -41,7 +43,7 @@ export async function POST(request: Request) {
     pickupCounterId = asBigIntId(payload.pickupCounterId, 'pickupCounterId');
     bookingId = optionalBigIntId(payload.bookingId, 'bookingId');
   } catch (error) {
-    return jsonError(error instanceof Error ? error.message : 'Invalid payload', 400);
+    return jsonError(error instanceof Error ? error.message : 'リクエストの形式が正しくありません', 400);
   }
 
   const normalizedItems = payload.items.map((item) => ({
@@ -138,4 +140,4 @@ export async function POST(request: Request) {
   } catch (error) {
     return jsonError(error instanceof Error ? error.message : '注文に失敗しました', 400);
   }
-}
+});

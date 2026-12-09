@@ -44,6 +44,7 @@ interface LabData {
   screenings: LabScreening[];
 }
 
+/** 開発用のデモ操作パネル */
 export default function DevLabPanel() {
   const router = useRouter();
   const { data: session, status } = useSession();
@@ -72,6 +73,7 @@ export default function DevLabPanel() {
     loadLab();
   }, [loadLab, session?.user?.email]);
 
+  /** デモ会員でログインする */
   const loginAs = async (email: string) => {
     setSwitchingEmail(email);
     setMessage(null);
@@ -99,6 +101,7 @@ export default function DevLabPanel() {
     }
   };
 
+  /** ログアウトする */
   const handleLogout = async () => {
     await signOut({ redirect: false });
     setMessage('ログアウトしました');

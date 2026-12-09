@@ -12,6 +12,7 @@ const featured = news.find(n => n.featured);
 
 const STORAGE_KEY = 'hal-banner-dismissed';
 
+/** ページ上部のお知らせバナー */
 export default function AnnouncementBanner() {
   const [visible, setVisible] = useState(false);
 
@@ -21,6 +22,7 @@ export default function AnnouncementBanner() {
     if (dismissed !== featured.id) setVisible(true);
   }, []);
 
+  /** バナーを閉じる */
   function dismiss() {
     if (featured) sessionStorage.setItem(STORAGE_KEY, featured.id);
     setVisible(false);

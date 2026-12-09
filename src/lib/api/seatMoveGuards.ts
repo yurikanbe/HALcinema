@@ -12,6 +12,7 @@ export class SeatMoveGuardError extends Error {
   }
 }
 
+/** 上映回が座席譲渡できる状態か確かめる */
 export async function ensureScreeningAllowsSeatMove(screeningId: bigint): Promise<{ startTime: Date }> {
   const screening = await prisma.screening.findUnique({
     where: { id: screeningId },

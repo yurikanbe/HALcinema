@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { asBigIntId } from '@/lib/api/bookingPayload';
-import { jsonError, jsonOk } from '@/lib/api/response';
+import { jsonError, jsonOk, withInvalidId } from '@/lib/api/response';
 import { getSessionUser } from '@/lib/api/session';
 import { refundInactiveMoveFeesForBooking } from '@/lib/api/seatMoveService';
 
@@ -8,7 +8,8 @@ interface RouteContext {
   params: Promise<{ id: string }>;
 }
 
-export async function DELETE(_request: Request, context: RouteContext) {
+/** 送った譲渡リクエストを取り消す */
+export const DELETE = withInvalidId(async (_request: Request, context: RouteContext) => {
   const sessionUser = await getSessionUser();
   if (!sessionUser) {
     return jsonError('ログインしてください', 401);
@@ -52,4 +53,4 @@ export async function DELETE(_request: Request, context: RouteContext) {
     const status = message.includes('権限') ? 403 : message.includes('見つかりません') ? 404 : 400;
     return jsonError(message, status);
   }
-}
+});

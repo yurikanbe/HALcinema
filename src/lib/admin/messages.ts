@@ -1,9 +1,4 @@
-/**
- * メッセージ一覧（IDは画面設計書「メッセージ一覧」シートと同じ）
- * 文言が設計書と違うのは W0023・W0082。設計書にない追加は E0004・I0010・W0039。
- * 違いと理由は Issue「設計書との差分一覧」を参照（実装はこちらを正とする）。
- * {0} {1} … は引数で置き換える。
- */
+/** メッセージ一覧（ID は画面設計書と同じ。{0} は引数で置き換える） */
 export const MESSAGES = {
   E0001: '{0}は必須項目です。',
   E0002: '{0}は{1}文字以内で入力してください。',
@@ -55,7 +50,7 @@ export const MESSAGES = {
   W0007: '入力内容が破棄されます。よろしいですか？',
   W0008: '一定時間操作がなかったため、ログアウトしました。',
   W0009: '{0}を削除しますか？この操作は元に戻せません。',
-  // 非公開の映画は /now-showing・/reserve に出なくなる（/api/screenings で movie.isActive を見る）
+  // 非公開の映画は /now-showing・/reserve に出ない
   W0023: '予約済みの上映があります。非公開にすると予約サイトの予約画面に表示されなくなりますが、予約済みの予約は有効なままです。',
   W0037: 'この上映を中止しますか？予約済みの{0}件は自動で全額返金し、会員に通知します。',
   // 上映中止のあと、メールを送れなかった予約（送信エラー・メールアドレスのないゲスト予約）を知らせる。設計書にない追加
@@ -64,14 +59,14 @@ export const MESSAGES = {
   W0072: '{0}名に{1}で配信します。配信後は取り消せません。',
   W0073: '{0}を停止しますか？',
   W0074: '{0}の停止を解除しますか？',
-  // 料金設定は予約サイトの料金計算に反映しないため、「新しい予約から適用」とは書かない
-  W0082: '料金設定を変更します。よろしいですか？',
+  W0082: '料金設定を変更します。新しい予約から適用されます。よろしいですか？',
 } as const;
 
 export type MessageId = keyof typeof MESSAGES;
 
 export type MessageKind = 'error' | 'info' | 'warning';
 
+/** メッセージの種類（エラー・警告・案内） */
 export function messageKind(id: MessageId): MessageKind {
   if (id.startsWith('E')) return 'error';
   if (id.startsWith('W')) return 'warning';
@@ -86,6 +81,7 @@ export function msg(id: MessageId, ...args: (string | number)[]): string {
 /** URLの ?msg=I0001 などで受け取ってよいメッセージ（画面遷移後の結果表示用） */
 export const FLASH_MESSAGE_IDS: MessageId[] = ['I0001', 'I0002', 'I0102', 'W0008', 'E0010'];
 
+/** URL の msg を正しいメッセージ ID なら返す */
 export function readFlash(value: unknown): MessageId | null {
   return typeof value === 'string' && (FLASH_MESSAGE_IDS as string[]).includes(value) ? (value as MessageId) : null;
 }

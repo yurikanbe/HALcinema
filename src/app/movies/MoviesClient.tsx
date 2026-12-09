@@ -8,6 +8,7 @@ import shared from '@/styles/shared.module.css';
 
 const THEATER_LABEL: Record<string,string> = { starry: 'Starry', abyss: 'Abyss', cyber: 'Cyber' };
 
+/** 上映時間を「X時間Y分」にする */
 function formatDuration(min: number) {
   const h = Math.floor(min / 60);
   const m = min % 60;
@@ -21,6 +22,7 @@ interface Props {
   seatStatus: Record<string, 'sold_out' | 'few' | null>;
 }
 
+/** 作品一覧（絞り込みつき） */
 export default function MoviesClient({ nowShowing, comingSoon, theatersByMovie, seatStatus }: Props) {
   const [activeTheater, setActiveTheater] = useState('all');
 

@@ -1,9 +1,6 @@
 import { prisma } from '@/lib/prisma';
 
-/**
- * 上映終了後の予約に対して、アプリ内通知を1回だけ送る。
- * simulateEnd=true のときはデモ用に終了扱いで通知する。
- */
+/** 上映終了後の予約にアプリ内通知を1回だけ送る */
 export async function ensureAfterMovieNotifications(params: {
   userId: string;
   now?: Date;

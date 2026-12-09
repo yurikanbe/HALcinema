@@ -8,13 +8,11 @@ import { currentBusinessDate, isDateString, isTimeString } from '../time';
 
 export const metadata: Metadata = { title: '上映スケジュール登録' };
 
-/**
- * 09 上映スケジュール登録。
- * URL の movieId（映画詳細から）、screenId・date・time（空き時間帯から）を初期値にする。なければ空。
- */
+/** 09 上映スケジュール登録（URL の値を初期値にする） */
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireAdminPage();
   const raw = await searchParams;
+  /** 検索条件の値を1つ取り出す */
   const one = (k: string) => (typeof raw[k] === 'string' ? (raw[k] as string) : '');
 
   const [movies, screens] = await Promise.all([listMoviesForSelect(), listScreens()]);

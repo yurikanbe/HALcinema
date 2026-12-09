@@ -75,6 +75,7 @@ interface Props {
   onClose: () => void;
 }
 
+/** サイト内検索のモーダル */
 export default function SearchModal({ open, onClose }: Props) {
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -89,6 +90,7 @@ export default function SearchModal({ open, onClose }: Props) {
 
   useEffect(() => {
     if (!open) return;
+    /** Esc で閉じる */
     const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);

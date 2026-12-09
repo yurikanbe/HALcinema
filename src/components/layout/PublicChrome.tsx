@@ -3,10 +3,7 @@
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 
-/**
- * 予約サイト共通の背景・ヘッダー・フッター。
- * /admin 配下（映画情報管理システム）では表示せず、子要素だけを描画する。
- */
+/** 予約サイト共通の背景・ヘッダー・フッター（/admin では出さない） */
 export default function PublicChrome({
   nav,
   banner,

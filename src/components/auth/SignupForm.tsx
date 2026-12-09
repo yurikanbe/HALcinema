@@ -13,6 +13,7 @@ interface SignupApiResponse {
   error?: string;
 }
 
+/** 会員登録フォーム */
 export default function SignupForm() {
   const router = useRouter();
   const [name, setName] = useState('');
@@ -22,6 +23,7 @@ export default function SignupForm() {
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  /** 会員登録してログインする */
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);

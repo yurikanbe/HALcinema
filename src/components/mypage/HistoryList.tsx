@@ -4,24 +4,11 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import type { BookingView } from '@/lib/api/bookingTypes';
 import s from './HistoryList.module.css';
+import { formatJstMonthDay, formatJstTime } from '@/lib/jstDate';
 
 type Filter = 'all' | 'upcoming' | 'used';
 
-function formatDateLabel(iso: string): string {
-  const days = ['日', '月', '火', '水', '木', '金', '土'];
-  const date = new Date(iso);
-  return `${date.getMonth() + 1}月${date.getDate()}日（${days[date.getDay()]}）`;
-}
-
-function formatTime(iso: string): string {
-  return new Intl.DateTimeFormat('ja-JP', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-    timeZone: 'Asia/Tokyo',
-  }).format(new Date(iso));
-}
-
+/** 予約履歴の一覧（絞り込みつき） */
 export default function HistoryList({ bookings }: { bookings: BookingView[] }) {
   const [filter, setFilter] = useState<Filter>('all');
 
@@ -95,7 +82,7 @@ export default function HistoryList({ bookings }: { bookings: BookingView[] }) {
                 <div>
                   <div className={s.movie}>{booking.screening.movie.titleJa}</div>
                   <div className={s.meta}>
-                    {formatDateLabel(booking.screening.startTime)} {formatTime(booking.screening.startTime)}
+                    {formatJstMonthDay(booking.screening.startTime)} {formatJstTime(booking.screening.startTime)}
                   </div>
                   <div className={s.meta}>
                     {booking.screening.screen.theater?.name} {booking.screening.screen.conceptName}（Screen{' '}

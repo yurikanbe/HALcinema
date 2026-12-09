@@ -9,13 +9,7 @@ type Notice = { kind: 'info' | 'warning'; text: string };
 
 const RESULT_PARAMS = ['created', 'refunded', 'mailFailed', 'mailFailedNos'];
 
-/**
- * 上映スケジュール一覧に戻ったときの、件数つきの結果表示。
- *   ?created=3  → I0010「3件登録しました。」（まとめて登録したとき）
- *   ?refunded=2 → I0038「上映を中止しました。2件の予約を全額返金し、会員に通知しました。」
- *   ?mailFailed=2&mailFailedNos=A1,B2 → W0039（中止のメールを送れなかった予約。I0038 と一緒に出す）
- * 共通の FlashMessage（?msg=）は引数を渡せないため、この画面の中で受け取る。
- */
+/** 上映スケジュール一覧の件数つき結果表示（I0010・I0038・W0039） */
 export default function ResultNotice() {
   const params = useSearchParams();
   const router = useRouter();
@@ -23,6 +17,7 @@ export default function ResultNotice() {
   const [notices, setNotices] = useState<Notice[]>([]);
 
   useEffect(() => {
+    /** 数字なら数値にする（不正なら null） */
     const num = (v: string | null) => (v && /^\d{1,6}$/.test(v) ? Number(v) : null);
     const created = num(params.get('created'));
     const refunded = num(params.get('refunded'));

@@ -13,6 +13,7 @@ export const metadata: Metadata = {
   title: 'HAL CINEMA | 予約履歴',
 };
 
+/** 予約履歴ページ */
 export default async function HistoryPage() {
   const session = await auth();
   if (!session?.user) {

@@ -12,6 +12,7 @@ export const metadata: Metadata = {
   description: 'Starry / Abyss / Cyber — 3つのコンセプト空間。HAL CINEMAは名古屋が誇る立体没入型シアターです。',
 };
 
+/** サイト全体のレイアウト */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ja">

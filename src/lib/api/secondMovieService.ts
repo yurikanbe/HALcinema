@@ -6,6 +6,7 @@ import {
   type RecommendableScreening,
 } from '@/lib/secondMovieRecommend';
 
+/** 日本時間の今日の 0:00 */
 function startOfTodayJst(now: Date): Date {
   const iso = new Intl.DateTimeFormat('sv-SE', {
     year: 'numeric',
@@ -16,11 +17,13 @@ function startOfTodayJst(now: Date): Date {
   return new Date(`${iso}T00:00:00+09:00`);
 }
 
+/** 日本時間の今日の終わり */
 function endOfTodayJst(now: Date): Date {
   const start = startOfTodayJst(now);
   return new Date(start.getTime() + 24 * 60 * 60 * 1000);
 }
 
+/** 今日1本目を見た会員か */
 export async function userWatchedFirstMovieToday(params: {
   userId: string;
   bookingId: bigint;
@@ -66,6 +69,7 @@ export async function userWatchedFirstMovieToday(params: {
   return { ok: true, booking };
 }
 
+/** 1本目の予約を読む（本人のもののみ） */
 async function loadParentBooking(bookingId: bigint, userId: string) {
   return prisma.booking.findFirst({
     where: { id: bookingId, userId },
@@ -80,6 +84,7 @@ async function loadParentBooking(bookingId: bigint, userId: string) {
   });
 }
 
+/** 2本目のおすすめを作る */
 export async function getSecondMovieRecommendations(params: {
   userId: string;
   bookingId: bigint;
@@ -199,6 +204,7 @@ export async function getSecondMovieRecommendations(params: {
   };
 }
 
+/** スクリーン間の徒歩時間（分） */
 export async function resolveWalkMinutes(fromScreenId: bigint, toScreenId: bigint): Promise<number> {
   const row = await prisma.screenTransferTime.findUnique({
     where: {

@@ -10,6 +10,7 @@ export const metadata: Metadata = {
 
 const news = newsData as NewsItem[];
 
+/** お知らせページ */
 export default function NewsPage() {
   const featured  = news.find(n => n.featured);
   const listItems = news.filter(n => !n.featured);

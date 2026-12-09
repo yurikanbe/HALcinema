@@ -15,8 +15,8 @@ export const getAdminUser = cache(async (): Promise<AdminUser | null> => {
   const session = await auth();
   const id = session?.user?.id;
   if (!id) return null;
-  const user = await prisma.user.findUnique({ where: { id }, select: { id: true, name: true, role: true } });
-  if (!user || !ADMIN_ROLES.includes(user.role)) return null;
+  const user = await prisma.user.findUnique({ where: { id }, select: { id: true, name: true, role: true, status: true } });
+  if (!user || user.status !== 'ACTIVE' || !ADMIN_ROLES.includes(user.role)) return null;
   return { id: user.id, name: user.name, role: user.role as AdminUser['role'] };
 });
 

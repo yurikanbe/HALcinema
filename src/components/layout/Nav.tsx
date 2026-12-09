@@ -9,6 +9,7 @@ import shared from '@/styles/shared.module.css';
 import { NAV_LINKS } from '@/lib/navLinks';
 import SearchModal from './SearchModal';
 
+/** サイト共通のナビゲーション */
 export default function Nav() {
   const pathname = usePathname();
   const { data: session, status } = useSession();
@@ -17,6 +18,7 @@ export default function Nav() {
   const headerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
+    /** Ctrl+/ で検索を開閉する */
     const h = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === '/') {
         e.preventDefault();
@@ -28,6 +30,7 @@ export default function Nav() {
   }, []);
 
   useEffect(() => {
+    /** スクロールしたらナビの見た目を変える */
     const onScroll = () => setScrolled(window.scrollY > 56);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -36,6 +39,7 @@ export default function Nav() {
   useEffect(() => {
     const el = headerRef.current;
     if (!el) return;
+    /** 表示中のページに合わせて状態を更新する */
     const update = () =>
       document.documentElement.style.setProperty('--nav-height', el.offsetHeight + 'px');
     update();

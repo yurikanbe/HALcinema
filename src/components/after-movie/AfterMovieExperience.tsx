@@ -7,6 +7,7 @@ import shared from '@/styles/shared.module.css';
 import { AFTER_MOVIE_SURVEY } from '@/lib/afterMovieSurvey';
 import s from './AfterMovieExperience.module.css';
 import AfterMovieSkeleton from './AfterMovieSkeleton';
+import { formatYen } from '@/lib/reserveData';
 
 interface Recommendation {
   screeningId: string;
@@ -35,10 +36,7 @@ interface AfterMovieExperienceProps {
   simulateEnd?: boolean;
 }
 
-function formatYen(amount: number): string {
-  return `¥${amount.toLocaleString('ja-JP')}`;
-}
-
+/** 鑑賞後の画面（アンケート・2本目のおすすめ） */
 export default function AfterMovieExperience({ bookingId, simulateEnd }: AfterMovieExperienceProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
@@ -85,6 +83,7 @@ export default function AfterMovieExperience({ bookingId, simulateEnd }: AfterMo
     loadRecommendations();
   }, [loadRecommendations]);
 
+  /** アンケートを送信する */
   const submitSurvey = async () => {
     if (submittingSurvey) return;
     setSubmittingSurvey(true);
@@ -111,6 +110,7 @@ export default function AfterMovieExperience({ bookingId, simulateEnd }: AfterMo
     }
   };
 
+  /** 2本目の座席選択を開く */
   const openSeatPicker = async (rec: Recommendation) => {
     setSelected(rec);
     setSelectedSeatId(null);
@@ -137,6 +137,7 @@ export default function AfterMovieExperience({ bookingId, simulateEnd }: AfterMo
     }
   };
 
+  /** 2本目を予約する */
   const bookSecondMovie = async () => {
     if (!selected || !selectedSeatId || booking) return;
     setBooking(true);

@@ -24,6 +24,7 @@ export default function PricingForm({ initial, updatedAt, updatedBy }: { initial
   const [saved, setSaved] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(updatedAt);
 
+  /** 確認のうえ料金設定を保存する */
   const onSave = async () => {
     const found = validatePrices(values);
     setErrors(found);
@@ -56,7 +57,7 @@ export default function PricingForm({ initial, updatedAt, updatedBy }: { initial
       {errors[FORM_ERROR] && <Message kind="error" text={errors[FORM_ERROR]} />}
 
       <p className="adm-hint" style={{ marginBottom: 14 }}>
-        料金設定は予約サイトの料金計算には反映されません。最終更新：{formatDateTime(new Date(lastUpdated))}
+        料金設定は新しい予約から適用されます。最終更新：{formatDateTime(new Date(lastUpdated))}
         {updatedBy ? `（${updatedBy}）` : ''}
       </p>
 

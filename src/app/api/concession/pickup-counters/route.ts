@@ -1,8 +1,9 @@
 import { prisma } from '@/lib/prisma';
 import { asBigIntId } from '@/lib/api/bookingPayload';
-import { jsonError, jsonOk } from '@/lib/api/response';
+import { jsonError, jsonOk, withInvalidId } from '@/lib/api/response';
 
-export async function GET(request: Request) {
+/** 受け取りカウンターの一覧を返す（スクリーンで絞り込み可） */
+export const GET = withInvalidId(async (request: Request) => {
   const { searchParams } = new URL(request.url);
   const fromScreenIdParam = searchParams.get('fromScreenId');
 
@@ -11,7 +12,7 @@ export async function GET(request: Request) {
     try {
       screenId = asBigIntId(fromScreenIdParam, 'fromScreenId');
     } catch (error) {
-      return jsonError(error instanceof Error ? error.message : 'Invalid fromScreenId', 400);
+      return jsonError(error instanceof Error ? error.message : 'スクリーンの指定が正しくありません', 400);
     }
   }
 
@@ -36,4 +37,4 @@ export async function GET(request: Request) {
       theaterName: counter.screen.theater?.name ?? '',
     })),
   });
-}
+});

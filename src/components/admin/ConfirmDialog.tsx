@@ -13,10 +13,7 @@ type ConfirmFn = (message: string, options?: ConfirmOptions) => Promise<boolean>
 
 const ConfirmContext = createContext<ConfirmFn | null>(null);
 
-/**
- * 確認メッセージ（W0007 / W0009 など）を出すためのダイアログ。
- * 使い方：const confirm = useConfirm(); if (await confirm(msg('W0009', '映画'), { danger: true })) { ... }
- */
+/** 確認ダイアログを提供する（useConfirm で開く） */
 export function ConfirmProvider({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const resolver = useRef<((ok: boolean) => void) | null>(null);
@@ -33,6 +30,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     if (state && ref.current && !ref.current.open) ref.current.showModal();
   }, [state]);
 
+  /** ダイアログを閉じて結果を返す */
   const close = (ok: boolean) => {
     ref.current?.close();
     resolver.current?.(ok);
@@ -77,6 +75,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** 確認ダイアログを開く関数を返す */
 export function useConfirm(): ConfirmFn {
   const fn = useContext(ConfirmContext);
   if (!fn) throw new Error('useConfirm は ConfirmProvider の中で使う');

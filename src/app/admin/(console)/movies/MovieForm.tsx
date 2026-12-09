@@ -56,6 +56,7 @@ export default function MovieForm({ mode, movieId, initial }: { mode: 'create' |
 
   const cancelHref = mode === 'edit' && movieId ? adminRoutes.movieDetail(movieId) : adminRoutes.movies();
 
+  /** 入力値を送信用の FormData にする */
   const buildFormData = () => {
     const fd = new FormData();
     fd.set('title', title);
@@ -72,6 +73,7 @@ export default function MovieForm({ mode, movieId, initial }: { mode: 'create' |
     return fd;
   };
 
+  /** 入力チェックのうえ確認して保存する */
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     const found = validateMovie({
@@ -100,6 +102,7 @@ export default function MovieForm({ mode, movieId, initial }: { mode: 'create' |
     });
   };
 
+  /** 確認のうえ映画を削除する */
   const onDelete = async () => {
     if (!(await confirm(msg('W0009', '映画'), { danger: true, okLabel: '削除' }))) return;
     setDirty(false);
@@ -109,6 +112,7 @@ export default function MovieForm({ mode, movieId, initial }: { mode: 'create' |
     });
   };
 
+  /** ジャンルの選択を切り替える */
   const toggleGenre = (g: string, checked: boolean) => {
     setGenres(checked ? [...genres, g] : genres.filter((x) => x !== g));
     touch();

@@ -1,9 +1,4 @@
-/**
- * お知らせ作成・編集の入力チェック（クライアントとサーバーで共通）
- *  下書き保存：必須が空でも保存できる（文字数だけ確認）
- *  配信する：E0001・E0002・E0070・E0075
- *  予約する：E0001・E0071・E0075・E0070
- */
+/** お知らせ作成・編集の入力チェック（下書きは文字数だけ確認） */
 import { msg } from '@/lib/admin/messages';
 import type { FieldErrors } from '@/lib/admin/validation';
 
@@ -40,6 +35,7 @@ export function parseScheduledAt(value: string): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+/** 配信方法の表示名 */
 export function channelsLabel(input: { sendInApp: boolean; sendEmail: boolean }): string {
   return [input.sendInApp ? 'アプリ内通知' : '', input.sendEmail ? 'メール' : ''].filter(Boolean).join('・');
 }

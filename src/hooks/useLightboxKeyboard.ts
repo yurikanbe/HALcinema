@@ -7,6 +7,7 @@ interface Options {
   onNext?: () => void;
 }
 
+/** 拡大表示中のキーボード操作（Esc・左右） */
 export function useLightboxKeyboard({ isOpen, onClose, onPrev, onNext }: Options): void {
   const closeRef = useRef(onClose);
   const prevRef  = useRef(onPrev);
@@ -17,6 +18,7 @@ export function useLightboxKeyboard({ isOpen, onClose, onPrev, onNext }: Options
 
   useEffect(() => {
     if (!isOpen) return;
+    /** 押したキーに応じて操作する */
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'Escape')               closeRef.current();
       if (e.key === 'ArrowLeft'  && prevRef.current) prevRef.current();

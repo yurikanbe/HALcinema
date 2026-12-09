@@ -9,6 +9,7 @@ const DOT_CLASS: Record<string, string> = {
   cyber:  styles.dotCyber,
 };
 
+/** サイト共通のフッター */
 export default function Footer() {
   return (
     <footer className={styles.footer}>

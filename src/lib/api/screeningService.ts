@@ -1,15 +1,10 @@
 import { ScreeningFormat } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { loadPrices, THEATER_ID_BY_NAME, ticketPricer } from '@/lib/api/pricing';
+import { formatJstFullDate, formatJstIsoDate, formatJstTime } from '@/lib/jstDate';
 import { ensureUpcomingScreenings } from '@/lib/screeningAutoFill';
 
 import type { TheaterId } from '@/lib/theaterConfig';
-
-// 劇場名から劇場 ID への対応
-const THEATER_ID_BY_NAME: Record<string, TheaterId> = {
-  'Starry Theater': 'starry',
-  'Abyss Theater': 'abyss',
-  'Cyber Theater': 'cyber',
-};
 
 // 上映形式の表示名
 const FORMAT_LABEL: Record<ScreeningFormat, string> = {
@@ -17,42 +12,6 @@ const FORMAT_LABEL: Record<ScreeningFormat, string> = {
   DUBBED: '吹替',
   ORIGINAL: 'オリジナル',
 };
-
-/** 日本時間の HH:mm にする */
-function formatTime(date: Date): string {
-  return new Intl.DateTimeFormat('ja-JP', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-    timeZone: 'Asia/Tokyo',
-  }).format(date);
-}
-
-/** 日本時間の YYYY-MM-DD にする */
-function formatIsoDate(date: Date): string {
-  return new Intl.DateTimeFormat('sv-SE', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    timeZone: 'Asia/Tokyo',
-  }).format(date);
-}
-
-/** 日本時間の「YYYY年M月D日（曜）」にする */
-function formatDateLabel(date: Date): string {
-  const parts = new Intl.DateTimeFormat('ja-JP', {
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    weekday: 'short',
-    timeZone: 'Asia/Tokyo',
-  }).formatToParts(date);
-  const year = parts.find((part) => part.type === 'year')?.value;
-  const month = parts.find((part) => part.type === 'month')?.value;
-  const day = parts.find((part) => part.type === 'day')?.value;
-  const weekday = parts.find((part) => part.type === 'weekday')?.value;
-  return `${year}年${month}月${day}日（${weekday}）`;
-}
 
 /** 日本時間の1日分の範囲（UTC）を返す。形式が不正なら null */
 export function jstDateRange(isoDate: string): { gte: Date; lt: Date } | null {
@@ -144,9 +103,9 @@ export async function listUpcomingShows(): Promise<ShowSummary[]> {
         movieId: row.slug,
         movieTitle: row.title_ja,
         poster: row.poster_image_url ?? undefined,
-        date: formatIsoDate(row.start_time),
-        time: formatTime(row.start_time),
-        dateLabel: formatDateLabel(row.start_time),
+        date: formatJstIsoDate(row.start_time),
+        time: formatJstTime(row.start_time),
+        dateLabel: formatJstFullDate(row.start_time),
         format: FORMAT_LABEL[row.format],
         theaterId,
         theaterName,
@@ -163,11 +122,12 @@ export async function listScreeningsWithSeats(movieId: string | null, date: stri
   const now = new Date();
   await prepare(now);
   // 座席はスクリーンごとに1回だけ読む
-  const [ticketTypes, screenings] = await Promise.all([
+  const [ticketTypes, prices, screenings] = await Promise.all([
     prisma.ticketType.findMany({
       where: { isActive: true },
       orderBy: { id: 'asc' },
     }),
+    loadPrices(),
     prisma.screening.findMany({
       where: screeningWhere(now, movieId, date),
       orderBy: { startTime: 'asc' },
@@ -226,9 +186,11 @@ export async function listScreeningsWithSeats(movieId: string | null, date: stri
           status: lock?.status ?? 'AVAILABLE',
         };
       });
+      // 券種の料金は劇場の基本料金に合わせる
+      const priceOf = ticketPricer(prices, ticketTypes, theaterName);
       const remainingSeats = seats.filter((seat) => seat.status === 'AVAILABLE').length;
-      const time = formatTime(screening.startTime);
-      const date = formatIsoDate(screening.startTime);
+      const time = formatJstTime(screening.startTime);
+      const date = formatJstIsoDate(screening.startTime);
 
       return {
         screeningId: screening.id.toString(),
@@ -245,15 +207,16 @@ export async function listScreeningsWithSeats(movieId: string | null, date: stri
         time,
         format: FORMAT_LABEL[screening.format],
         date,
-        dateLabel: formatDateLabel(screening.startTime),
+        dateLabel: formatJstFullDate(screening.startTime),
         remainingSeats,
         seats,
         ticketTypes: ticketTypes.map((ticket) => ({
           id: ticket.id.toString(),
           dbId: ticket.id.toString(),
           nameJa: ticket.nameJa,
-          basePrice: ticket.basePrice,
+          basePrice: priceOf(ticket.basePrice),
         })),
+        seatMoveFee: prices.seatMoveFee,
         isApiBacked: true,
       };
     })

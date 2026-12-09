@@ -15,7 +15,9 @@ import {
   getOccupiedSeatIds,
   listReservableDates,
   calcSeatPrice,
+  DEFAULT_SEAT_MOVE_FEE,
   formatYen,
+  PREMIUM_SURCHARGE,
   buildReserveUrl,
   type ScreeningSelection,
   type ReserveShowOption,
@@ -42,6 +44,7 @@ interface ApiBuyoutRequest {
   targetBookingSeatId: string;
 }
 
+/** API の譲渡リクエストを画面用の形にする */
 function normalizeBuyoutRequest(item: ApiBuyoutRequest): BuyoutRequest {
   return {
     requestId: item.id,
@@ -69,8 +72,6 @@ interface ApprovedBookingSeat {
   ticketTypeName: string;
 }
 
-const SEAT_MOVE_FEE = 100;
-
 interface ReserveFlowProps {
   initialParams?: {
     movieId?: string;
@@ -95,6 +96,7 @@ interface BookingApiResponse {
   error?: string;
 }
 
+/** 上映回の開始日時 */
 function parseScreeningStart(selection: ScreeningSelection): Date {
   const [hours, minutes = 0] = selection.time.split(':').map(Number);
   const start = new Date(`${selection.date}T00:00:00+09:00`);
@@ -102,6 +104,7 @@ function parseScreeningStart(selection: ScreeningSelection): Date {
   return start;
 }
 
+/** 残り時間を「X時間Y分」にする */
 function formatMinutesRemaining(minutes: number): string {
   if (minutes >= 60) {
     const h = Math.floor(minutes / 60);
@@ -117,6 +120,7 @@ const THEATER_THEME: Record<TheaterId, string> = {
   cyber: s.themeCyber,
 };
 
+/** オンライン予約の手続き（上映回・座席・券種・確認） */
 export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
   const router = useRouter();
   const { data: session, status: sessionStatus } = useSession();
@@ -130,6 +134,9 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
   const [isLoadingOptions, setIsLoadingOptions] = useState(true);
   const [step, setStep] = useState<Step>('show');
   const [selection, setSelection] = useState<ScreeningSelection | null>(null);
+  // 選択中の上映回の譲渡リクエスト手数料（料金設定の値）
+  const seatMoveFee =
+    showOptions.find((option) => option.screeningId === selection?.screeningId)?.seatMoveFee ?? DEFAULT_SEAT_MOVE_FEE;
   const [selectedSeats, setSelectedSeats] = useState<SelectedSeat[]>([]);
   const [bookingNumber, setBookingNumber] = useState('');
   const [bookingNumberCopied, setBookingNumberCopied] = useState(false);
@@ -181,10 +188,10 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
     const isInitialLoad = !hasRestoredFromParams.current;
     hasRestoredFromParams.current = true;
 
-    // fetch中は一覧を空にしてローディング表示にする。DBに保存されない静的データを
-    // 誤って選べてしまわないよう、API応答が届くまでは常に空のままにする。
+    // API の応答が届くまでは一覧を空にする
     setShowOptions([]);
 
+    /** 予約できる上映回を読み込む */
     async function loadApiOptions() {
       setIsLoadingOptions(true);
       try {
@@ -206,8 +213,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
         setShowOptions(apiOptions);
         setTicketTypes(apiOptions[0].ticketTypes ?? TICKET_TYPES);
 
-        // 上映回の選択状態はURLから一度だけ復元する。決済完了後などにinitialParamsの
-        // 参照が変わっても、進行中のstep/selectionを巻き戻さないようにするため。
+        // 上映回の選択は URL から一度だけ復元する
         if (
           isInitialLoad &&
           initialParams?.movieId &&
@@ -224,6 +230,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
           );
           if (matched) {
             setSelection(matched);
+            setTicketTypes(matched.ticketTypes ?? TICKET_TYPES);
             setStep('seats');
           }
         }
@@ -295,6 +302,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
     if (!selection?.screeningId || step !== 'seats') return;
     let ignore = false;
 
+    /** 選択中の上映回の座席を読み込む */
     async function loadSeats() {
       setLoadingScreeningSeats(true);
       try {
@@ -346,8 +354,9 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
     0,
   );
   const approvedSeatFees = approvedBookingSeats.reduce((sum, item) => sum + item.unitPrice, 0);
-  const buyoutFeeTotal = activeBuyouts.length * SEAT_MOVE_FEE;
+  const buyoutFeeTotal = activeBuyouts.length * seatMoveFee;
 
+  /** 譲渡席がプレミアム席か */
   const getBuyoutSeatPremium = (seatLabel: string): boolean => {
     const detail = seatDetailsByLabel.get(seatLabel);
     if (detail) return detail.isPremium;
@@ -373,6 +382,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
     [activeBuyouts],
   );
 
+  /** 座席の選択を切り替える */
   const toggleSeat = (seat: SeatCell) => {
     if (occupied.has(seat.id)) {
       setSeatMessage('この席はすでに確保されています。別の席をお選びください。');
@@ -392,6 +402,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
     setSeatMessage(null);
   };
 
+  /** 座席を押したとき（空席は選択、予約済みは譲渡リクエストの対象にする） */
   const handleSeatClick = (seat: SeatCell) => {
     const detail = seatDetailsByLabel.get(seat.id);
     const isConfirmed = detail?.status === 'CONFIRMED' && detail.bookingSeatId;
@@ -430,6 +441,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
     toggleSeat(seat);
   };
 
+  /** 譲渡リクエストを送る */
   const sendBuyoutRequest = async () => {
     if (!selection?.screeningId || !buyoutTargetSeatId || isSendingBuyout) return;
     if (pendingBuyoutSeatIds.has(buyoutTargetSeatId)) {
@@ -467,6 +479,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
     }
   };
 
+  /** 譲渡リクエストを取り消す */
   const cancelBuyoutRequest = async (requestId: string) => {
     if (!selection?.screeningId || !requestId) {
       setSeatMessage('リクエストIDが取得できませんでした。ページを更新してください。');
@@ -482,27 +495,32 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
     }
   };
 
+  /** 座席の券種を変える */
   const updateTicketType = (seatId: string, ticketTypeId: string) => {
     setSelectedSeats((prev) =>
       prev.map((item) => (item.seat.id === seatId ? { ...item, ticketTypeId } : item)),
     );
   };
 
+  /** 譲渡席の券種を変える */
   const updateBuyoutTicketType = (seatId: string, ticketTypeId: string) => {
     setBuyoutTicketTypes((prev) => ({ ...prev, [seatId]: ticketTypeId }));
   };
 
+  /** 画面の券種 ID を DB の ID にする */
   function resolveTicketTypeDbId(ticketTypeId: string): string {
     const ticket = ticketTypes.find((t) => t.id === ticketTypeId);
     return ticket?.dbId ?? ticketTypeId;
   }
 
+  /** 座席1席の料金 */
   function calcSeatPriceFromList(ticketTypeId: string, isPremium: boolean): number {
     const ticket = ticketTypes.find((t) => t.id === ticketTypeId) ?? TICKET_TYPES.find((t) => t.id === ticketTypeId);
     if (!ticket) return calcSeatPrice(ticketTypeId, isPremium);
-    return ticket.basePrice + (isPremium ? 500 : 0);
+    return ticket.basePrice + (isPremium ? PREMIUM_SURCHARGE : 0);
   }
 
+  /** 予約して決済する */
   const handleComplete = async () => {
     if (!selection || isSubmitting) return;
 
@@ -569,7 +587,12 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
       const paymentRes = await fetch(`/api/bookings/${bookingData.booking.id}/payments`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ method: 'CREDIT_CARD', provider: 'mock' }),
+        body: JSON.stringify({
+          method: 'CREDIT_CARD',
+          provider: 'mock',
+          // ゲストは予約番号とメールアドレスで本人確認する
+          ...(isLoggedIn ? {} : { bookingNumber: bookingData.booking.bookingNumber, guestEmail: guestEmail.trim() }),
+        }),
       });
       const paymentData = (await paymentRes.json()) as BookingApiResponse;
       if (!paymentRes.ok || !paymentData.booking) {
@@ -587,6 +610,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
     }
   };
 
+  /** 指定のステップへ進む */
   const goToStep = (next: Step) => {
     if (next === 'seats' && !selection) return;
     if ((next === 'tickets' || next === 'buyoutNotice' || next === 'confirm') && !canProceed) return;
@@ -597,6 +621,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
     setStep(next);
   };
 
+  /** 確認ステップへ進む */
   const goToConfirmStep = () => {
     if (buyoutRequests.length > 0) goToStep('buyoutNotice');
     else goToStep('confirm');
@@ -719,7 +744,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
             <h2 className={s.panelTitle}>座席を選択</h2>
             <p className={s.panelLead}>
               空席を選ぶと予約確定時に座席を確保します。先約済みの席（ログイン時）はクリックして
-              <strong>座席譲渡リクエスト</strong>（¥{SEAT_MOVE_FEE}/件）を送れます。
+              <strong>座席譲渡リクエスト</strong>（¥{seatMoveFee}/件）を送れます。
             </p>
           </div>
 
@@ -823,7 +848,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
                 <strong>連鎖キャンセル</strong>されます。
               </p>
               <div className={s.seatMovePanelFees}>
-                <span>リクエスト料: {formatYen(SEAT_MOVE_FEE)}</span>
+                <span>リクエスト料: {formatYen(seatMoveFee)}</span>
                 <span>（決済時に請求）</span>
               </div>
               <div className={s.seatMovePanelActions}>
@@ -849,7 +874,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
                 <div key={req.requestId || req.seatId} className={s.pendingMoveRow}>
                   <span>
                     座席 <strong>{req.seatLabel}</strong> —{' '}
-                    {req.status === 'APPROVED' ? '承認済み' : '承認待ち'}（{formatYen(SEAT_MOVE_FEE)}）
+                    {req.status === 'APPROVED' ? '承認済み' : '承認待ち'}（{formatYen(seatMoveFee)}）
                   </span>
                   {req.status === 'PENDING' && (
                     <button
@@ -937,7 +962,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
 
           {activeBuyouts.length > 0 && (
             <div className={s.exchangeOnlyNote}>
-              承認待ちの譲渡席は<strong>チケット代＋譲渡リクエスト料（¥{SEAT_MOVE_FEE}/件）</strong>を前払いします。
+              承認待ちの譲渡席は<strong>チケット代＋譲渡リクエスト料（¥{seatMoveFee}/件）</strong>を前払いします。
               リクエストが<strong>拒否</strong>された場合は<strong>予約全体を全額返金</strong>します。
               ご自身で取り消した場合や、承諾時の連鎖キャンセル分は該当席のみ返金されます。
             </div>
@@ -1018,7 +1043,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
                   <span>
                     {req.seatLabel}（{req.status === 'APPROVED' ? '承認済み' : '承認待ち'}）
                   </span>
-                  <strong>{formatYen(SEAT_MOVE_FEE)}</strong>
+                  <strong>{formatYen(seatMoveFee)}</strong>
                 </div>
               ))}
               {pendingBuyoutCount > 0 && (
@@ -1115,7 +1140,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
             {buyoutRequests.map((req) => (
               <div key={req.requestId || req.seatId} className={s.pendingMoveRow}>
                 <span>
-                  座席 <strong>{req.seatId}</strong> — 承認待ち（チケット代＋¥{SEAT_MOVE_FEE}）
+                  座席 <strong>{req.seatId}</strong> — 承認待ち（チケット代＋¥{seatMoveFee}）
                 </span>
                 <button
                   type="button"
@@ -1246,7 +1271,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
               <div key={`fee-${req.requestId || req.seatId}`} className={s.confirmSeatRow}>
                 <span>譲渡リクエスト — {req.seatLabel}</span>
                 <span>{req.status === 'APPROVED' ? '承認済み' : '承認待ち'}</span>
-                <strong>{formatYen(SEAT_MOVE_FEE)}</strong>
+                <strong>{formatYen(seatMoveFee)}</strong>
               </div>
             ))}
           </div>

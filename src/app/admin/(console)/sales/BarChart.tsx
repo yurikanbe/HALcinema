@@ -1,7 +1,4 @@
-/**
- * 売上の棒グラフ（横軸＝日付、縦軸＝売上（円））。グラフのライブラリは使わず SVG で描く。
- * 棒の本数が多いときは、ラベルを間引く。
- */
+/** 売上の棒グラフ（SVG で描く） */
 const W = 760;
 const H = 280;
 const M = { top: 12, right: 12, bottom: 34, left: 64 };
@@ -16,6 +13,7 @@ function niceMax(value: number): number {
   return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * pow;
 }
 
+/** 売上の棒グラフ */
 export default function BarChart({ data, unit }: { data: { label: string; value: number }[]; unit: '日' | '週' }) {
   const max = niceMax(Math.max(...data.map((d) => d.value), 0));
   const innerW = W - M.left - M.right;

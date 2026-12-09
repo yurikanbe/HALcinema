@@ -5,10 +5,7 @@ import { SendMailForm, SetPasswordForm } from './ResetForms';
 
 export const metadata: Metadata = { title: 'パスワード再設定' };
 
-/**
- * 02 パスワード再設定
- * トークンがなければ状態1、有効なトークンがあれば状態2。期限切れは E0104 を出して状態1に戻す。
- */
+/** 02 パスワード再設定（トークンの有無で表示を切り替える） */
 export default async function PasswordResetPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   const { token } = await searchParams;
   const valid = token ? await findValidResetToken(token) : null;

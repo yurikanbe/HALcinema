@@ -5,10 +5,7 @@ import { useRouter } from 'next/navigation';
 import type { MouseEvent, ReactNode } from 'react';
 import { useLeaveConfirm } from './UnsavedGuard';
 
-/**
- * キャンセルのリンク。入力途中なら W0007 で確認してから移動する（OK で移動、キャンセルでその場に留まる）。
- * className を渡さなければ「リンク表記」、`adm-btn` を渡せばボタン表記になる。
- */
+/** キャンセルのリンク（入力途中なら W0007 で確認） */
 export default function CancelLink({
   href,
   children,
@@ -21,6 +18,7 @@ export default function CancelLink({
   const router = useRouter();
   const confirmLeave = useLeaveConfirm();
 
+  /** 入力途中なら確認してから移動する */
   const onClick = async (e: MouseEvent<HTMLAnchorElement>) => {
     // 別タブで開く操作などはそのまま通す
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;

@@ -31,6 +31,7 @@ const MAIL_FAILED_SHOWN = 10;
 
 /** クライアントから届いた入力を、型・範囲の面で信用できる形にする */
 function sanitize(input: ScreeningInput): ScreeningInput {
+  /** 文字列以外を空文字にし、前後の空白を除く */
   const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
   const weekdays = Array.isArray(input?.weekdays)
     ? [...new Set(input.weekdays.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))]
@@ -91,9 +92,7 @@ async function loadTargets(input: ScreeningInput, allowSuspendedScreenId?: strin
   return { movie, screen: screenOk ? screen : null };
 }
 
-// ─────────────────────────────────────────
 // 09 登録
-// ─────────────────────────────────────────
 
 /** 1件、または複数日にまとめて登録する。1件でも重なれば全件登録しない（E0034） */
 export async function createScreenings(rawInput: ScreeningInput): Promise<ActionResult> {
@@ -154,9 +153,7 @@ export async function createScreenings(rawInput: ScreeningInput): Promise<Action
   redirect(input.bulk ? `${adminRoutes.schedules()}?${where}&created=${ranges.length}` : `${adminRoutes.schedules()}?${where}&msg=I0001`);
 }
 
-// ─────────────────────────────────────────
 // 10 編集・中止
-// ─────────────────────────────────────────
 
 /** 予約済みの座席数（有効な予約）と、予約件数 */
 async function reservationCounts(screeningId: bigint) {
@@ -167,6 +164,7 @@ async function reservationCounts(screeningId: bigint) {
   return { reservedSeats: seats, reservedBookingCount: bookings };
 }
 
+/** 上映スケジュールを更新する */
 export async function updateScreening(idText: string, rawInput: ScreeningInput): Promise<ActionResult> {
   await requireAdminAction();
   if (!/^\d+$/.test(idText)) return { errors: { [FORM_ERROR]: msg('E0006') } };
@@ -215,15 +213,7 @@ export async function updateScreening(idText: string, rawInput: ScreeningInput):
   redirect(`${adminRoutes.schedules()}?screen=${screen!.id}&week=${mondayOf(input.date)}&msg=I0001`);
 }
 
-/**
- * 上映の中止。次をすべて行う。
- *  - 上映枠を CANCELLED にする
- *  - 予約（有効・支払い待ち）をすべてキャンセルし、有効な予約は全額返金扱いにする
- *    （既存のキャンセル `api/bookings/[id]/cancel` と同じ更新：座席の確保を解除、状態・支払い状態を更新）
- *  - 会員にはアプリ内通知とメール、ゲスト予約にはメールで知らせる
- *  - 申請中の座席交換リクエストと、未受け取りの館内フード注文も取り消す
- * 返金した予約件数を戻し、一覧へ移動する（I0038）。
- */
+/** 上映を中止する（予約の全額返金・通知、座席交換と館内注文の取り消し） */
 export async function cancelScreening(idText: string): Promise<ActionResult> {
   await requireAdminAction();
   if (!/^\d+$/.test(idText)) return { errors: { [FORM_ERROR]: msg('E0006') } };
@@ -304,9 +294,7 @@ export async function cancelScreening(idText: string): Promise<ActionResult> {
     return { errors: { [FORM_ERROR]: msg('E0006') } };
   }
 
-  // メールは、中止の処理が済んでから送る（送れなくても中止は取り消さない）。
-  // 送れなかった予約（送信エラー・ゲスト予約でメールアドレスがない）は予約番号を一覧へ渡し、W0039 で知らせる。
-  // 中止・キャンセル・返金・アプリ内通知は上のトランザクションで済んでいるので、再実行はしない（個別に連絡する）。
+  // メールは中止の処理の後に送る（失敗した予約は W0039 で知らせる）
   const when = formatDateTime(screening.startTime);
   const mailResults = await Promise.all(
     refunded.map(async (b) => {

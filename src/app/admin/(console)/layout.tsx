@@ -9,10 +9,7 @@ import { FlashMessage } from '@/components/admin/Message';
 import { ADMIN_ROLE_LABEL } from '@/lib/admin/constants';
 import { requireAdminPage } from '@/lib/admin/session';
 
-/**
- * ログイン後の画面の共通レイアウト（ヘッダー・サイドメニュー）
- * 未ログイン、または運営管理者・運営スタッフ以外は管理者ログインへ移す。
- */
+/** ログイン後の画面の共通レイアウト（運営ユーザー以外はログインへ） */
 export default async function ConsoleLayout({ children }: { children: ReactNode }) {
   const user = await requireAdminPage();
 

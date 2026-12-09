@@ -33,9 +33,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const search = parseMovieSearch(await searchParams);
   const { items, total, page, totalPages } = await searchMovies(search);
 
+  /** 並べ替え用のリンク先 */
   const sortHref = (key: MovieSearch['sort']) =>
     adminRoutes.movies() + movieSearchQuery(search, { sort: key, order: search.sort === key && search.order === 'asc' ? 'desc' : 'asc', page: 1 });
+  /** 並べ替え中の列に付ける矢印 */
   const arrow = (key: MovieSearch['sort']) => (search.sort === key ? (search.order === 'asc' ? ' ▲' : ' ▼') : '');
+  /** 並べ替え中の列の aria-sort の値 */
   const ariaSort = (key: MovieSearch['sort']) =>
     search.sort === key ? (search.order === 'asc' ? ('ascending' as const) : ('descending' as const)) : undefined;
 

@@ -27,6 +27,7 @@ const AIRPORT_ROUTES = [
   { from: '名古屋空港',   fromSub: '小牧',       via: '高速バス',         viaSub: '直行バス', time: 25, to: '名古屋駅前' },
 ];
 
+/** アクセスページ */
 export default function AccessPage() {
   return (
     <>
