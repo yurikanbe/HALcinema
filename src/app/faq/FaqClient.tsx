@@ -1,8 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import FilterButtonGroup from '@/components/FilterButtonGroup';
-import BackToTop from '@/components/BackToTop';
+import FilterButtonGroup from '@/components/ui/FilterButtonGroup';
+import BackToTop from '@/components/ui/BackToTop';
 import shared from '@/styles/shared.module.css';
 import styles from './page.module.css';
 

@@ -8,7 +8,7 @@ import { formatDateTime } from '@/lib/admin/dates';
 import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminPage } from '@/lib/admin/session';
-import RowLink from '../movies/RowLink';
+import RowLink from '@/components/admin/RowLink';
 import { parsePeriod } from '../sales/period';
 import MovieCombobox from './MovieCombobox';
 import {

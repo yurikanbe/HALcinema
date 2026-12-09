@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import SignupForm from '@/components/SignupForm';
+import SignupForm from '@/components/auth/SignupForm';
 import shared from '@/styles/shared.module.css';
 import s from './page.module.css';
 

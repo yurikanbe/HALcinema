@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import ReserveFlow from '@/components/ReserveFlow';
+import ReserveFlow from '@/components/reserve/ReserveFlow';
 import shared from '@/styles/shared.module.css';
 import s from './page.module.css';
 

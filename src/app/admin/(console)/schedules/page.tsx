@@ -37,13 +37,24 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const raw = await searchParams;
   const one = (k: string) => (typeof raw[k] === 'string' ? (raw[k] as string) : '');
 
-  const [screens, movies] = await Promise.all([listScreens(), listMoviesForSelect()]);
-  const screen = screens.find((s) => s.id === one('screen')) ?? screens[0];
   const today = currentBusinessDate();
   const monday = mondayOf(isDateString(one('week')) ? one('week') : today);
+  // URL でスクリーンが指定されていれば、週の上映枠もスクリーン一覧と並行して取得する（DB との往復を減らす）
+  const requestedScreen = /^\d+$/.test(one('screen')) ? one('screen') : '';
+  const [screens, movies, requestedSlots] = await Promise.all([
+    listScreens(),
+    listMoviesForSelect(),
+    requestedScreen ? getWeekSchedule(BigInt(requestedScreen), monday) : null,
+  ]);
+  const screen = screens.find((s) => s.id === requestedScreen) ?? screens[0];
   const movieId = movies.some((m) => m.id === one('movie')) ? one('movie') : '';
 
-  const slots = screen ? await getWeekSchedule(BigInt(screen.id), monday) : [];
+  const slots =
+    screen && requestedSlots && screen.id === requestedScreen
+      ? requestedSlots
+      : screen
+        ? await getWeekSchedule(BigInt(screen.id), monday)
+        : [];
   const now = new Date();
   const todayStart = jstDateTime(jstDateString(now), '00:00');
 

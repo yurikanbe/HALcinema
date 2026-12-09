@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
-import NotificationInbox from '@/components/NotificationInbox';
-import NotificationToggles from '@/components/NotificationToggles';
+import NotificationInbox from '@/components/mypage/NotificationInbox';
+import NotificationToggles from '@/components/mypage/NotificationToggles';
 import shared from '@/styles/shared.module.css';
 import s from './page.module.css';
 

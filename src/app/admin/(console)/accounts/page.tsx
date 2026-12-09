@@ -6,7 +6,7 @@ import { formatDateTime } from '@/lib/admin/dates';
 import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminPage } from '@/lib/admin/session';
-import RowLink from '../movies/RowLink';
+import RowLink from '@/components/admin/RowLink';
 import { ACCOUNT_STATUS_LABEL, searchAccounts } from './queries';
 
 export const metadata: Metadata = { title: 'アカウント一覧' };

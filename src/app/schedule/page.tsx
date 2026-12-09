@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import ScheduleTimeline from '@/components/ScheduleTimeline';
+import ScheduleTimeline from '@/components/movies/ScheduleTimeline';
 import shared from '@/styles/shared.module.css';
 import s from './page.module.css';
 

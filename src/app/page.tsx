@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import Carousel3D from '@/components/Carousel3D';
+import Carousel3D from '@/components/movies/Carousel3D';
 import moviesData from '@/data/movies.json';
 import newsData   from '@/data/news.json';
 import type { Movie, NewsItem } from '@/types';

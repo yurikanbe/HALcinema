@@ -11,7 +11,7 @@ import { requireAdminPage } from '@/lib/admin/session';
 import { DetailMenu, PublicToggle } from '../MovieDetailControls';
 import styles from '../movies.module.css';
 import { getMovie } from '../queries';
-import RowLink from '../RowLink';
+import RowLink from '@/components/admin/RowLink';
 
 export const metadata: Metadata = { title: '映画詳細' };
 

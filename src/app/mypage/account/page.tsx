@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import AccountPanel from '@/components/AccountPanel';
+import AccountPanel from '@/components/mypage/AccountPanel';
 import shared from '@/styles/shared.module.css';
 import s from './page.module.css';
 

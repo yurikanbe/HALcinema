@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import type { Movie } from '@/types';
-import FilterButtonGroup from '@/components/FilterButtonGroup';
+import FilterButtonGroup from '@/components/ui/FilterButtonGroup';
 import shared from '@/styles/shared.module.css';
 
 const THEATER_LABEL: Record<string,string> = { starry: 'Starry', abyss: 'Abyss', cyber: 'Cyber' };

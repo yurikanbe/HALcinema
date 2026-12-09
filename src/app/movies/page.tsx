@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Carousel3D from '@/components/Carousel3D';
+import Carousel3D from '@/components/movies/Carousel3D';
 import moviesData    from '@/data/movies.json';
 import schedulesData from '@/data/schedules.json';
 import type { Movie, ScreenSchedule } from '@/types';

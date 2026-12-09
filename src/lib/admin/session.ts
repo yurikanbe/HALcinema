@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -9,15 +10,18 @@ export interface AdminUser {
   role: 'ADMIN' | 'STAFF';
 }
 
-/** ログイン中の運営ユーザー（運営管理者・運営スタッフ以外は null） */
-export async function getAdminUser(): Promise<AdminUser | null> {
+/**
+ * ログイン中の運営ユーザー（運営管理者・運営スタッフ以外は null）。
+ * レイアウトと画面の両方から呼ばれるため、1リクエスト内では1回だけ DB に問い合わせる。
+ */
+export const getAdminUser = cache(async (): Promise<AdminUser | null> => {
   const session = await auth();
   const id = session?.user?.id;
   if (!id) return null;
   const user = await prisma.user.findUnique({ where: { id }, select: { id: true, name: true, role: true } });
   if (!user || !ADMIN_ROLES.includes(user.role)) return null;
   return { id: user.id, name: user.name, role: user.role as AdminUser['role'] };
-}
+});
 
 /** 画面用：未ログインなら管理者ログインへ */
 export async function requireAdminPage(options: { adminOnly?: boolean } = {}): Promise<AdminUser> {

@@ -5,7 +5,7 @@ import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { toJsonSafe } from '@/lib/api/response';
 import type { BookingView } from '@/lib/api/bookingTypes';
-import SeatMoveFlow from '@/components/SeatMoveFlow';
+import SeatMoveFlow from '@/components/seat-move/SeatMoveFlow';
 import shared from '@/styles/shared.module.css';
 import s from './page.module.css';
 

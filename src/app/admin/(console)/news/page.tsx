@@ -5,7 +5,7 @@ import { formatDateTime } from '@/lib/admin/dates';
 import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminPage } from '@/lib/admin/session';
-import RowLink from '../movies/RowLink';
+import RowLink from '@/components/admin/RowLink';
 import { deliverDueAnnouncements } from './delivery';
 import { STATUS_BADGE, STATUS_LABEL, STATUS_TABS, listAnnouncements } from './queries';
 import { TARGET_LABEL } from './validation';
