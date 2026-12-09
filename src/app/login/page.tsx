@@ -11,10 +11,21 @@ export const metadata: Metadata = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ callbackUrl?: string; reset?: string }>;
+  searchParams: Promise<{ callbackUrl?: string; reset?: string; verified?: string }>;
 }) {
-  const { callbackUrl, reset } = await searchParams;
-  const notice = reset === 'done' ? 'パスワードを再設定しました。新しいパスワードでログインしてください。' : undefined;
+  const { callbackUrl, reset, verified } = await searchParams;
+  const notice =
+    reset === 'done'
+      ? 'パスワードを再設定しました。新しいパスワードでログインしてください。'
+      : verified === 'ok'
+        ? 'メールアドレスの確認が完了しました。ログインしてください。'
+        : undefined;
+  const verifyError =
+    verified === 'expired'
+      ? '確認リンクの有効期限が切れています。ログインすると、確認メールを送り直せます。'
+      : verified === 'invalid'
+        ? '確認リンクが正しくないか、すでに使われています。確認が済んでいればそのままログインできます。'
+        : undefined;
 
   return (
     <>
@@ -25,7 +36,7 @@ export default async function LoginPage({
       </section>
 
       <section className={`${shared.section} ${s.section}`}>
-        <LoginForm callbackUrl={callbackUrl} notice={notice} />
+        <LoginForm callbackUrl={callbackUrl} notice={notice} initialError={verifyError} />
       </section>
     </>
   );

@@ -6,10 +6,11 @@ import { verifyAdminCredentials } from '@/lib/admin/authCore';
 import { checkPasswordWithLock } from '@/lib/loginLock';
 import { allowRequest, clientIp } from '@/lib/api/rateLimit';
 import { passwordStamp } from '@/lib/passwordStamp';
+import { isVerificationPending } from '@/lib/emailVerification';
 
-/** 会員ログインの失敗理由（code は 'locked' | 'rate_limited'） */
+/** 会員ログインの失敗理由（code は 'locked' | 'rate_limited' | 'unverified'） */
 export class MemberSigninError extends CredentialsSignin {
-  constructor(code: 'locked' | 'rate_limited') {
+  constructor(code: 'locked' | 'rate_limited' | 'unverified') {
     super();
     this.code = code;
   }
@@ -69,6 +70,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const check = await checkPasswordWithLock(user, password);
         if (check === 'locked') throw new MemberSigninError('locked');
         if (check !== 'ok') return null;
+        // メールアドレスの確認が済むまではログインさせない（パスワードが正しいときだけ伝える）
+        if (await isVerificationPending(user.email)) throw new MemberSigninError('unverified');
 
         return {
           id: user.id,

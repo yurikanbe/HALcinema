@@ -11,6 +11,7 @@ import s from './LoginForm.module.css';
 
 interface SignupApiResponse {
   ok?: boolean;
+  verify?: boolean;
   error?: string;
 }
 
@@ -23,6 +24,7 @@ export default function SignupForm() {
   const [passwordConfirm, setPasswordConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
 
   /** 会員登録してログインする */
   const handleSubmit = async (event: React.FormEvent) => {
@@ -49,6 +51,11 @@ export default function SignupForm() {
       if (!res.ok || !data.ok) {
         throw new Error(data.error ?? '会員登録に失敗しました。');
       }
+      // メールアドレスの確認が必要なときは、確認メールの案内を出す
+      if (data.verify) {
+        setSentTo(email);
+        return;
+      }
 
       const result = await signIn('credentials', { email, password, redirect: false });
       if (result?.error) {
@@ -63,6 +70,24 @@ export default function SignupForm() {
       setIsSubmitting(false);
     }
   };
+
+  if (sentTo) {
+    return (
+      <div className={s.formWrap}>
+        <div className={s.form}>
+          <div className={s.info} role="status">
+            {sentTo} に確認メールを送りました。メールのリンクを開くと登録が完了し、ログインできるようになります。
+          </div>
+          <p className={s.switchLink}>
+            メールが届かないときは、迷惑メールフォルダもご確認ください。ログイン画面から再送もできます。
+          </p>
+          <Link href="/login" className={`${shared.btn} ${shared.btnSolid}`}>
+            ログイン画面へ
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={s.formWrap}>
