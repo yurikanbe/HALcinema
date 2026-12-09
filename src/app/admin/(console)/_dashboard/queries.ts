@@ -4,10 +4,7 @@ import { deliverDueAnnouncements } from '../news/delivery';
 import { presets } from '../sales/period';
 import { getTotalSales } from '../sales/summary';
 
-/**
- * ダッシュボードの各領域のデータ。サーバー側で領域ごとに取得し、失敗した領域だけ E0006 を表示する。
- * 権限の確認は画面（requireAdminPage）で済ませてから呼ぶ。
- */
+/** ダッシュボードの各領域のデータ取得（権限確認は呼び出し側で行う） */
 
 export interface KpiData {
   todayShows: number;
@@ -17,6 +14,7 @@ export interface KpiData {
   monthNewMembers: number;
 }
 
+/** ダッシュボードの KPI を集計する */
 export async function loadKpis(role: 'ADMIN' | 'STAFF'): Promise<KpiData> {
   const dayStart = startOfJstDay();
   const dayEnd = startOfJstDay(new Date(), 1);

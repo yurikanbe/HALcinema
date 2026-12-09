@@ -66,8 +66,7 @@ export async function searchMembers(s: MemberSearch): Promise<{ items: MemberRow
       : {}),
   };
 
-  // 件数と一覧は並行して取得する（DB との往復を1回分減らす）。
-  // ページ番号が最終ページを超えていたときだけ、最終ページで取り直す
+  /** 指定ページの一覧を取得する */
   const findPage = (p: number) =>
     prisma.user.findMany({
       where,
@@ -84,6 +83,7 @@ export async function searchMembers(s: MemberSearch): Promise<{ items: MemberRow
         _count: { select: { bookings: true, userFavorites: true } },
       },
     });
+  // 件数と一覧を並行して取得
   const [total, firstRows] = await Promise.all([prisma.user.count({ where }), findPage(s.page)]);
   const totalPages = Math.max(1, Math.ceil(total / MEMBER_PAGE_SIZE));
   const page = Math.min(s.page, totalPages);
@@ -108,7 +108,7 @@ export async function searchMembers(s: MemberSearch): Promise<{ items: MemberRow
 /** 会員詳細：基本情報・推し登録・予約履歴・座席交換履歴。会員でなければ null */
 export async function getMemberDetail(id: string) {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return null;
-  // 座席交換履歴は会員の確認と並行して取得する（会員でなければ使わない）
+  // 座席交換履歴を並行して取得
   const [member, seatMoves] = await Promise.all([
     prisma.user.findFirst({
       where: { id, role: 'MEMBER' },

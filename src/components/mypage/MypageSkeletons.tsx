@@ -73,6 +73,7 @@ export function TicketCardSkeleton() {
 
 /** 会員情報（プロフィール・登録カード・入力フォーム）の骨組み。項目名は本物と同じ */
 export function AccountPanelSkeleton() {
+  /** ラベルつき入力欄の骨組み */
   const field = (label: string) => (
     <div key={label} className={account.field}>
       <div className={account.fieldLabel}>{label}</div>

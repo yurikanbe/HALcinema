@@ -4,18 +4,21 @@ import { ensureUpcomingScreenings } from '@/lib/screeningAutoFill';
 
 import type { TheaterId } from '@/lib/theaterConfig';
 
+// 劇場名から劇場 ID への対応
 const THEATER_ID_BY_NAME: Record<string, TheaterId> = {
   'Starry Theater': 'starry',
   'Abyss Theater': 'abyss',
   'Cyber Theater': 'cyber',
 };
 
+// 上映形式の表示名
 const FORMAT_LABEL: Record<ScreeningFormat, string> = {
   SUBTITLED: '字幕',
   DUBBED: '吹替',
   ORIGINAL: 'オリジナル',
 };
 
+/** 日本時間の HH:mm にする */
 function formatTime(date: Date): string {
   return new Intl.DateTimeFormat('ja-JP', {
     hour: '2-digit',
@@ -25,6 +28,7 @@ function formatTime(date: Date): string {
   }).format(date);
 }
 
+/** 日本時間の YYYY-MM-DD にする */
 function formatIsoDate(date: Date): string {
   return new Intl.DateTimeFormat('sv-SE', {
     year: 'numeric',
@@ -34,6 +38,7 @@ function formatIsoDate(date: Date): string {
   }).format(date);
 }
 
+/** 日本時間の「YYYY年M月D日（曜）」にする */
 function formatDateLabel(date: Date): string {
   const parts = new Intl.DateTimeFormat('ja-JP', {
     year: 'numeric',
@@ -49,6 +54,7 @@ function formatDateLabel(date: Date): string {
   return `${year}年${month}月${day}日（${weekday}）`;
 }
 
+/** 日本時間の1日分の範囲（UTC）を返す。形式が不正なら null */
 export function jstDateRange(isoDate: string): { gte: Date; lt: Date } | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return null;
   const start = new Date(`${isoDate}T00:00:00+09:00`);
@@ -57,9 +63,9 @@ export function jstDateRange(isoDate: string): { gte: Date; lt: Date } | null {
   return { gte: start, lt: end };
 }
 
-/** 予約可能な上映回の一覧の前処理：上映枠の自動補充と、期限切れの仮押さえの解除 */
+/** 上映枠の自動補充と、期限切れの仮押さえの解除 */
 async function prepare(now: Date) {
-  // 互いに依存しないので並行して実行する（DB との往復を1回分減らす）
+  // 並行して実行
   await Promise.all([
     ensureUpcomingScreenings(),
     prisma.screeningSeatLock.deleteMany({
@@ -71,11 +77,12 @@ async function prepare(now: Date) {
   ]);
 }
 
+/** 予約可能な上映回の検索条件 */
 function screeningWhere(now: Date, movieId: string | null, date: string | null) {
   const dateRange = date ? jstDateRange(date) : null;
   return {
     status: 'SCHEDULED' as const,
-    // 管理画面で非公開にした映画は、上映中ボード・予約画面に出さない
+    // 非公開の映画は除く
     movie: { isActive: true, ...(movieId ? { slug: movieId } : {}) },
     startTime: dateRange ? { gte: dateRange.gte, lt: dateRange.lt, gt: now } : { gt: now },
   };
@@ -97,15 +104,11 @@ export interface ShowSummary {
   remainingSeats: number;
 }
 
-/**
- * 上映中ボード用の一覧（座席の明細は持たず、空席数だけ数える）。
- * starry / abyss / cyber 以外の劇場の上映は除く。
- */
+/** 上映中ボード用の上映回一覧（空席数つき、3劇場以外は除く） */
 export async function listUpcomingShows(): Promise<ShowSummary[]> {
   const now = new Date();
   await prepare(now);
-  // Prisma の入れ子の select だと関連ごとに別クエリになり遅い（DB が遠いため1往復が重い）。
-  // 一覧に必要な列だけを1回の SQL で取る。空席数＝座席数−押さえ済み座席数（仮押さえ・確定）
+  // 1回の SQL で取得（空席数＝座席数−押さえ済み座席数）
   const rows = await prisma.$queryRaw<
     {
       id: bigint;
@@ -116,20 +119,20 @@ export async function listUpcomingShows(): Promise<ShowSummary[]> {
       poster_image_url: string | null;
       screen_number: number;
       concept_name: string;
-      seat_count: number;
       theater_name: string | null;
-      locked: number;
+      remaining: number;
     }[]
   >`
     SELECT sc.id, sc.start_time, sc.format::text AS format,
            m.slug, m.title_ja, m.poster_image_url,
-           s.screen_number, s.concept_name, s.seat_count, t.name AS theater_name,
-           (SELECT count(*)::int FROM screening_seat_locks l WHERE l.screening_id = sc.id) AS locked
+           s.screen_number, s.concept_name, t.name AS theater_name,
+           (SELECT count(*)::int FROM seats se WHERE se.screen_id = s.id)
+             - (SELECT count(*)::int FROM screening_seat_locks l WHERE l.screening_id = sc.id) AS remaining
     FROM screenings sc
     JOIN movies m ON m.id = sc.movie_id
     JOIN screens s ON s.id = sc.screen_id
     LEFT JOIN theaters t ON t.id = s.theater_id
-    WHERE sc.status = 'SCHEDULED' AND m.is_active AND sc.start_time > ${now}
+    WHERE sc.status = 'SCHEDULED' AND m.is_active AND sc.start_time > (${now}::timestamptz AT TIME ZONE 'UTC')
     ORDER BY sc.start_time`;
   return rows.flatMap((row) => {
     const theaterName = row.theater_name ?? '';
@@ -149,18 +152,17 @@ export async function listUpcomingShows(): Promise<ShowSummary[]> {
         theaterName,
         conceptName: row.concept_name,
         screen: `Screen ${row.screen_number}`,
-        remainingSeats: Math.max(0, row.seat_count - row.locked),
+        remainingSeats: Math.max(0, row.remaining),
       },
     ];
   });
 }
 
-/** 予約画面用の一覧（座席の明細・券種つき）。/api/screenings が返す内容 */
+/** 予約画面用の上映回一覧（座席の明細・券種つき） */
 export async function listScreeningsWithSeats(movieId: string | null, date: string | null) {
   const now = new Date();
   await prepare(now);
-  // 座席はスクリーンごとに1回だけ読む（上映回ごとに同じ座席を何度も読まない）。
-  // 互いに依存しない読み込みは並行して行い、DB との往復を減らす。
+  // 座席はスクリーンごとに1回だけ読む
   const [ticketTypes, screenings] = await Promise.all([
     prisma.ticketType.findMany({
       where: { isActive: true },
@@ -169,7 +171,7 @@ export async function listScreeningsWithSeats(movieId: string | null, date: stri
     prisma.screening.findMany({
       where: screeningWhere(now, movieId, date),
       orderBy: { startTime: 'asc' },
-      // 必要な列だけを選ぶ（映画のあらすじ等の長い列まで上映回ごとに読むと、JOIN での取得が極端に遅くなる）
+      // 必要な列だけ選ぶ
       select: {
         id: true,
         screenId: true,

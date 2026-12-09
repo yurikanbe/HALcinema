@@ -1,11 +1,7 @@
 import type { ReactNode } from 'react';
 import { Bone, SkeletonRegion, repeat } from '@/components/ui/Skeleton';
 
-/**
- * 管理画面の読み込み中に出す骨組みの部品。
- * 本物の画面と同じ adm- クラスで組むので、読み込みが終わっても位置がずれない。
- * 見出し・表の列名・入力欄のラベルなど、データによらない文字はそのまま表示する。
- */
+/** 管理画面の骨組みの部品（本物と同じ adm- クラスで組む） */
 
 /** 行ごとに少しずつ幅を変える（同じ幅が並ぶと不自然に見えるため） */
 const vary = (i: number, widths: string[]) => widths[i % widths.length];
@@ -125,6 +121,7 @@ export function TableSk({
   );
 }
 
+/** 表のセル1つ分の骨組み */
 function CellSk({ kind = 'text', widths, index }: { kind?: CellKind; widths?: string[]; index: number }) {
   switch (kind) {
     case 'thumb':
@@ -166,6 +163,7 @@ export function FormSk({ fields, columns = 3, danger = false }: { fields: FieldS
   );
 }
 
+/** 入力欄の種類ごとの骨組み */
 function FieldBodySk({ field }: { field: FieldSk }) {
   switch (field.kind) {
     case 'textarea':

@@ -4,16 +4,14 @@ import { useRouter } from 'next/navigation';
 import { startTransition, useEffect } from 'react';
 import { Message } from '@/components/admin/Message';
 
-/**
- * 画面の表示に失敗したとき（データベースに一時的につながらないなど）に出す。
- * ヘッダー・サイドメニューは残したまま、E0006 と再読み込みボタンを表示する。
- */
+/** 画面の表示に失敗したときの E0006 表示 */
 export default function ConsoleError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const router = useRouter();
   useEffect(() => {
     console.error('[admin] 画面の表示に失敗しました', error);
   }, [error]);
 
+  /** 画面を再取得して描画し直す */
   const retry = () =>
     startTransition(() => {
       router.refresh();

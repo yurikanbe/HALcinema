@@ -20,6 +20,7 @@ export default function RowLink({
   focusable?: boolean;
 }) {
   const router = useRouter();
+  /** 行のリンク先へ移動する */
   const go = () => router.push(href, keepScroll ? { scroll: false } : undefined);
   return (
     <tr

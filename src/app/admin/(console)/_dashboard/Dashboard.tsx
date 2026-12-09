@@ -8,11 +8,7 @@ import AreaError from './AreaError';
 import { KpiAreaSk, TodayShowsSk, TodosSk } from './DashboardSkeleton';
 import { loadKpis, loadTodayShows, loadTodos } from './queries';
 
-/**
- * 03 ダッシュボード。
- * データはサーバー側で領域ごとに取得し、読み込めた領域から順に表示する（Suspense によるストリーミング）。
- * 失敗した領域だけ E0006 と再読み込みボタンを出す。
- */
+/** 03 ダッシュボード（領域ごとに順次表示し、失敗した領域だけ E0006 を出す） */
 export default function Dashboard({ role }: { role: 'ADMIN' | 'STAFF' }) {
   return (
     <div className="adm-stack">
@@ -64,6 +60,7 @@ async function tryLoad<T>(label: string, loader: () => Promise<T>): Promise<T | 
 
 const yen = new Intl.NumberFormat('ja-JP');
 
+/** KPI の4指標を表示する */
 async function KpiArea({ role }: { role: 'ADMIN' | 'STAFF' }) {
   const k = await tryLoad('KPI', () => loadKpis(role));
   if (!k) return <AreaError />;
@@ -77,6 +74,7 @@ async function KpiArea({ role }: { role: 'ADMIN' | 'STAFF' }) {
   );
 }
 
+/** 本日の上映一覧を表示する */
 async function TodayShowsArea() {
   const rows = await tryLoad('本日の上映', loadTodayShows);
   if (!rows) return <AreaError />;
@@ -114,6 +112,7 @@ async function TodayShowsArea() {
   );
 }
 
+/** 要対応の一覧を表示する */
 async function TodosArea() {
   const t = await tryLoad('要対応', loadTodos);
   if (!t) return <AreaError />;
@@ -144,6 +143,7 @@ async function TodosArea() {
   );
 }
 
+/** KPI を1つ表示する */
 function Kpi({ label, value }: { label: string; value: string }) {
   return (
     <div className="adm-kpi">
@@ -153,6 +153,7 @@ function Kpi({ label, value }: { label: string; value: string }) {
   );
 }
 
+/** 要対応の1項目（件数つき）を表示する */
 function TodoGroup({ label, count, children }: { label: string; count: number; children: ReactNode }) {
   return (
     <div>

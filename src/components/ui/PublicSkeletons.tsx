@@ -2,10 +2,7 @@ import type { ReactNode } from 'react';
 import shared from '@/styles/shared.module.css';
 import { Bone, BoneText, repeat } from './Skeleton';
 
-/**
- * 予約サイトの読み込み中に出す骨組みの共通部品。
- * 本物の画面と同じ shared.module.css のクラスで組み、見出しなどデータによらない文字はそのまま出す。
- */
+/** 予約サイトの骨組みの共通部品 */
 
 /** ページ上部の見出し（英字の小見出し・タイトル・リード文）。固定の文言なのでそのまま表示する */
 export function PageHeroSk({ hint, title, lead }: { hint: string; title: string; lead?: ReactNode }) {

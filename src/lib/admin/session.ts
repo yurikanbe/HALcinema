@@ -10,10 +10,7 @@ export interface AdminUser {
   role: 'ADMIN' | 'STAFF';
 }
 
-/**
- * ログイン中の運営ユーザー（運営管理者・運営スタッフ以外は null）。
- * レイアウトと画面の両方から呼ばれるため、1リクエスト内では1回だけ DB に問い合わせる。
- */
+/** ログイン中の運営ユーザー（1リクエストにつき1回だけ問い合わせる） */
 export const getAdminUser = cache(async (): Promise<AdminUser | null> => {
   const session = await auth();
   const id = session?.user?.id;

@@ -2,10 +2,7 @@ import { Bone, BoneText, repeat } from '@/components/ui/Skeleton';
 import shared from '@/styles/shared.module.css';
 import s from './AfterMovieExperience.module.css';
 
-/**
- * 鑑賞後画面（2本目のおすすめ）の骨組み。
- * 見出しは本物と同じ文言を出し、アンケートと上映回のカードを骨組みにする。
- */
+/** 鑑賞後画面（2本目のおすすめ）の骨組み */
 export default function AfterMovieSkeleton() {
   return (
     <div className={s.wrap} aria-hidden="true">

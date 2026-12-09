@@ -116,7 +116,7 @@ export async function getSecondMovieRecommendations(params: {
   );
 
   const screenings = await prisma.screening.findMany({
-    // 映画の全列・座席を上映回ごとに読むため、JOIN でまとめると極端に遅くなる。関連ごとに読む方式にする
+    // JOIN だと極端に遅いため、関連ごとに読む
     relationLoadStrategy: 'query',
     where: {
       status: 'SCHEDULED',

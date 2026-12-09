@@ -118,8 +118,7 @@ export async function searchMovies(s: MovieSearch): Promise<{ items: MovieRow[];
   if (s.pub !== 'all') and.push({ isActive: s.pub === 'public' });
   const where: Prisma.MovieWhereInput = { AND: and };
 
-  // 件数と一覧は並行して取得する（DB との往復を1回分減らす）。
-  // ページ番号が最終ページを超えていたときだけ、最終ページで取り直す
+  /** 指定ページの一覧を取得する */
   const findPage = (p: number) =>
     prisma.movie.findMany({
       where,
@@ -137,6 +136,7 @@ export async function searchMovies(s: MovieSearch): Promise<{ items: MovieRow[];
         creators: { where: { role: 'DIRECTOR' }, orderBy: { creatorId: 'asc' }, select: { creator: { select: { name: true } } } },
       },
     });
+  // 件数と一覧を並行して取得
   const [total, firstRows] = await Promise.all([prisma.movie.count({ where }), findPage(s.page)]);
   const totalPages = Math.max(1, Math.ceil(total / MOVIE_PAGE_SIZE));
   const page = Math.min(s.page, totalPages);

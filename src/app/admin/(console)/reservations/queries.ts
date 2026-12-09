@@ -105,8 +105,7 @@ export async function searchReservations(s: ReservationSearch): Promise<{ items:
       : {}),
   };
 
-  // 件数と一覧は並行して取得する（DB との往復を1回分減らす）。
-  // ページ番号が最終ページを超えていたときだけ、最終ページで取り直す
+  /** 指定ページの一覧を取得する */
   const findPage = (p: number) =>
     prisma.booking.findMany({
       where,
@@ -128,6 +127,7 @@ export async function searchReservations(s: ReservationSearch): Promise<{ items:
         targetedSeatMoves: { where: { status: 'APPROVED' }, select: { id: true }, take: 1 },
       },
     });
+  // 件数と一覧を並行して取得
   const [total, firstRows] = await Promise.all([prisma.booking.count({ where }), findPage(s.page)]);
   const totalPages = Math.max(1, Math.ceil(total / RESERVATION_PAGE_SIZE));
   const page = Math.min(s.page, totalPages);
@@ -208,7 +208,7 @@ export async function getMemberSeatMoves(userId: string): Promise<SeatMoveRow[]>
 export async function getReservationDetail(idText: string) {
   if (!/^\d+$/.test(idText)) return null;
   const id = BigInt(idText);
-  // 座席交換履歴は予約の取得と並行して行う
+  // 座席交換履歴を並行して取得
   const [booking, moves] = await Promise.all([
     prisma.booking.findUnique({
       where: { id },

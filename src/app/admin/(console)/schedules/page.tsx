@@ -39,7 +39,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
   const today = currentBusinessDate();
   const monday = mondayOf(isDateString(one('week')) ? one('week') : today);
-  // URL でスクリーンが指定されていれば、週の上映枠もスクリーン一覧と並行して取得する（DB との往復を減らす）
+  // スクリーン一覧と週の上映枠を並行して取得
   const requestedScreen = /^\d+$/.test(one('screen')) ? one('screen') : '';
   const [screens, movies, requestedSlots] = await Promise.all([
     listScreens(),

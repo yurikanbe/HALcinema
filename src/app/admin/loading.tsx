@@ -2,10 +2,7 @@ import { AdminPageSk } from '@/components/admin/Skeletons';
 import { Bone, repeat } from '@/components/ui/Skeleton';
 import { DashboardSk } from './(console)/_dashboard/DashboardSkeleton';
 
-/**
- * ログイン直後など、ヘッダー・サイドメニューごと読み込むときの骨組み。
- * （ログイン後の画面どうしの移動では (console)/ 配下の各 loading.tsx が本文だけを差し替える）
- */
+/** ヘッダー・サイドメニューごと読み込むときの骨組み */
 export default function AdminLoading() {
   return (
     <>

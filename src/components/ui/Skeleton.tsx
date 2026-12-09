@@ -3,12 +3,10 @@ import s from './Skeleton.module.css';
 
 type Size = number | string;
 
+/** 数値を px 指定に変換する */
 const px = (v: Size | undefined) => (typeof v === 'number' ? `${v}px` : v);
 
-/**
- * 骨組みの1本（文字・画像・ボタンなどの代わりに置く棒や面）。
- * 幅・高さは数値なら px。shape で角の形を変える。
- */
+/** 骨組みの1本（数値の幅・高さは px） */
 export function Bone({
   w,
   h,
@@ -52,10 +50,7 @@ export function Bone({
   );
 }
 
-/**
- * 文章の骨組み。行ごとの幅を widths で渡す（最後の行を短くすると文章らしく見える）。
- * fontSize に合わせて行の高さが決まるので、本物の文字と同じ高さになる。
- */
+/** 文章の骨組み（行ごとの幅を widths で渡す） */
 export function BoneText({
   widths = ['100%', '92%', '64%'],
   fontSize,
@@ -76,10 +71,7 @@ export function BoneText({
   );
 }
 
-/**
- * 読み込み中の領域の外枠。支援技術には「読み込み中」と伝え、骨組みそのものは読ませない。
- * 少し遅れてふわっと出るので、すぐに読み込みが終わる画面では目に入らない。
- */
+/** 読み込み中の領域の外枠（少し遅れて表示する） */
 export function SkeletonRegion({
   label = '読み込み中',
   as: Tag = 'div',
