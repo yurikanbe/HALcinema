@@ -1,7 +1,7 @@
 import { Bone, SkeletonRegion, repeat } from '@/components/ui/Skeleton';
 import { FilmGridSk, FilterPillsSk, SectionHeadSk } from '@/components/ui/PublicSkeletons';
 import shared from '@/styles/shared.module.css';
-import s from './page.module.css';
+import s from '../page.module.css';
 
 /** 作品一覧の読み込み中 */
 export default function Loading() {

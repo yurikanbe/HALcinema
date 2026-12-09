@@ -4,8 +4,6 @@ import { loadPrices, THEATER_ID_BY_NAME, ticketPricer } from '@/lib/api/pricing'
 import { formatJstFullDate, formatJstIsoDate, formatJstTime } from '@/lib/jstDate';
 import { ensureUpcomingScreenings } from '@/lib/screeningAutoFill';
 
-import type { TheaterId } from '@/lib/theaterConfig';
-
 // 上映形式の表示名
 const FORMAT_LABEL: Record<ScreeningFormat, string> = {
   SUBTITLED: '字幕',
@@ -45,76 +43,6 @@ function screeningWhere(now: Date, movieId: string | null, date: string | null) 
     movie: { isActive: true, ...(movieId ? { slug: movieId } : {}) },
     startTime: dateRange ? { gte: dateRange.gte, lt: dateRange.lt, gt: now } : { gt: now },
   };
-}
-
-export interface ShowSummary {
-  screeningId: string;
-  movieId: string;
-  movieTitle: string;
-  poster?: string;
-  date: string;
-  time: string;
-  dateLabel: string;
-  format: string;
-  theaterId: TheaterId;
-  theaterName: string;
-  conceptName: string;
-  screen: string;
-  remainingSeats: number;
-}
-
-/** 上映中ボード用の上映回一覧（空席数つき、3劇場以外は除く） */
-export async function listUpcomingShows(): Promise<ShowSummary[]> {
-  const now = new Date();
-  await prepare(now);
-  // 1回の SQL で取得（空席数＝座席数−押さえ済み座席数）
-  const rows = await prisma.$queryRaw<
-    {
-      id: bigint;
-      start_time: Date;
-      format: ScreeningFormat;
-      slug: string;
-      title_ja: string;
-      poster_image_url: string | null;
-      screen_number: number;
-      concept_name: string;
-      theater_name: string | null;
-      remaining: number;
-    }[]
-  >`
-    SELECT sc.id, sc.start_time, sc.format::text AS format,
-           m.slug, m.title_ja, m.poster_image_url,
-           s.screen_number, s.concept_name, t.name AS theater_name,
-           (SELECT count(*)::int FROM seats se WHERE se.screen_id = s.id)
-             - (SELECT count(*)::int FROM screening_seat_locks l WHERE l.screening_id = sc.id) AS remaining
-    FROM screenings sc
-    JOIN movies m ON m.id = sc.movie_id
-    JOIN screens s ON s.id = sc.screen_id
-    LEFT JOIN theaters t ON t.id = s.theater_id
-    WHERE sc.status = 'SCHEDULED' AND m.is_active AND sc.start_time > (${now}::timestamptz AT TIME ZONE 'UTC')
-    ORDER BY sc.start_time`;
-  return rows.flatMap((row) => {
-    const theaterName = row.theater_name ?? '';
-    const theaterId = THEATER_ID_BY_NAME[theaterName];
-    if (!theaterId) return [];
-    return [
-      {
-        screeningId: row.id.toString(),
-        movieId: row.slug,
-        movieTitle: row.title_ja,
-        poster: row.poster_image_url ?? undefined,
-        date: formatJstIsoDate(row.start_time),
-        time: formatJstTime(row.start_time),
-        dateLabel: formatJstFullDate(row.start_time),
-        format: FORMAT_LABEL[row.format],
-        theaterId,
-        theaterName,
-        conceptName: row.concept_name,
-        screen: `Screen ${row.screen_number}`,
-        remainingSeats: Math.max(0, row.remaining),
-      },
-    ];
-  });
 }
 
 /** 予約画面用の上映回一覧（座席の明細・券種つき） */

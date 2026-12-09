@@ -5,10 +5,10 @@ import PageHeader from '@/components/admin/PageHeader';
 import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminPage } from '@/lib/admin/session';
-import ResultNotice from './ResultNotice';
-import ScheduleBlock from './ScheduleBlock';
-import { getWeekSchedule, listMoviesForSelect, listScreens } from './queries';
-import styles from './schedules.module.css';
+import ResultNotice from '../ResultNotice';
+import ScheduleBlock from '../ScheduleBlock';
+import { getWeekSchedule, listMoviesForSelect, listScreens } from '../queries';
+import styles from '../schedules.module.css';
 import {
   WEEKDAY_LABELS,
   addDays,
@@ -19,7 +19,7 @@ import {
   jstTimeString,
   mondayOf,
   shortDate,
-} from './time';
+} from '../time';
 
 export const metadata: Metadata = { title: '上映スケジュール' };
 

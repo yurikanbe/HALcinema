@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import newsData from '@/data/news.json';
 import type { NewsItem } from '@/types';
 import shared from '@/styles/shared.module.css';
-import NewsClient from './NewsClient';
+import NewsClient from '../NewsClient';
 
 export const metadata: Metadata = {
   title: 'HAL CINEMA | お知らせ',

@@ -1,8 +1,8 @@
 import { prisma } from '@/lib/prisma';
 import { jsonError, jsonOk } from '@/lib/api/response';
 import { getSessionUser } from '@/lib/api/session';
-import { DEV_DEMO_ACCOUNTS, DEV_DEMO_PASSWORD, isDevToolsEnabled } from '@/lib/devTools';
-import { ensureDemoUsers } from '@/lib/devDemoUsers';
+import { DEV_DEMO_ACCOUNTS, DEV_DEMO_PASSWORD } from '@/lib/devTools';
+import { canUseDevTools, ensureDemoUsers } from '@/lib/devDemoUsers';
 import { formatJstIsoDate, formatJstTime } from '@/lib/jstDate';
 
 const THEATER_ID_BY_NAME: Record<string, string> = {
@@ -19,7 +19,7 @@ const FORMAT_LABEL: Record<string, string> = {
 
 /** 開発用：デモの状態を返す */
 export async function GET() {
-  if (!isDevToolsEnabled()) {
+  if (!(await canUseDevTools())) {
     return jsonError('見つかりません', 404);
   }
 
@@ -111,7 +111,7 @@ export async function GET() {
 
 /** 開発用：デモ会員を作り直す */
 export async function POST() {
-  if (!isDevToolsEnabled()) {
+  if (!(await canUseDevTools())) {
     return jsonError('見つかりません', 404);
   }
 

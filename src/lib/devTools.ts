@@ -31,6 +31,11 @@ export const DEV_DEMO_ACCOUNTS: DevDemoAccount[] = [
   },
 ];
 
+/** デモアカウントのメールアドレスか */
+export function isDemoAccountEmail(email: string | null | undefined): boolean {
+  return !!email && DEV_DEMO_ACCOUNTS.some((account) => account.email === email);
+}
+
 /** 開発用ツールを使える環境か */
 export function isDevToolsEnabled(): boolean {
   return process.env.NODE_ENV === 'development' || process.env.ENABLE_DEV_TOOLS === 'true';

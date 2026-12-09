@@ -1,6 +1,6 @@
 import { Bone, SkeletonRegion, repeat } from '@/components/ui/Skeleton';
 import shared from '@/styles/shared.module.css';
-import s from './page.module.css';
+import s from '../page.module.css';
 
 /** マイページの読み込み中 */
 export default function Loading() {

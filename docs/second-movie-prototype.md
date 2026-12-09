@@ -32,7 +32,6 @@
 
 | パス | 内容 |
 |---|---|
-| `/now-showing` | API 上映一覧 |
 | `/mypage/notifications` | 上映終了・割引解放の受信箱 |
 | `/mypage/history/[bookingId]/after?simulateEnd=1` | アンケート → 2本目 + フード |
 | `/reserve` | 通常予約（2本目価格なし） |

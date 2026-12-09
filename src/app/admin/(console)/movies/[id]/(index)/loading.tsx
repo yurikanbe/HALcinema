@@ -1,5 +1,5 @@
 import { Bone } from '@/components/ui/Skeleton';
-import styles from '../movies.module.css';
+import styles from '../../movies.module.css';
 import { AdminPageSk, DlSk, TableSk } from '@/components/admin/Skeletons';
 
 /** 05 映画詳細の読み込み中 */

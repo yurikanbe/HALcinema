@@ -7,7 +7,7 @@ import { toJsonSafe } from '@/lib/api/response';
 import type { BookingView } from '@/lib/api/bookingTypes';
 import HistoryList from '@/components/mypage/HistoryList';
 import shared from '@/styles/shared.module.css';
-import s from './page.module.css';
+import s from '../page.module.css';
 
 export const metadata: Metadata = {
   title: 'HAL CINEMA | 予約履歴',

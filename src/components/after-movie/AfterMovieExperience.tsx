@@ -266,8 +266,8 @@ export default function AfterMovieExperience({ bookingId, simulateEnd }: AfterMo
           {recommendations.length === 0 ? (
             <div className={s.empty}>
               <p>移動時間内に間に合う別スクリーン上映は現在ありません。</p>
-              <Link href="/now-showing" className={shared.btn}>
-                上映一覧を見る
+              <Link href="/schedule" className={shared.btn}>
+                上映スケジュールを見る
               </Link>
             </div>
           ) : (

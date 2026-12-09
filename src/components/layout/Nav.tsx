@@ -7,6 +7,7 @@ import { useSession, signOut } from 'next-auth/react';
 import styles from './Nav.module.css';
 import shared from '@/styles/shared.module.css';
 import { NAV_LINKS } from '@/lib/navLinks';
+import { isDemoAccountEmail } from '@/lib/devTools';
 import SearchModal from './SearchModal';
 
 /** サイト共通のナビゲーション */
@@ -30,8 +31,10 @@ export default function Nav() {
   }, []);
 
   useEffect(() => {
+    // ナビが縮むと文書が短くなり位置がずれるので、縮む位置と戻る位置に差を付ける
     /** スクロールしたらナビの見た目を変える */
-    const onScroll = () => setScrolled(window.scrollY > 56);
+    const onScroll = () => setScrolled((prev) => (prev ? window.scrollY > 8 : window.scrollY > 96));
+    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
@@ -72,7 +75,7 @@ export default function Nav() {
             <Link href="/mypage" className={pathname === '/mypage' ? styles.navLinkActive : undefined}>
               マイページ
             </Link>
-            {process.env.NODE_ENV === 'development' && (
+            {process.env.NODE_ENV === 'development' && isDemoAccountEmail(session?.user?.email) && (
               <Link href="/dev" className={pathname === '/dev' ? styles.navLinkActive : undefined}>
                 Dev
               </Link>

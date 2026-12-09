@@ -4,7 +4,7 @@ import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import GuestLookupForm from '@/components/mypage/GuestLookupForm';
 import shared from '@/styles/shared.module.css';
-import s from './page.module.css';
+import s from '../page.module.css';
 
 export const metadata: Metadata = {
   title: 'HAL CINEMA | マイページ',

@@ -3,8 +3,8 @@ import Carousel3D from '@/components/movies/Carousel3D';
 import moviesData    from '@/data/movies.json';
 import schedulesData from '@/data/schedules.json';
 import type { Movie, ScreenSchedule } from '@/types';
-import MoviesClient from './MoviesClient';
-import s from './page.module.css';
+import MoviesClient from '../MoviesClient';
+import s from '../page.module.css';
 
 export const metadata: Metadata = {
   title: 'HAL CINEMA | 映画一覧',

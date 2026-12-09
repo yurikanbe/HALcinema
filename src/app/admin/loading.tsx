@@ -1,6 +1,4 @@
-import { AdminPageSk } from '@/components/admin/Skeletons';
-import { Bone, repeat } from '@/components/ui/Skeleton';
-import { DashboardSk } from './(console)/_dashboard/DashboardSkeleton';
+import { Bone, SkeletonRegion, repeat } from '@/components/ui/Skeleton';
 
 /** ヘッダー・サイドメニューごと読み込むときの骨組み */
 export default function AdminLoading() {
@@ -22,10 +20,12 @@ export default function AdminLoading() {
             </div>
           ))}
         </nav>
+        {/* 本文はどの画面か分からないので、見出しの位置だけ示す */}
         <main className="adm-main">
-          <AdminPageSk title="ダッシュボード" crumbs={['ダッシュボード']}>
-            <DashboardSk />
-          </AdminPageSk>
+          <SkeletonRegion label="画面を読み込んでいます">
+            <Bone w={160} h={11} />
+            <Bone w={220} h={24} style={{ marginTop: 10 }} />
+          </SkeletonRegion>
         </main>
       </div>
     </>

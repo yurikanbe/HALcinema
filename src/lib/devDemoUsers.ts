@@ -1,8 +1,16 @@
 import bcrypt from 'bcryptjs';
 import type { PrismaClient } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { auth } from '@/lib/auth';
 import { createMemberId } from '@/lib/api/authPayload';
-import { DEV_DEMO_ACCOUNTS, DEV_DEMO_PASSWORD } from '@/lib/devTools';
+import { DEV_DEMO_ACCOUNTS, DEV_DEMO_PASSWORD, isDemoAccountEmail, isDevToolsEnabled } from '@/lib/devTools';
+
+/** 開発用ツールを使えるか（開発環境で、デモアカウントでログイン中のときだけ） */
+export async function canUseDevTools(): Promise<boolean> {
+  if (!isDevToolsEnabled()) return false;
+  const session = await auth();
+  return isDemoAccountEmail(session?.user?.email);
+}
 
 /** デモユーザーを用意する（パスワードの再設定は resetPassword のときだけ） */
 export async function ensureDemoUsers(

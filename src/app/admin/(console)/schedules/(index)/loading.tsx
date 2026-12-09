@@ -1,4 +1,4 @@
-import ScheduleCalendarSk from './ScheduleCalendarSkeleton';
+import ScheduleCalendarSk from '../ScheduleCalendarSkeleton';
 import { AdminPageSk } from '@/components/admin/Skeletons';
 
 /** 08 上映スケジュール一覧の読み込み中 */

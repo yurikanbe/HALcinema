@@ -1,7 +1,7 @@
 import { Bone, BoneText, SkeletonRegion, repeat } from '@/components/ui/Skeleton';
 import { FeatureTilesSk, SectionHeadSk } from '@/components/ui/PublicSkeletons';
 import shared from '@/styles/shared.module.css';
-import s from './page.module.css';
+import s from '../page.module.css';
 
 /** トップページの読み込み中 */
 export default function Loading() {

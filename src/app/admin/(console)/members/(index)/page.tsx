@@ -8,8 +8,8 @@ import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminPage } from '@/lib/admin/session';
 import RowLink from '@/components/admin/RowLink';
-import { parsePeriod } from '../sales/period';
-import { MEMBER_STATUS_LABEL, memberQuery, parseMemberSearch, searchMembers } from './queries';
+import { parsePeriod } from '../../sales/period';
+import { MEMBER_STATUS_LABEL, memberQuery, parseMemberSearch, searchMembers } from '../queries';
 
 export const metadata: Metadata = { title: '会員一覧' };
 

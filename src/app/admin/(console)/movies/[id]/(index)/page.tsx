@@ -8,9 +8,9 @@ import { formatDate, formatDateTime } from '@/lib/admin/dates';
 import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminPage } from '@/lib/admin/session';
-import { DetailMenu, PublicToggle } from '../MovieDetailControls';
-import styles from '../movies.module.css';
-import { getMovie } from '../queries';
+import { DetailMenu, PublicToggle } from '../../MovieDetailControls';
+import styles from '../../movies.module.css';
+import { getMovie } from '../../queries';
 import RowLink from '@/components/admin/RowLink';
 
 export const metadata: Metadata = { title: '映画詳細' };

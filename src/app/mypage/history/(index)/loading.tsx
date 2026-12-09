@@ -2,7 +2,7 @@ import { BackSk, HistoryListSkeleton } from '@/components/mypage/MypageSkeletons
 import { SkeletonRegion } from '@/components/ui/Skeleton';
 import { PageHeroSk } from '@/components/ui/PublicSkeletons';
 import shared from '@/styles/shared.module.css';
-import s from './page.module.css';
+import s from '../page.module.css';
 
 /** 予約履歴の読み込み中 */
 export default function Loading() {

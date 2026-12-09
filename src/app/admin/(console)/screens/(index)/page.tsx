@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminPage } from '@/lib/admin/session';
 import RowLink from '@/components/admin/RowLink';
-import { screenTypeLabel } from './validation';
+import { screenTypeLabel } from '../validation';
 
 export const metadata: Metadata = { title: 'スクリーン一覧' };
 

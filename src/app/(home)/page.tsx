@@ -5,7 +5,7 @@ import moviesData from '@/data/movies.json';
 import newsData   from '@/data/news.json';
 import type { Movie, NewsItem } from '@/types';
 import { CATEGORY_LABEL, BADGE_CLASS } from '@/lib/newsCategories';
-import s from './page.module.css';
+import s from '../page.module.css';
 import shared from '@/styles/shared.module.css';
 
 export const metadata: Metadata = {
