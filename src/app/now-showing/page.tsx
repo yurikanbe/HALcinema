@@ -1,7 +1,12 @@
 import type { Metadata } from 'next';
-import NowShowingBoard from '@/components/NowShowingBoard';
+import { Suspense } from 'react';
+import NowShowingBoard from '@/components/movies/NowShowingBoard';
+import NowShowingBoardSkeleton from '@/components/movies/NowShowingBoardSkeleton';
 import shared from '@/styles/shared.module.css';
 import s from './page.module.css';
+
+// 空席数は常に最新を出す
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'HAL CINEMA | 上映中・近日上映',
@@ -18,7 +23,9 @@ export default function NowShowingPage() {
         </p>
       </section>
       <section className={`${shared.section} ${s.section}`}>
-        <NowShowingBoard />
+        <Suspense fallback={<NowShowingBoardSkeleton />}>
+          <NowShowingBoard />
+        </Suspense>
       </section>
     </>
   );

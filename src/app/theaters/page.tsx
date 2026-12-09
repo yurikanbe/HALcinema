@@ -8,9 +8,9 @@ import moviesData from '@/data/movies.json';
 import type { Theater, ScreenSchedule, Movie } from '@/types';
 import { useLightboxKeyboard } from '@/hooks/useLightboxKeyboard';
 import { THEATER_CONFIG } from '@/lib/theaterConfig';
-import BackToTop from '@/components/BackToTop';
-import ZoomableImage from '@/components/ZoomableImage';
-import MovieCarousel from '@/components/MovieCarousel';
+import BackToTop from '@/components/ui/BackToTop';
+import ZoomableImage from '@/components/ui/ZoomableImage';
+import MovieCarousel from '@/components/movies/MovieCarousel';
 import shared from '@/styles/shared.module.css';
 import s from './page.module.css';
 

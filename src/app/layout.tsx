@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import './globals.css';
-import Nav from '@/components/Nav';
-import Footer from '@/components/Footer';
-import AnnouncementBanner from '@/components/AnnouncementBanner';
-import RevealObserver from '@/components/RevealObserver';
-import SessionProviderWrapper from '@/components/SessionProviderWrapper';
-import PublicChrome from '@/components/PublicChrome';
+import Nav from '@/components/layout/Nav';
+import Footer from '@/components/layout/Footer';
+import AnnouncementBanner from '@/components/layout/AnnouncementBanner';
+import RevealObserver from '@/components/layout/RevealObserver';
+import SessionProviderWrapper from '@/components/layout/SessionProviderWrapper';
+import PublicChrome from '@/components/layout/PublicChrome';
 
 export const metadata: Metadata = {
   title: 'HAL CINEMA | Dive into Cinema',

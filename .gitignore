@@ -87,3 +87,6 @@ Desktop.ini
 
 # 管理画面からアップロードした画像（映画情報管理システム）
 /uploads
+
+# pnpm のロックファイル（チームは npm を使う）
+pnpm-lock.yaml

@@ -105,29 +105,33 @@ export async function searchReservations(s: ReservationSearch): Promise<{ items:
       : {}),
   };
 
-  const total = await prisma.booking.count({ where });
+  /** 指定ページの一覧を取得する */
+  const findPage = (p: number) =>
+    prisma.booking.findMany({
+      where,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      skip: (p - 1) * RESERVATION_PAGE_SIZE,
+      take: RESERVATION_PAGE_SIZE,
+      select: {
+        id: true,
+        bookingNumber: true,
+        createdAt: true,
+        userId: true,
+        guestName: true,
+        totalAmount: true,
+        status: true,
+        user: { select: { name: true } },
+        screening: { select: { startTime: true, movie: { select: { titleJa: true } }, screen: { select: { conceptName: true } } } },
+        bookingSeats: { select: { seat: { select: { rowLabel: true, seatNumber: true } } }, orderBy: { id: 'asc' } },
+        requestedSeatMoves: { where: { status: 'APPROVED' }, select: { id: true }, take: 1 },
+        targetedSeatMoves: { where: { status: 'APPROVED' }, select: { id: true }, take: 1 },
+      },
+    });
+  // 件数と一覧を並行して取得
+  const [total, firstRows] = await Promise.all([prisma.booking.count({ where }), findPage(s.page)]);
   const totalPages = Math.max(1, Math.ceil(total / RESERVATION_PAGE_SIZE));
   const page = Math.min(s.page, totalPages);
-  const rows = await prisma.booking.findMany({
-    where,
-    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-    skip: (page - 1) * RESERVATION_PAGE_SIZE,
-    take: RESERVATION_PAGE_SIZE,
-    select: {
-      id: true,
-      bookingNumber: true,
-      createdAt: true,
-      userId: true,
-      guestName: true,
-      totalAmount: true,
-      status: true,
-      user: { select: { name: true } },
-      screening: { select: { startTime: true, movie: { select: { titleJa: true } }, screen: { select: { conceptName: true } } } },
-      bookingSeats: { select: { seat: { select: { rowLabel: true, seatNumber: true } } }, orderBy: { id: 'asc' } },
-      requestedSeatMoves: { where: { status: 'APPROVED' }, select: { id: true }, take: 1 },
-      targetedSeatMoves: { where: { status: 'APPROVED' }, select: { id: true }, take: 1 },
-    },
-  });
+  const rows = page === s.page ? firstRows : await findPage(page);
 
   return {
     total,
@@ -204,20 +208,23 @@ export async function getMemberSeatMoves(userId: string): Promise<SeatMoveRow[]>
 export async function getReservationDetail(idText: string) {
   if (!/^\d+$/.test(idText)) return null;
   const id = BigInt(idText);
-  const booking = await prisma.booking.findUnique({
-    where: { id },
-    include: {
-      user: { select: { id: true, memberId: true, name: true, email: true } },
-      parentBooking: { select: { bookingNumber: true } },
-      screening: { include: { movie: { select: { titleJa: true } }, screen: { select: { conceptName: true } } } },
-      bookingSeats: { orderBy: { id: 'asc' }, include: { seat: true, ticketType: { select: { nameJa: true } } } },
-    },
-  });
+  // 座席交換履歴を並行して取得
+  const [booking, moves] = await Promise.all([
+    prisma.booking.findUnique({
+      where: { id },
+      include: {
+        user: { select: { id: true, memberId: true, name: true, email: true } },
+        parentBooking: { select: { bookingNumber: true } },
+        screening: { include: { movie: { select: { titleJa: true } }, screen: { select: { conceptName: true } } } },
+        bookingSeats: { orderBy: { id: 'asc' }, include: { seat: true, ticketType: { select: { nameJa: true } } } },
+      },
+    }),
+    prisma.seatMoveRequest.findMany({
+      where: { status: 'APPROVED', OR: [{ requesterBookingId: id }, { targetBookingId: id }] },
+      orderBy: [{ respondedAt: 'desc' }, { id: 'desc' }],
+      select: moveSelect,
+    }),
+  ]);
   if (!booking) return null;
-  const moves = await prisma.seatMoveRequest.findMany({
-    where: { status: 'APPROVED', OR: [{ requesterBookingId: id }, { targetBookingId: id }] },
-    orderBy: [{ respondedAt: 'desc' }, { id: 'desc' }],
-    select: moveSelect,
-  });
   return { booking, seatMoves: moves.map((m) => toSeatMoveRow(m, m.requesterBookingId === id)) };
 }

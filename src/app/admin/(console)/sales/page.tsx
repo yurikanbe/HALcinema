@@ -5,7 +5,7 @@ import { Message } from '@/components/admin/Message';
 import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminPage } from '@/lib/admin/session';
-import RowLink from '../movies/RowLink';
+import RowLink from '@/components/admin/RowLink';
 import BarChart from './BarChart';
 import { daysBetween, parsePeriod, presets } from './period';
 import { getSalesSummary } from './summary';

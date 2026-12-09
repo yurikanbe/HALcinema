@@ -3,7 +3,7 @@ import PageHeader from '@/components/admin/PageHeader';
 import { prisma } from '@/lib/prisma';
 import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminPage } from '@/lib/admin/session';
-import RowLink from '../movies/RowLink';
+import RowLink from '@/components/admin/RowLink';
 import { screenTypeLabel } from './validation';
 
 export const metadata: Metadata = { title: 'スクリーン一覧' };

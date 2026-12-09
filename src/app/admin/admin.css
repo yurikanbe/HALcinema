@@ -23,6 +23,9 @@
   --adm-green: #2e7d4f;
   --adm-green-soft: #e4f3ea;
   --adm-gray-soft: #eef0f3;
+  /* スケルトン表示（components/ui/Skeleton）の色 */
+  --sk-base: #e6eaf0;
+  --sk-shine: rgba(255, 255, 255, 0.85);
 
   position: relative;
   z-index: 1;

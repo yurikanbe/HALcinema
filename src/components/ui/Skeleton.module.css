@@ -1,0 +1,97 @@
+/* スケルトン表示（光の帯は画面全体で1本を共有する） */
+.region {
+  animation: skIn 0.3s ease-out 0.08s both;
+}
+
+.bone {
+  --_base: var(--sk-base, rgba(16, 45, 92, 0.075));
+  --_shine: var(--sk-shine, rgba(227, 199, 136, 0.32));
+  display: block;
+  flex-shrink: 0;
+  max-width: 100%;
+  border-radius: 6px;
+  background-color: var(--_base);
+  background-image: linear-gradient(
+    100deg,
+    transparent 0%,
+    transparent 40%,
+    var(--_shine) 50%,
+    transparent 60%,
+    transparent 100%
+  );
+  background-size: 200vw 100%;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  animation: skSweep 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* 文字の行の高さに合わせて上下に余白をとる骨組み（行間を保つ） */
+.text {
+  margin: 0.35em 0;
+  height: 0.8em;
+  border-radius: 4px;
+}
+
+.inline {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.circle {
+  border-radius: 50%;
+}
+
+.pill {
+  border-radius: 999px;
+}
+
+/* 暗い背景（上映中ボード・お知らせの特集カードなど）の上に置くとき */
+.onDark {
+  --_base: var(--sk-dark-base, rgba(255, 255, 255, 0.09));
+  --_shine: var(--sk-dark-shine, rgba(227, 199, 136, 0.22));
+}
+
+.textBlock {
+  display: grid;
+  width: 100%;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@keyframes skSweep {
+  from {
+    background-position: 100vw 0;
+  }
+  to {
+    background-position: -100vw 0;
+  }
+}
+
+@keyframes skIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bone {
+    animation: none;
+    background-image: none;
+  }
+  .region {
+    animation: none;
+  }
+}

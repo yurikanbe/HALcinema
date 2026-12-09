@@ -10,12 +10,10 @@ export const metadata: Metadata = { title: '料金設定' };
 export default async function Page() {
   await requireAdminPage({ adminOnly: true });
   // マイグレーションとシードで作成済み。なければ既定値で作る
-  const row = await prisma.priceSetting.upsert({
-    where: { id: 1 },
-    create: { id: 1 },
-    update: {},
-    include: { updatedBy: { select: { name: true } } },
-  });
+  const include = { updatedBy: { select: { name: true } } } as const;
+  const row =
+    (await prisma.priceSetting.findUnique({ where: { id: 1 }, include })) ??
+    (await prisma.priceSetting.upsert({ where: { id: 1 }, create: { id: 1 }, update: {}, include }));
 
   return (
     <>

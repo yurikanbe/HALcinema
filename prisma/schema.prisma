@@ -5,7 +5,9 @@
 // Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
 
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  // 関連（include / select の入れ子）を JOIN で1回のクエリにまとめて取得する。DB が遠く1往復が重いため
+  previewFeatures = ["relationJoins"]
 }
 
 datasource db {

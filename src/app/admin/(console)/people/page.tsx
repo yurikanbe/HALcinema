@@ -7,7 +7,7 @@ import { CREATOR_ROLE_LABEL } from '@/lib/admin/constants';
 import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminPage } from '@/lib/admin/session';
-import RowLink from '../movies/RowLink';
+import RowLink from '@/components/admin/RowLink';
 
 export const metadata: Metadata = { title: '人物一覧' };
 

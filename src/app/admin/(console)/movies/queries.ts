@@ -118,26 +118,29 @@ export async function searchMovies(s: MovieSearch): Promise<{ items: MovieRow[];
   if (s.pub !== 'all') and.push({ isActive: s.pub === 'public' });
   const where: Prisma.MovieWhereInput = { AND: and };
 
-  const total = await prisma.movie.count({ where });
+  /** 指定ページの一覧を取得する */
+  const findPage = (p: number) =>
+    prisma.movie.findMany({
+      where,
+      orderBy: orderBy(s),
+      skip: (p - 1) * MOVIE_PAGE_SIZE,
+      take: MOVIE_PAGE_SIZE,
+      select: {
+        id: true,
+        posterImageUrl: true,
+        titleJa: true,
+        durationMinutes: true,
+        releaseDate: true,
+        ageRating: true,
+        isActive: true,
+        creators: { where: { role: 'DIRECTOR' }, orderBy: { creatorId: 'asc' }, select: { creator: { select: { name: true } } } },
+      },
+    });
+  // 件数と一覧を並行して取得
+  const [total, firstRows] = await Promise.all([prisma.movie.count({ where }), findPage(s.page)]);
   const totalPages = Math.max(1, Math.ceil(total / MOVIE_PAGE_SIZE));
   const page = Math.min(s.page, totalPages);
-
-  const rows = await prisma.movie.findMany({
-    where,
-    orderBy: orderBy(s),
-    skip: (page - 1) * MOVIE_PAGE_SIZE,
-    take: MOVIE_PAGE_SIZE,
-    select: {
-      id: true,
-      posterImageUrl: true,
-      titleJa: true,
-      durationMinutes: true,
-      releaseDate: true,
-      ageRating: true,
-      isActive: true,
-      creators: { where: { role: 'DIRECTOR' }, orderBy: { creatorId: 'asc' }, select: { creator: { select: { name: true } } } },
-    },
-  });
+  const rows = page === s.page ? firstRows : await findPage(page);
 
   return {
     total,

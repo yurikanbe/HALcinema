@@ -4,8 +4,8 @@ import { notFound, redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { asBigIntId } from '@/lib/api/bookingPayload';
-import AfterMovieExperience from '@/components/AfterMovieExperience';
-import ConcessionOrderPanel from '@/components/ConcessionOrderPanel';
+import AfterMovieExperience from '@/components/after-movie/AfterMovieExperience';
+import ConcessionOrderPanel from '@/components/after-movie/ConcessionOrderPanel';
 import shared from '@/styles/shared.module.css';
 import s from './page.module.css';
 

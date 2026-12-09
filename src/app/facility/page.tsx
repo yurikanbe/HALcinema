@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import ZoomableImage from '@/components/ZoomableImage';
+import ZoomableImage from '@/components/ui/ZoomableImage';
 import shared from '@/styles/shared.module.css';
 import s from './page.module.css';
 

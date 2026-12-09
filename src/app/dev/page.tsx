@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import DevLabPanel from '@/components/DevLabPanel';
+import DevLabPanel from '@/components/dev/DevLabPanel';
 import { isDevToolsEnabled } from '@/lib/devTools';
 import shared from '@/styles/shared.module.css';
 

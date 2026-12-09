@@ -6,7 +6,7 @@ import { prisma } from '@/lib/prisma';
 import { toJsonSafe } from '@/lib/api/response';
 import { asBigIntId } from '@/lib/api/bookingPayload';
 import type { BookingView } from '@/lib/api/bookingTypes';
-import TicketCard from '@/components/TicketCard';
+import TicketCard from '@/components/mypage/TicketCard';
 import shared from '@/styles/shared.module.css';
 import s from './page.module.css';
 

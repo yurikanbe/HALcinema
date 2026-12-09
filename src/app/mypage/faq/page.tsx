@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import FaqList from '@/components/FaqList';
+import FaqList from '@/components/mypage/FaqList';
 import shared from '@/styles/shared.module.css';
 import s from './page.module.css';
 

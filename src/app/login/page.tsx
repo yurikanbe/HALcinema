@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import LoginForm from '@/components/LoginForm';
+import LoginForm from '@/components/auth/LoginForm';
 import shared from '@/styles/shared.module.css';
 import s from './page.module.css';
 

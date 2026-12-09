@@ -116,6 +116,8 @@ export async function getSecondMovieRecommendations(params: {
   );
 
   const screenings = await prisma.screening.findMany({
+    // JOIN だと極端に遅いため、関連ごとに読む
+    relationLoadStrategy: 'query',
     where: {
       status: 'SCHEDULED',
       startTime: { gt: now },

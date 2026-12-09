@@ -4,7 +4,7 @@ import moviesData    from '@/data/movies.json';
 import schedulesData from '@/data/schedules.json';
 import type { Movie, ScreenSchedule } from '@/types';
 import { notFound } from 'next/navigation';
-import PosterLightbox from '@/components/PosterLightbox';
+import PosterLightbox from '@/components/ui/PosterLightbox';
 import shared from '@/styles/shared.module.css';
 import s from './page.module.css';
 import { buildReserveUrl } from '@/lib/reserveData';

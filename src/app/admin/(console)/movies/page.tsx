@@ -15,7 +15,7 @@ import {
   searchMovies,
   type MovieSearch,
 } from './queries';
-import RowLink from './RowLink';
+import RowLink from '@/components/admin/RowLink';
 
 export const metadata: Metadata = { title: '映画一覧' };
 
