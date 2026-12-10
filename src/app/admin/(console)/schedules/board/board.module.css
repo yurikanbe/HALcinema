@@ -28,9 +28,8 @@
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 220px;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
-  align-items: start;
 }
 
 .scroller {
@@ -198,10 +197,6 @@
 }
 
 .palette {
-  position: sticky;
-  top: 12px;
-  max-height: 70vh;
-  overflow-y: auto;
   padding: 10px;
   border: 1px solid var(--adm-line);
   background: #fff;
@@ -214,6 +209,7 @@
 
 .paletteList {
   display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 6px;
   margin: 0;
   padding: 0;
@@ -273,10 +269,4 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   pointer-events: none;
-}
-
-@media (max-width: 900px) {
-  .layout {
-    grid-template-columns: 1fr;
-  }
 }

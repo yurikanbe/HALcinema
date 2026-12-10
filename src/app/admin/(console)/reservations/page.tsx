@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import DetailModal from '@/components/admin/DetailModal';
 import PageHeader from '@/components/admin/PageHeader';
 import Pager from '@/components/admin/Pager';
 import { Message } from '@/components/admin/Message';
@@ -156,120 +157,109 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
       {period.error && <Message id="E0060" />}
 
-      {detail ? (
-        <div className="adm-two-col">
-          <div>{table}</div>
-          <aside className="adm-panel" aria-label="予約の詳細">
-            <div className="adm-title-row" style={{ marginBottom: 8 }}>
-              <h2 className="adm-section-title" style={{ margin: 0 }}>
-                予約の詳細
-              </h2>
-              <Link href={closeHref} className="adm-btn adm-btn--small" scroll={false}>
-                閉じる
-              </Link>
-            </div>
-            <dl className="adm-dl">
-              <dt>予約番号</dt>
-              <dd>{detail.booking.bookingNumber}</dd>
-              <dt>予約状態</dt>
-              <dd>
-                <span className={`adm-badge ${BOOKING_STATUS_BADGE[detail.booking.status]}`}>{BOOKING_STATUS_LABEL[detail.booking.status]}</span>
-              </dd>
-              <dt>予約日時</dt>
-              <dd>{formatDateTime(detail.booking.createdAt)}</dd>
-              <dt>会員</dt>
-              <dd>
-                {detail.booking.user ? (
-                  <>
-                    <Link href={memberHref(detail.booking.user.id)} className="adm-link">
-                      {detail.booking.user.name}
-                    </Link>
-                    （{detail.booking.user.memberId}）<br />
-                    {detail.booking.user.email}
-                  </>
-                ) : (
-                  <>
-                    {detail.booking.guestName}（ゲスト）
-                    <br />
-                    {detail.booking.guestEmail ?? '—'}
-                    {detail.booking.guestPhone && (
-                      <>
-                        <br />
-                        {detail.booking.guestPhone}
-                      </>
-                    )}
-                  </>
-                )}
-              </dd>
-              <dt>作品</dt>
-              <dd>{detail.booking.screening.movie.titleJa}</dd>
-              <dt>上映日時</dt>
-              <dd>{formatDateTime(detail.booking.screening.startTime)}</dd>
-              <dt>スクリーン</dt>
-              <dd>{detail.booking.screening.screen.conceptName}</dd>
-              <dt>座席</dt>
-              <dd>
-                {detail.booking.bookingSeats.length === 0
-                  ? '—'
-                  : detail.booking.bookingSeats.map((b) => (
-                      <div key={b.id.toString()}>
-                        {seatLabel(b.seat)}　{b.ticketType.nameJa}　{yen.format(b.unitPrice)}円
-                      </div>
-                    ))}
-              </dd>
-              <dt>金額</dt>
-              <dd>{yen.format(detail.booking.totalAmount)}円</dd>
-              <dt>支払い方法</dt>
-              <dd>{detail.booking.paymentMethod ? PAYMENT_METHOD[detail.booking.paymentMethod] : '—'}</dd>
-              <dt>支払い状態</dt>
-              <dd>{PAYMENT_STATUS[detail.booking.paymentStatus]}</dd>
-              <dt>2本目割引</dt>
-              <dd>{detail.booking.isSecondMovie ? `あり（1本目の予約番号：${detail.booking.parentBooking?.bookingNumber ?? '—'}）` : 'なし'}</dd>
-              <dt>入場</dt>
-              <dd>{detail.booking.checkedInAt ? formatDateTime(detail.booking.checkedInAt) : '未入場'}</dd>
-              {detail.booking.cancelledAt && (
+      {table}
+      {detail && (
+        // 予約が変わったら開き直す
+        <DetailModal key={detail.booking.bookingNumber} title="予約の詳細" closeHref={closeHref}>
+          <dl className="adm-dl">
+            <dt>予約番号</dt>
+            <dd>{detail.booking.bookingNumber}</dd>
+            <dt>予約状態</dt>
+            <dd>
+              <span className={`adm-badge ${BOOKING_STATUS_BADGE[detail.booking.status]}`}>{BOOKING_STATUS_LABEL[detail.booking.status]}</span>
+            </dd>
+            <dt>予約日時</dt>
+            <dd>{formatDateTime(detail.booking.createdAt)}</dd>
+            <dt>会員</dt>
+            <dd>
+              {detail.booking.user ? (
                 <>
-                  <dt>キャンセル日時</dt>
-                  <dd>{formatDateTime(detail.booking.cancelledAt)}</dd>
+                  <Link href={memberHref(detail.booking.user.id)} className="adm-link">
+                    {detail.booking.user.name}
+                  </Link>
+                  （{detail.booking.user.memberId}）<br />
+                  {detail.booking.user.email}
+                </>
+              ) : (
+                <>
+                  {detail.booking.guestName}（ゲスト）
+                  <br />
+                  {detail.booking.guestEmail ?? '—'}
+                  {detail.booking.guestPhone && (
+                    <>
+                      <br />
+                      {detail.booking.guestPhone}
+                    </>
+                  )}
                 </>
               )}
-            </dl>
-
-            <h3 className="adm-section-title">座席交換の履歴</h3>
-            {detail.seatMoves.length === 0 ? (
-              <p className="adm-muted">{msg('I0006')}</p>
-            ) : (
-              <div className="adm-table-wrap">
-                <table className="adm-table">
-                  <thead>
-                    <tr>
-                      <th>日時</th>
-                      <th>役割</th>
-                      <th>座席</th>
-                      <th className="num">金額</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {detail.seatMoves.map((m) => (
-                      <tr key={m.id}>
-                        <td>{formatDateTime(m.at)}</td>
-                        <td>{m.role}</td>
-                        <td>
-                          {m.before} → {m.after}
-                        </td>
-                        <td className="num">
-                          {m.amountLabel} {yen.format(m.amount)}円
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+            </dd>
+            <dt>作品</dt>
+            <dd>{detail.booking.screening.movie.titleJa}</dd>
+            <dt>上映日時</dt>
+            <dd>{formatDateTime(detail.booking.screening.startTime)}</dd>
+            <dt>スクリーン</dt>
+            <dd>{detail.booking.screening.screen.conceptName}</dd>
+            <dt>座席</dt>
+            <dd>
+              {detail.booking.bookingSeats.length === 0
+                ? '—'
+                : detail.booking.bookingSeats.map((b) => (
+                    <div key={b.id.toString()}>
+                      {seatLabel(b.seat)}　{b.ticketType.nameJa}　{yen.format(b.unitPrice)}円
+                    </div>
+                  ))}
+            </dd>
+            <dt>金額</dt>
+            <dd>{yen.format(detail.booking.totalAmount)}円</dd>
+            <dt>支払い方法</dt>
+            <dd>{detail.booking.paymentMethod ? PAYMENT_METHOD[detail.booking.paymentMethod] : '—'}</dd>
+            <dt>支払い状態</dt>
+            <dd>{PAYMENT_STATUS[detail.booking.paymentStatus]}</dd>
+            <dt>2本目割引</dt>
+            <dd>{detail.booking.isSecondMovie ? `あり（1本目の予約番号：${detail.booking.parentBooking?.bookingNumber ?? '—'}）` : 'なし'}</dd>
+            <dt>入場</dt>
+            <dd>{detail.booking.checkedInAt ? formatDateTime(detail.booking.checkedInAt) : '未入場'}</dd>
+            {detail.booking.cancelledAt && (
+              <>
+                <dt>キャンセル日時</dt>
+                <dd>{formatDateTime(detail.booking.cancelledAt)}</dd>
+              </>
             )}
-          </aside>
-        </div>
-      ) : (
-        table
+          </dl>
+
+          <h3 className="adm-section-title">座席交換の履歴</h3>
+          {detail.seatMoves.length === 0 ? (
+            <p className="adm-muted">{msg('I0006')}</p>
+          ) : (
+            <div className="adm-table-wrap">
+              <table className="adm-table">
+                <thead>
+                  <tr>
+                    <th>日時</th>
+                    <th>役割</th>
+                    <th>座席</th>
+                    <th className="num">金額</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {detail.seatMoves.map((m) => (
+                    <tr key={m.id}>
+                      <td>{formatDateTime(m.at)}</td>
+                      <td>{m.role}</td>
+                      <td>
+                        {m.before} → {m.after}
+                      </td>
+                      <td className="num">
+                        {m.amountLabel} {yen.format(m.amount)}円
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </DetailModal>
       )}
     </>
   );

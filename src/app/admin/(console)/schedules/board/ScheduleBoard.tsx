@@ -254,7 +254,7 @@ export default function ScheduleBoard({
       {editable && (
         <div className={styles.toolbar}>
           <p className={styles.help}>
-            上映をドラッグすると時刻（5分刻み）とスクリーンを変えられます。右の作品は、スクリーンへドラッグするか、クリックしてから置く場所をクリックすると追加できます。
+            上映をドラッグすると時刻（5分刻み）とスクリーンを変えられます。下の作品は、スクリーンへドラッグするか、クリックしてから置く場所をクリックすると追加できます。
             予約のある上映（灰色）は動かせません。
           </p>
           <span className={styles.summary}>

@@ -7,6 +7,7 @@ import AnnouncementBanner from '@/components/layout/AnnouncementBanner';
 import RevealObserver from '@/components/layout/RevealObserver';
 import SessionProviderWrapper from '@/components/layout/SessionProviderWrapper';
 import PublicChrome from '@/components/layout/PublicChrome';
+import ScrollToTop from '@/components/layout/ScrollToTop';
 
 // フォントはビルド時に取り込み、このサイトから配信する（Google への問い合わせで表示が止まらない）
 const mincho = Zen_Old_Mincho({
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ja" className={`${mincho.variable} ${barlow.variable}`}>
       <body>
+        <ScrollToTop />
         <SessionProviderWrapper>
           {/* /admin（映画情報管理システム）では予約サイトのヘッダー・背景を出さない */}
           <PublicChrome nav={<Nav />} banner={<AnnouncementBanner />} reveal={<RevealObserver />} footer={<Footer />}>

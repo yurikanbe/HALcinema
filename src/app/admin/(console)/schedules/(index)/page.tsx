@@ -8,6 +8,7 @@ import { requireAdminPage } from '@/lib/admin/session';
 import { autoFillSchedules } from '../actions';
 import ResultNotice from '../ResultNotice';
 import ScheduleBlock from '../ScheduleBlock';
+import ScheduleFilter from '../ScheduleFilter';
 import { getWeekSchedule, listMoviesForSelect, listScreens } from '../queries';
 import styles from '../schedules.module.css';
 import {
@@ -135,32 +136,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <span className={styles.weekLabel}>
           {shortDate(days[0])} 〜 {shortDate(days[6])}
         </span>
-        {/* 日付を選ぶと、その日を含む週を表示する。映画の絞り込みも同じフォームで行う */}
-        <form method="get" action={adminRoutes.schedules()} className="adm-search" style={{ margin: 0 }}>
-          {screen && <input type="hidden" name="screen" value={screen.id} />}
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="week">
-              日付を選ぶ
-            </label>
-            <input id="week" name="week" type="date" className="adm-input" defaultValue={monday} />
-          </div>
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="movie">
-              映画で絞り込み
-            </label>
-            <select id="movie" name="movie" className="adm-select" defaultValue={movieId}>
-              <option value="">すべて</option>
-              {movies.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.title}
-                </option>
-              ))}
-            </select>
-          </div>
-          <button type="submit" className="adm-btn">
-            表示
-          </button>
-        </form>
+        {/* 日付を選ぶと、その日を含む週を表示する。映画でも絞り込める */}
+        <ScheduleFilter
+          key={`${monday}-${movieId}`}
+          screenId={screen?.id}
+          week={monday}
+          movieId={movieId}
+          movies={movies.map((m) => ({ id: m.id, title: m.title }))}
+        />
       </div>
 
       {slots.length === 0 && <p className="adm-empty">{msg('I0005')}</p>}
