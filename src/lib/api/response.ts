@@ -18,6 +18,19 @@ export function jsonError(message: string, status = 400, details?: unknown) {
   return NextResponse.json({ error: message, details }, { status });
 }
 
+/** お客様に見せてよい例外の文面か（自前で投げた Error だけ。DB などの内部エラーは除く） */
+function isUserFacing(error: unknown): error is Error {
+  if (!(error instanceof Error)) return false;
+  return error.constructor === Error || error instanceof InvalidIdError || error.name === 'SeatMoveGuardError';
+}
+
+/** 例外を画面に出す文面にする（内部エラーはログに残し、決まった文面にする） */
+export function userMessage(error: unknown, fallback: string): string {
+  if (isUserFacing(error)) return error.message;
+  console.error('[api]', error);
+  return fallback;
+}
+
 /** ルートハンドラーで不正な ID が見つかったら、500 ではなく 400 を返す */
 export function withInvalidId<A extends unknown[]>(handler: (...args: A) => Promise<Response>) {
   return async (...args: A): Promise<Response> => {

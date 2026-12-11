@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { asBigIntId } from '@/lib/api/bookingPayload';
-import { jsonError, jsonOk, withInvalidId } from '@/lib/api/response';
+import { jsonError, jsonOk, withInvalidId, userMessage } from '@/lib/api/response';
 import { getSessionUser } from '@/lib/api/session';
 import { recalculateBookingTotalAmount, refundInactiveMoveFeesForBooking } from '@/lib/api/seatMoveService';
 
@@ -53,7 +53,7 @@ export const DELETE = withInvalidId(async (_request: Request, context: RouteCont
 
     return jsonOk(result);
   } catch (error) {
-    const message = error instanceof Error ? error.message : '取り消しに失敗しました';
+    const message = userMessage(error, '取り消しに失敗しました');
     const status = message.includes('権限') ? 403 : message.includes('見つかりません') ? 404 : 400;
     return jsonError(message, status);
   }

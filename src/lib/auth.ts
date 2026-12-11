@@ -58,7 +58,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const password = typeof credentials?.password === 'string' ? credentials.password : '';
         if (!email || !password) return null;
         // 同じ接続元からの総当たりを防ぐ（10分に20回まで）
-        if (!allowRequest(`login:${await clientIp(request.headers)}`, 20, 10 * 60 * 1000)) {
+        if (!(await allowRequest(`login:${await clientIp(request.headers)}`, 20, 10 * 60 * 1000))) {
           throw new MemberSigninError('rate_limited');
         }
 

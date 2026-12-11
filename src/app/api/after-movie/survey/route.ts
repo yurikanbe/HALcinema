@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { asBigIntId } from '@/lib/api/bookingPayload';
-import { jsonError, jsonOk, withInvalidId } from '@/lib/api/response';
+import { jsonError, jsonOk, withInvalidId, userMessage } from '@/lib/api/response';
 import { getSessionUser } from '@/lib/api/session';
 import { userWatchedFirstMovieToday } from '@/lib/api/secondMovieService';
 import { AFTER_MOVIE_SURVEY, type AfterMovieSurveyAnswers } from '@/lib/afterMovieSurvey';
@@ -28,7 +28,7 @@ export const POST = withInvalidId(async (request: Request) => {
   try {
     bookingId = asBigIntId(payload.bookingId, 'bookingId');
   } catch (error) {
-    return jsonError(error instanceof Error ? error.message : '予約の指定が正しくありません', 400);
+    return jsonError(userMessage(error, '予約の指定が正しくありません'), 400);
   }
 
   const answers = payload.answers ?? {};

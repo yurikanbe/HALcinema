@@ -3,7 +3,7 @@ import { after } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { canAccessBooking } from '@/lib/api/bookingAccess';
 import { asBigIntId } from '@/lib/api/bookingPayload';
-import { jsonError, jsonOk, withInvalidId } from '@/lib/api/response';
+import { jsonError, jsonOk, withInvalidId, userMessage } from '@/lib/api/response';
 import { appBaseUrl } from '@/lib/appBaseUrl';
 import { sendBookingConfirmation } from '@/lib/bookingMail';
 
@@ -104,6 +104,6 @@ export const POST = withInvalidId(async (request: Request, context: RouteContext
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
       return jsonError('この決済はすでに処理されています', 409);
     }
-    return jsonError(error instanceof Error ? error.message : '決済に失敗しました', 400);
+    return jsonError(userMessage(error, '決済に失敗しました'), 400);
   }
 });

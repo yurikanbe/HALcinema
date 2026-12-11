@@ -1,6 +1,20 @@
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { toDateInputValue } from '@/lib/admin/dates';
 import { addDays, jstDateTime } from './time';
+
+/** まだ有効な座席の確保（確定済み、または期限内の仮押さえ） */
+export function activeLockWhere(now: Date): Prisma.ScreeningSeatLockWhereInput {
+  return { OR: [{ status: 'CONFIRMED' }, { status: 'HELD', OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] }] };
+}
+
+/** 上映を動かせなくする予約の数え方（確定した予約の席と、有効な座席の確保） */
+export function lockingCounts(now: Date) {
+  return {
+    bookingSeats: { where: { booking: { status: 'CONFIRMED' as const } } },
+    screeningSeatLocks: { where: activeLockWhere(now) },
+  };
+}
 
 export interface ScreenOption {
   id: string;
@@ -139,7 +153,7 @@ export async function getBoardData(theaterName: string, theaterType: string, dat
         endTime: true,
         movie: { select: { titleJa: true } },
         screen: { select: { seatCount: true } },
-        _count: { select: { bookingSeats: { where: { booking: { status: 'CONFIRMED' } } }, screeningSeatLocks: true } },
+        _count: { select: lockingCounts(new Date()) },
       },
     }),
     prisma.movie.findMany({

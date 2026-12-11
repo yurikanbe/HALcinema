@@ -28,7 +28,7 @@ export async function sendMemberResetMailAction(
   const email = String(formData.get('email') ?? '').trim();
   if (!email || !isEmail(email)) return { error: 'メールアドレスを正しく入力してください。' };
   // 同じ接続元からの大量送信を防ぐ（10分に5回まで）
-  if (!allowRequest(`reset-mail:${await clientIp()}`, 5, 10 * 60 * 1000)) return { error: TOO_MANY_REQUESTS };
+  if (!(await allowRequest(`reset-mail:${await clientIp()}`, 5, 10 * 60 * 1000))) return { error: TOO_MANY_REQUESTS };
 
   const user = await prisma.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' } } });
   if (!user || user.role !== 'MEMBER' || user.status !== 'ACTIVE') return { info: SENT_MESSAGE };

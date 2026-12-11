@@ -1,15 +1,21 @@
 import { Prisma, type BookingStatus, type PaymentStatus } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { assertCreateBookingPayload, asBigIntId, createBookingNumber } from '@/lib/api/bookingPayload';
-import { jsonError, jsonOk, withInvalidId } from '@/lib/api/response';
+import { jsonError, jsonOk, withInvalidId, userMessage } from '@/lib/api/response';
 import { loadPrices, seatPrice, ticketPricer } from '@/lib/api/pricing';
 import { getSessionUser } from '@/lib/api/session';
+import { allowRequest, clientIp, TOO_MANY_REQUESTS } from '@/lib/api/rateLimit';
 import {
   addMinutes,
   HOLD_MINUTES,
   linkPendingMovesToBooking,
   recalculateBookingTotalAmount,
 } from '@/lib/api/seatMoveService';
+
+// 席の押さえすぎを防ぐ回数制限（10分あたり。ゲストは接続元ごと、会員は会員ごと）
+const HOLD_WINDOW_MS = 10 * 60 * 1000;
+const GUEST_HOLDS_PER_WINDOW = 5;
+const MEMBER_HOLDS_PER_WINDOW = 20;
 
 /** ログイン中の会員の予約一覧を返す */
 export const GET = withInvalidId(async () => {
@@ -53,13 +59,20 @@ export const POST = withInvalidId(async (request: Request) => {
   try {
     payload = assertCreateBookingPayload(await request.json());
   } catch (error) {
-    return jsonError(error instanceof Error ? error.message : 'リクエストの形式が正しくありません', 400);
+    return jsonError(userMessage(error, 'リクエストの形式が正しくありません'), 400);
   }
 
   const now = new Date();
   const screeningId = asBigIntId(payload.screeningId, 'screeningId');
   const sessionUser = await getSessionUser();
   const userId = sessionUser?.id ?? null;
+
+  // 仮押さえを繰り返して空席をなくされないよう、作れる回数を絞る
+  const holdKey = userId ? `hold:user:${userId}` : `hold:guest:${await clientIp(request.headers)}`;
+  const holdLimit = userId ? MEMBER_HOLDS_PER_WINDOW : GUEST_HOLDS_PER_WINDOW;
+  if (!(await allowRequest(holdKey, holdLimit, HOLD_WINDOW_MS))) {
+    return jsonError(TOO_MANY_REQUESTS, 429);
+  }
 
   if (!userId) {
     if (!payload.guestName?.trim()) return jsonError('ご予約者様のお名前を入力してください', 400);
@@ -428,6 +441,6 @@ export const POST = withInvalidId(async (request: Request) => {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
       return jsonError('選択した席の一部は、すでに他のお客様が確保しています', 409);
     }
-    return jsonError(error instanceof Error ? error.message : '予約の作成に失敗しました', 400);
+    return jsonError(userMessage(error, '予約の作成に失敗しました'), 400);
   }
 });

@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { asBigIntId } from '@/lib/api/bookingPayload';
-import { jsonError, jsonOk, withInvalidId } from '@/lib/api/response';
+import { jsonError, jsonOk, withInvalidId, userMessage } from '@/lib/api/response';
 import { getSessionUser } from '@/lib/api/session';
 import {
   ensureScreeningAllowsSeatMove,
@@ -133,7 +133,7 @@ export const POST = withInvalidId(async (request: Request) => {
     screeningId = asBigIntId(payload.screeningId, 'screeningId');
     targetBookingSeatId = asBigIntId(payload.targetBookingSeatId, 'targetBookingSeatId');
   } catch (error) {
-    return jsonError(error instanceof Error ? error.message : 'リクエストの形式が正しくありません', 400);
+    return jsonError(userMessage(error, 'リクエストの形式が正しくありません'), 400);
   }
 
   try {
@@ -170,42 +170,44 @@ export const POST = withInvalidId(async (request: Request) => {
     return jsonError('ご自身の席には譲渡リクエストを送れません', 400);
   }
 
-  const seatTaken = await prisma.seatMoveRequest.findFirst({
-    where: { targetBookingSeatId, status: 'PENDING' },
-  });
-  if (seatTaken) {
-    return jsonError('この席にはすでに譲渡リクエストが入っています', 409);
-  }
-
-  const duplicate = await prisma.seatMoveRequest.findFirst({
-    where: {
-      requesterUserId: sessionUser.id,
-      targetBookingSeatId,
-      status: 'PENDING',
-    },
-  });
-  if (duplicate) {
-    return jsonError('この席への譲渡リクエストはすでに送信済みです', 409);
-  }
-
   // 手数料・キャッシュバックは管理画面の料金設定の値を記録する
   const prices = await loadPrices();
-  const seatMoveRequest = await prisma.seatMoveRequest.create({
-    data: {
-      requesterUserId: sessionUser.id,
-      screeningId,
-      targetBookingSeatId,
-      targetBookingId: targetBookingSeat.bookingId,
-      requesterBookingId: null,
-      requesterBookingSeatId: null,
-      fee: prices.seatMoveFee,
-      cashbackAmount: prices.seatMoveCashback,
-      status: 'PENDING',
-    },
-    include: {
-      targetBookingSeat: { include: { seat: true } },
-    },
+  // 同じ席への依頼が同時に届いても1件だけ通すよう、対象の席の行をロックしてから確かめて作る
+  const result = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM booking_seats WHERE id = ${targetBookingSeatId} FOR UPDATE`;
+    const pending = await tx.seatMoveRequest.findFirst({
+      where: { targetBookingSeatId, status: 'PENDING' },
+      select: { requesterUserId: true },
+    });
+    if (pending) {
+      return {
+        ok: false as const,
+        error:
+          pending.requesterUserId === sessionUser.id
+            ? 'この席への譲渡リクエストはすでに送信済みです'
+            : 'この席にはすでに譲渡リクエストが入っています',
+      };
+    }
+    const created = await tx.seatMoveRequest.create({
+      data: {
+        requesterUserId: sessionUser.id,
+        screeningId,
+        targetBookingSeatId,
+        targetBookingId: targetBookingSeat.bookingId,
+        requesterBookingId: null,
+        requesterBookingSeatId: null,
+        fee: prices.seatMoveFee,
+        cashbackAmount: prices.seatMoveCashback,
+        status: 'PENDING',
+      },
+      include: {
+        targetBookingSeat: { include: { seat: true } },
+      },
+    });
+    return { ok: true as const, created };
   });
+  if (!result.ok) return jsonError(result.error, 409);
+  const seatMoveRequest = result.created;
 
   return jsonOk({ seatMoveRequest: serializeSeatMoveRequest(seatMoveRequest) }, { status: 201 });
 });

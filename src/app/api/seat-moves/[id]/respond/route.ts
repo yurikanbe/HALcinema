@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { asBigIntId, optionalBigIntId } from '@/lib/api/bookingPayload';
-import { jsonError, jsonOk, withInvalidId } from '@/lib/api/response';
+import { jsonError, jsonOk, withInvalidId, userMessage } from '@/lib/api/response';
 import { getSessionUser } from '@/lib/api/session';
 import {
   ensureRequesterBookingAllowsSeatMove,
@@ -279,6 +279,6 @@ export const POST = withInvalidId(async (request: Request, context: RouteContext
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
       return jsonError('選択した席はすでに確保されています', 409);
     }
-    return jsonError(error instanceof Error ? error.message : 'リクエストの処理に失敗しました', 400);
+    return jsonError(userMessage(error, 'リクエストの処理に失敗しました'), 400);
   }
 });

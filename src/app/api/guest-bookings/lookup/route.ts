@@ -12,7 +12,7 @@ export async function POST(request: Request) {
     return jsonError('予約番号とメールアドレスを入力してください', 400);
   }
   // 予約番号の総当たりを防ぐ（10分に10回まで）
-  if (!allowRequest(`guest-lookup:${await clientIp(request.headers)}`, 10, 10 * 60 * 1000)) {
+  if (!(await allowRequest(`guest-lookup:${await clientIp(request.headers)}`, 10, 10 * 60 * 1000))) {
     return jsonError(TOO_MANY_REQUESTS, 429);
   }
 

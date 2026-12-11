@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { allowRequest } from '@/lib/api/rateLimit';
+import { allowRequestInMemory as allowRequest } from '@/lib/api/rateLimit';
 
 // 接続元ごとの回数制限
 describe('allowRequest', () => {

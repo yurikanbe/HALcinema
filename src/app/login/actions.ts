@@ -10,7 +10,7 @@ export async function resendVerificationAction(email: string): Promise<void> {
   const trimmed = email.trim();
   if (!isEmail(trimmed)) return;
   // 同じ接続元からの大量送信を防ぐ（10分に5回まで）
-  if (!allowRequest(`verify-mail:${await clientIp()}`, 5, 10 * 60 * 1000)) return;
+  if (!(await allowRequest(`verify-mail:${await clientIp()}`, 5, 10 * 60 * 1000))) return;
   try {
     await resendEmailVerification(trimmed, await appBaseUrl());
   } catch (error) {

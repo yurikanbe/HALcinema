@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { asBigIntId, createBookingNumber } from '@/lib/api/bookingPayload';
-import { jsonError, jsonOk, withInvalidId } from '@/lib/api/response';
+import { jsonError, jsonOk, withInvalidId, userMessage } from '@/lib/api/response';
 import { getSessionUser } from '@/lib/api/session';
 import { seatPrice } from '@/lib/api/pricing';
 import { isDevToolsEnabled } from '@/lib/devTools';
@@ -26,7 +26,7 @@ export const GET = withInvalidId(async (request: Request) => {
   try {
     bookingId = asBigIntId(bookingIdParam, 'bookingId');
   } catch (error) {
-    return jsonError(error instanceof Error ? error.message : '予約の指定が正しくありません', 400);
+    return jsonError(userMessage(error, '予約の指定が正しくありません'), 400);
   }
 
   // 上映終了のデモは開発環境だけ
@@ -40,7 +40,7 @@ export const GET = withInvalidId(async (request: Request) => {
     });
     return jsonOk(result);
   } catch (error) {
-    return jsonError(error instanceof Error ? error.message : 'おすすめの読み込みに失敗しました', 500);
+    return jsonError(userMessage(error, 'おすすめの読み込みに失敗しました'), 500);
   }
 });
 
@@ -74,7 +74,7 @@ export const POST = withInvalidId(async (request: Request) => {
     screeningId = asBigIntId(payload.screeningId, 'screeningId');
     seatId = asBigIntId(payload.seatId, 'seatId');
   } catch (error) {
-    return jsonError(error instanceof Error ? error.message : 'リクエストの形式が正しくありません', 400);
+    return jsonError(userMessage(error, 'リクエストの形式が正しくありません'), 400);
   }
 
   const now = new Date();
@@ -190,6 +190,6 @@ export const POST = withInvalidId(async (request: Request) => {
 
     return jsonOk({ booking }, { status: 201 });
   } catch (error) {
-    return jsonError(error instanceof Error ? error.message : '2本目の購入に失敗しました', 400);
+    return jsonError(userMessage(error, '2本目の購入に失敗しました'), 400);
   }
 });

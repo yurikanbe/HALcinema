@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { asBigIntId, optionalBigIntId } from '@/lib/api/bookingPayload';
-import { jsonError, jsonOk, withInvalidId } from '@/lib/api/response';
+import { jsonError, jsonOk, withInvalidId, userMessage } from '@/lib/api/response';
 import { getSessionUser } from '@/lib/api/session';
 
 interface OrderItemInput {
@@ -43,7 +43,7 @@ export const POST = withInvalidId(async (request: Request) => {
     pickupCounterId = asBigIntId(payload.pickupCounterId, 'pickupCounterId');
     bookingId = optionalBigIntId(payload.bookingId, 'bookingId');
   } catch (error) {
-    return jsonError(error instanceof Error ? error.message : 'リクエストの形式が正しくありません', 400);
+    return jsonError(userMessage(error, 'リクエストの形式が正しくありません'), 400);
   }
 
   const normalizedItems = payload.items.map((item) => ({
@@ -141,6 +141,6 @@ export const POST = withInvalidId(async (request: Request) => {
       { status: 201 },
     );
   } catch (error) {
-    return jsonError(error instanceof Error ? error.message : '注文に失敗しました', 400);
+    return jsonError(userMessage(error, '注文に失敗しました'), 400);
   }
 });

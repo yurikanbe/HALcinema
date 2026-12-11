@@ -757,3 +757,13 @@ model PriceSetting {
 
   @@map("price_settings")
 }
+
+// 回数制限（ログイン・会員登録・ゲスト予約などの総当たり対策）。key は「用途:接続元」
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime @map("reset_at") @db.Timestamptz(3)
+
+  @@index([resetAt])
+  @@map("rate_limits")
+}

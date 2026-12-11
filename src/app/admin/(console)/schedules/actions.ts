@@ -25,6 +25,8 @@ import {
   weekdayOf,
 } from './time';
 import { validateScreening, type ScreeningInput } from './validation';
+import { lockingCounts } from './queries';
+import { THEATER_ID_BY_NAME } from '@/lib/api/pricing';
 
 /** 入れ替えの余裕時間（前後15分）。この間隔を含めて重ならないこと */
 const TURNOVER_MS = 15 * 60 * 1000;
@@ -86,14 +88,36 @@ async function findOverlaps(screenId: bigint, ranges: Range[], excludeId?: bigin
 async function loadTargets(input: ScreeningInput, allowSuspendedScreenId?: string) {
   const [movie, screen] = await Promise.all([
     /^\d+$/.test(input.movieId)
-      ? prisma.movie.findUnique({ where: { id: BigInt(input.movieId) }, select: { id: true, slug: true, durationMinutes: true, releaseDate: true } })
+      ? prisma.movie.findUnique({
+          where: { id: BigInt(input.movieId) },
+          select: { id: true, slug: true, durationMinutes: true, releaseDate: true, screeningEndDate: true, theaterTypes: true },
+        })
       : null,
     /^\d+$/.test(input.screenId)
-      ? prisma.screen.findUnique({ where: { id: BigInt(input.screenId) }, select: { id: true, status: true } })
+      ? prisma.screen.findUnique({
+          where: { id: BigInt(input.screenId) },
+          select: { id: true, status: true, theater: { select: { name: true } } },
+        })
       : null,
   ]);
   const screenOk = !!screen && (screen.status === 'ACTIVE' || input.screenId === allowSuspendedScreenId);
   return { movie, screen: screenOk ? screen : null };
+}
+
+type Targets = Awaited<ReturnType<typeof loadTargets>>;
+
+/** 作品の上映シアター・上映終了日に合っているか（自動編成・並べ替えモードと同じ決まり） */
+function checkMovieRules({ movie, screen }: Targets, lastDate: string, dateField: 'date' | 'endDate', errors: FieldErrors) {
+  if (!movie || !screen) return;
+  // 上映シアターを決めていない作品は、手動ではどこでも組める
+  const theaterType = THEATER_ID_BY_NAME[screen.theater?.name ?? ''];
+  if (!errors.screenId && theaterType && movie.theaterTypes.length > 0 && !movie.theaterTypes.includes(theaterType)) {
+    errors.screenId = msg('E0036', screen.theater!.name);
+  }
+  const endDate = movie.screeningEndDate?.toISOString().slice(0, 10);
+  if (endDate && lastDate > endDate && !errors[dateField]) {
+    errors[dateField] = msg('E0037', endDate.replaceAll('-', '/'));
+  }
 }
 
 // 09 登録
@@ -102,7 +126,8 @@ async function loadTargets(input: ScreeningInput, allowSuspendedScreenId?: strin
 export async function createScreenings(rawInput: ScreeningInput): Promise<ActionResult> {
   await requireAdminAction();
   const input = sanitize(rawInput);
-  const { movie, screen } = await loadTargets(input);
+  const targets = await loadTargets(input);
+  const { movie, screen } = targets;
 
   const errors: FieldErrors = validateScreening(input, {
     today: currentBusinessDate(),
@@ -111,6 +136,7 @@ export async function createScreenings(rawInput: ScreeningInput): Promise<Action
   });
   if (!errors.movieId && !movie) errors.movieId = msg('E0003', '映画');
   if (!errors.screenId && !screen) errors.screenId = msg('E0003', 'スクリーン');
+  checkMovieRules(targets, input.bulk ? input.endDate : input.date, input.bulk ? 'endDate' : 'date', errors);
   if (Object.keys(errors).length > 0) return { errors };
 
   // 登録する日付の一覧
@@ -159,13 +185,13 @@ export async function createScreenings(rawInput: ScreeningInput): Promise<Action
 
 // 10 編集・中止
 
-/** 予約済みの座席数（有効な予約）と、予約件数 */
-async function reservationCounts(screeningId: bigint) {
-  const [seats, bookings] = await Promise.all([
-    prisma.bookingSeat.count({ where: { screeningId, booking: { status: 'CONFIRMED' } } }),
-    prisma.booking.count({ where: { screeningId, status: 'CONFIRMED' } }),
-  ]);
-  return { reservedSeats: seats, reservedBookingCount: bookings };
+/** 映画・スクリーン・日時を変えられない上映か（確定した予約の席か、有効な座席の確保がある） */
+async function isLocked(screeningId: bigint): Promise<boolean> {
+  const row = await prisma.screening.findUnique({
+    where: { id: screeningId },
+    select: { _count: { select: lockingCounts(new Date()) } },
+  });
+  return !!row && (row._count.bookingSeats > 0 || row._count.screeningSeatLocks > 0);
 }
 
 /** 上映スケジュールを更新する */
@@ -185,9 +211,10 @@ export async function updateScreening(idText: string, rawInput: ScreeningInput):
     input.time !== jstTimeString(current.startTime);
 
   // 予約済みの座席がある枠は、映画・スクリーン・日時を変えられない
-  if (changed && (await reservationCounts(id)).reservedSeats > 0) return { errors: { [FORM_ERROR]: msg('I0036') } };
+  if (changed && (await isLocked(id))) return { errors: { [FORM_ERROR]: msg('I0036') } };
 
-  const { movie, screen } = await loadTargets(input, current.screenId.toString());
+  const targets = await loadTargets(input, current.screenId.toString());
+  const { movie, screen } = targets;
   const errors: FieldErrors = validateScreening(input, {
     today: currentBusinessDate(),
     releaseDate: movie?.releaseDate ? movie.releaseDate.toISOString().slice(0, 10) : '',
@@ -197,6 +224,8 @@ export async function updateScreening(idText: string, rawInput: ScreeningInput):
   });
   if (!errors.movieId && !movie) errors.movieId = msg('E0003', '映画');
   if (!errors.screenId && !screen) errors.screenId = msg('E0003', 'スクリーン');
+  // 変えたときだけ確かめる（以前に組んだ枠は、そのまま保存できる）
+  if (changed) checkMovieRules(targets, input.date, 'date', errors);
   if (Object.keys(errors).length > 0) return { errors };
 
   const start = jstDateTime(input.date, input.time);
@@ -427,7 +456,7 @@ export async function saveScheduleBoard(raw: BoardSaveInput): Promise<BoardSaveR
             startTime: true,
             endTime: true,
             movie: { select: { titleJa: true } },
-            _count: { select: { bookingSeats: true, screeningSeatLocks: true } },
+            _count: { select: lockingCounts(new Date(now)) },
           },
         });
         const byId = new Map(current.map((s) => [s.id.toString(), s]));
