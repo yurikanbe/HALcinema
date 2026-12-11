@@ -1,7 +1,9 @@
 import { prisma } from '@/lib/prisma';
-import { asBigIntId, optionalBigIntId } from '@/lib/api/bookingPayload';
+import { asBigIntId } from '@/lib/api/bookingPayload';
 import { jsonError, jsonOk, withInvalidId, userMessage } from '@/lib/api/response';
 import { getSessionUser } from '@/lib/api/session';
+import { isDevToolsEnabled } from '@/lib/devTools';
+import { canOrderFood, FOOD_ORDER_AFTER_START_MINUTES } from '@/lib/concessionWindow';
 
 interface OrderItemInput {
   productId?: string | number;
@@ -12,6 +14,8 @@ interface CreateOrderPayload {
   bookingId?: string | number;
   pickupCounterId?: string | number;
   items?: OrderItemInput[];
+  /** 開発用：上映終了デモでは注文時間を問わない */
+  simulateEnd?: boolean;
 }
 
 /** 受け取り番号を作る */
@@ -38,10 +42,11 @@ export const POST = withInvalidId(async (request: Request) => {
   }
 
   let pickupCounterId: bigint;
-  let bookingId: bigint | null = null;
+  let bookingId: bigint;
   try {
     pickupCounterId = asBigIntId(payload.pickupCounterId, 'pickupCounterId');
-    bookingId = optionalBigIntId(payload.bookingId, 'bookingId');
+    // 注文は予約（チケット）にひもづける
+    bookingId = asBigIntId(payload.bookingId, 'bookingId');
   } catch (error) {
     return jsonError(userMessage(error, 'リクエストの形式が正しくありません'), 400);
   }
@@ -61,11 +66,15 @@ export const POST = withInvalidId(async (request: Request) => {
       });
       if (!counter) throw new Error('受取カウンターが見つかりません');
 
-      if (bookingId) {
-        const booking = await tx.booking.findFirst({
-          where: { id: bookingId, userId: sessionUser.id, status: 'CONFIRMED' },
-        });
-        if (!booking) throw new Error('関連する予約が見つかりません');
+      const booking = await tx.booking.findFirst({
+        where: { id: bookingId, userId: sessionUser.id, status: 'CONFIRMED' },
+        select: { screening: { select: { startTime: true, endTime: true } } },
+      });
+      if (!booking) throw new Error('関連する予約が見つかりません');
+      // 上映中盤は注文を受けない（上映前〜開始20分後と、上映終了後は受ける）
+      const simulate = payload.simulateEnd === true && isDevToolsEnabled();
+      if (!simulate && !canOrderFood(booking.screening.startTime, booking.screening.endTime)) {
+        throw new Error(`上映中の注文は、上映開始${FOOD_ORDER_AFTER_START_MINUTES}分後までです。上映終了後に改めてご注文ください`);
       }
 
       const productIds = [...new Set(normalizedItems.map((item) => item.productId.toString()))].map(

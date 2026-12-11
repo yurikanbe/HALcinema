@@ -7,6 +7,7 @@ import { toJsonSafe } from '@/lib/api/response';
 import { asBigIntId } from '@/lib/api/bookingPayload';
 import type { BookingView } from '@/lib/api/bookingTypes';
 import TicketCard from '@/components/mypage/TicketCard';
+import { canOrderFoodForScreening, FOOD_ORDER_AFTER_START_MINUTES } from '@/lib/concessionWindow';
 import shared from '@/styles/shared.module.css';
 import s from './page.module.css';
 
@@ -64,6 +65,15 @@ export default async function TicketPage({
       </div>
 
       <TicketCard booking={toJsonSafe(booking) as unknown as BookingView} />
+
+      {booking.status === 'CONFIRMED' && canOrderFoodForScreening(booking.screening.startTime, booking.screening.endTime) && (
+        <div className={s.food}>
+          <Link href={`/mypage/history/${bookingId}/food`} className={s.foodLink}>
+            館内フードを注文する
+          </Link>
+          <p className={s.foodNote}>上映開始{FOOD_ORDER_AFTER_START_MINUTES}分後まで注文でき、スクリーン入り口前で受け取れます。</p>
+        </div>
+      )}
     </section>
   );
 }

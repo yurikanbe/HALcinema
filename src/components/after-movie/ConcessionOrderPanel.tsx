@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import shared from '@/styles/shared.module.css';
 import s from './ConcessionOrderPanel.module.css';
 import { formatYen } from '@/lib/reserveData';
@@ -20,12 +21,17 @@ interface PickupCounter {
 }
 
 interface ConcessionOrderPanelProps {
-  bookingId?: string;
+  bookingId: string;
   fromScreenId?: string;
+  /** 開発用：上映終了デモ */
+  simulateEnd?: boolean;
+  /** 見出し下の説明（省略時は鑑賞後向けの文） */
+  lead?: ReactNode;
 }
 
 /** 館内フードの注文パネル */
-export default function ConcessionOrderPanel({ bookingId, fromScreenId }: ConcessionOrderPanelProps) {
+export default function ConcessionOrderPanel({ bookingId, fromScreenId, simulateEnd, lead }: ConcessionOrderPanelProps) {
+  const router = useRouter();
   const [products, setProducts] = useState<Product[]>([]);
   const [counters, setCounters] = useState<PickupCounter[]>([]);
   const [quantities, setQuantities] = useState<Record<string, number>>({});
@@ -93,6 +99,7 @@ export default function ConcessionOrderPanel({ bookingId, fromScreenId }: Conces
           bookingId,
           pickupCounterId,
           items,
+          simulateEnd: simulateEnd === true,
         }),
       });
       const data = await res.json();
@@ -102,6 +109,8 @@ export default function ConcessionOrderPanel({ bookingId, fromScreenId }: Conces
         locationLabel: data.order.pickupCounter.locationLabel,
       });
       setQuantities({});
+      // 注文一覧を出しているページでは、新しい注文を反映する
+      router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : '注文に失敗しました');
     } finally {
@@ -114,7 +123,11 @@ export default function ConcessionOrderPanel({ bookingId, fromScreenId }: Conces
       <div className={shared.sectionHint}>In-Theater Order</div>
       <h2 className={s.title}>館内フード注文</h2>
       <p className={s.lead}>
-        ロビーまで出ずに注文できます。各スクリーン入り口前に<strong>受取カウンター2か所</strong>を設置しています。
+        {lead ?? (
+          <>
+            ロビーまで出ずに注文できます。各スクリーン入り口前に<strong>受取カウンター2か所</strong>を設置しています。
+          </>
+        )}
       </p>
 
       {result ? (

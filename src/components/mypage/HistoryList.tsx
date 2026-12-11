@@ -5,6 +5,7 @@ import Link from 'next/link';
 import type { BookingView } from '@/lib/api/bookingTypes';
 import s from './HistoryList.module.css';
 import { formatJstMonthDay, formatJstTime } from '@/lib/jstDate';
+import { canOrderFoodForScreening } from '@/lib/concessionWindow';
 
 type Filter = 'all' | 'upcoming' | 'used';
 
@@ -101,6 +102,13 @@ export default function HistoryList({ bookings }: { bookings: BookingView[] }) {
                   席交換リクエスト
                 </Link>
               )}
+              {booking.status === 'CONFIRMED' &&
+                booking.screening.endTime &&
+                canOrderFoodForScreening(new Date(booking.screening.startTime), new Date(booking.screening.endTime)) && (
+                  <Link href={`/mypage/history/${booking.id}/food`} className={s.seatMoveLink}>
+                    館内フードを注文
+                  </Link>
+                )}
               {process.env.NODE_ENV === 'development' && booking.status === 'CONFIRMED' && !booking.isSecondMovie && (
                 <Link href={`/mypage/history/${booking.id}/after?simulateEnd=1`} className={s.seatMoveLink}>
                   上映終了デモ（通知＋アンケート）

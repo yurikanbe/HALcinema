@@ -55,6 +55,7 @@ export default async function AfterMoviePage({
         <ConcessionOrderPanel
           bookingId={bookingId}
           fromScreenId={booking.screening.screenId.toString()}
+          simulateEnd={demoSimulate}
         />
       </section>
     </>
