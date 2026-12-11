@@ -121,19 +121,17 @@ export function NotificationInboxSkeleton({ count = 3 }: { count?: number }) {
   return (
     <div className={inbox.wrap} aria-hidden="true">
       <div className={inbox.toolbar}>
-        <Bone w={220} h={14} />
-        <div className={inbox.toolbarActions}>
-          <Bone w={72} h={40} r={2} />
-          <Bone w={104} h={40} r={2} />
-        </div>
+        <Bone w={150} h={38} shape="pill" />
       </div>
       <div className={inbox.list}>
         {repeat(count, (i) => (
           <div key={i} className={inbox.item}>
-            <Bone w={120} h={11} />
-            <Bone w={['54%', '68%', '46%'][i % 3]} h={17} style={{ margin: '10px 0 8px' }} />
-            <BoneText widths={['100%', '78%']} fontSize={14} />
-            <Bone w={84} h={38} r={2} style={{ marginTop: 10 }} />
+            <Bone w={42} h={42} shape="circle" />
+            <div>
+              <Bone w={110} h={11} />
+              <Bone w={['54%', '68%', '46%'][i % 3]} h={16} style={{ margin: '8px 0' }} />
+              <BoneText widths={['100%', '72%']} fontSize={13} />
+            </div>
           </div>
         ))}
       </div>

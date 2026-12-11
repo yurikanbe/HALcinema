@@ -4,6 +4,7 @@ import { jsonError, jsonOk, withInvalidId, userMessage } from '@/lib/api/respons
 import { getSessionUser } from '@/lib/api/session';
 import { userWatchedFirstMovieToday } from '@/lib/api/secondMovieService';
 import { AFTER_MOVIE_SURVEY, type AfterMovieSurveyAnswers } from '@/lib/afterMovieSurvey';
+import { afterMovieHref } from '@/lib/afterMovieFlow';
 import { isDevToolsEnabled } from '@/lib/devTools';
 
 /** 鑑賞後アンケートの回答を保存する */
@@ -74,7 +75,7 @@ export const POST = withInvalidId(async (request: Request) => {
       kind: 'SECOND_MOVIE',
       title: '2本目が割引になりました',
       body: 'アンケートへのご協力ありがとうございます。別スクリーンの直近上映を割引価格でご案内します。',
-      href: `/mypage/history/${bookingId}/after${payload.simulateEnd ? '?simulateEnd=1' : ''}`,
+      href: afterMovieHref(bookingId.toString(), 'second', payload.simulateEnd === true && isDevToolsEnabled()),
     },
   });
 

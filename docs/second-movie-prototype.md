@@ -35,8 +35,14 @@
 | パス | 内容 |
 |---|---|
 | `/mypage/notifications` | 上映終了・割引解放の受信箱 |
-| `/mypage/history/[bookingId]/after?simulateEnd=1` | アンケート → 2本目 + フード |
+| `/mypage/history/[bookingId]/after` | 鑑賞後のハブ（もう1本観る / フード / 帰る を選ぶ） |
+| `/mypage/history/[bookingId]/after/survey` | アンケート（1問ずつ） |
+| `/mypage/history/[bookingId]/after/second` | 2本目に間に合う上映の一覧 |
+| `/mypage/history/[bookingId]/after/second/[screeningId]` | 座席表 → 購入確認 |
+| `/mypage/history/[bookingId]/after/food` | 鑑賞後のフード注文 |
 | `/reserve` | 通常予約（2本目価格なし） |
+
+どの画面も `?simulateEnd=1` を付けると上映終了のデモになり、画面間で引き継がれる。
 
 ---
 

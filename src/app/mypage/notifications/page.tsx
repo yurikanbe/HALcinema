@@ -24,7 +24,7 @@ export default async function NotificationsPage() {
         <div className={shared.sectionHint}>Notifications</div>
         <h1 className={shared.pageHeroTitle}>通知</h1>
         <p className={shared.pageHeroLead}>
-          上映終了後のアンケート案内や、2本目割引の解放通知がここに届きます。
+          上映終了後のご案内や、2本目割引のお知らせが届きます。
         </p>
       </section>
 
@@ -34,7 +34,8 @@ export default async function NotificationsPage() {
         </Link>
         <NotificationInbox />
         <div className={s.settingsBlock}>
-          <h2 className={s.settingsTitle}>通知設定</h2>
+          <h2 className={s.settingsTitle}>通知の設定</h2>
+          <p className={s.settingsLead}>受け取る通知の種類を選べます。</p>
           <NotificationToggles />
         </div>
       </section>

@@ -1,110 +1,413 @@
+/* 注文パネル */
 .panel {
-  padding: 24px;
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 28px 26px 22px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.97), rgba(244, 247, 252, 0.97));
+  border: 1px solid rgba(200, 164, 91, 0.22);
+  box-shadow: 0 24px 50px rgba(18, 26, 34, 0.1);
+  color: var(--ink-900);
+}
+
+.head {
+  margin-bottom: 22px;
 }
 
 .title {
-  margin: 8px 0;
-  font-size: 1.4rem;
+  margin: 6px 0 8px;
+  font-size: 22px;
+  letter-spacing: 0.08em;
 }
 
 .lead {
-  margin: 0 0 18px;
-  color: rgba(255, 255, 255, 0.75);
-  line-height: 1.6;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--ink-600);
 }
 
-.counterSelect {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 18px;
+.muted {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-600);
 }
 
-.counterSelect select {
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(0, 0, 0, 0.25);
-  color: inherit;
+/* 区切り（受け取り場所・メニュー） */
+.block {
+  padding-top: 18px;
+  margin-top: 18px;
+  border-top: 1px solid rgba(15, 36, 71, 0.08);
 }
 
-.productGrid {
-  display: grid;
-  gap: 12px;
-}
-
-.productCard {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.03);
-}
-
-.productCategory {
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.55);
-}
-
-.productName {
-  font-weight: 600;
-}
-
-.productPrice {
-  margin-top: 4px;
-}
-
-.qtyControls {
+.blockTitle {
   display: flex;
   align-items: center;
   gap: 10px;
+  margin: 0 0 14px;
+  font-size: 15px;
+  letter-spacing: 0.08em;
 }
 
-.qtyControls button {
+.blockNum {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ink-800);
+  color: #fff;
+  font-family: var(--font-barlow), sans-serif;
+  font-size: 12px;
+}
+
+/* 受取カウンター */
+.counters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+}
+
+.counter {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(15, 36, 71, 0.12);
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.counter:hover {
+  border-color: rgba(200, 164, 91, 0.6);
+}
+
+.counterChecked {
+  border-color: var(--gold-500);
+  box-shadow: 0 0 0 2px rgba(200, 164, 91, 0.25);
+}
+
+.counterChecked::after {
+  content: "選択中";
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--gold-700);
+}
+
+.counterInput {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.counter:has(.counterInput:focus-visible) {
+  outline: 2px solid var(--ink-500);
+  outline-offset: 2px;
+}
+
+.counterName {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.counterPlace {
+  font-size: 12px;
+  color: var(--ink-600);
+}
+
+/* メニュー */
+.category + .category {
+  margin-top: 16px;
+}
+
+.categoryName {
+  margin-bottom: 6px;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: var(--gold-700);
+}
+
+.menu {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: 14px;
+  border: 1px solid rgba(15, 36, 71, 0.1);
+  background: #fff;
+  overflow: hidden;
+}
+
+.menuItem {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  transition: background 0.15s ease;
+}
+
+.menuItem + .menuItem {
+  border-top: 1px solid rgba(15, 36, 71, 0.07);
+}
+
+.menuItemActive {
+  background: rgba(200, 164, 91, 0.08);
+}
+
+.menuName {
+  font-size: 15px;
+}
+
+.menuPrice {
+  font-family: var(--font-barlow), sans-serif;
+  font-size: 15px;
+  color: var(--ink-700);
+}
+
+.qty {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.qty button {
   width: 32px;
   height: 32px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: transparent;
-  color: inherit;
+  border-radius: 50%;
+  border: 1px solid rgba(15, 36, 71, 0.18);
+  background: #fff;
+  color: var(--ink-800);
+  font-size: 16px;
+  line-height: 1;
   cursor: pointer;
 }
 
-.footer {
+.qty button:hover:not(:disabled) {
+  border-color: var(--gold-500);
+}
+
+.qty button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.qtyValue {
+  min-width: 24px;
+  text-align: center;
+  font-family: var(--font-barlow), sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* 合計と注文ボタン（画面下に残す） */
+.checkout {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 22px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(200, 164, 91, 0.35);
+  box-shadow: 0 14px 32px rgba(10, 22, 40, 0.14);
+  backdrop-filter: blur(6px);
+}
+
+.checkout button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.checkoutLabel {
+  font-size: 12px;
+  color: var(--ink-600);
+}
+
+.checkoutTotal {
+  font-family: var(--font-barlow), sans-serif;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--ink-900);
+}
+
+.payNote {
+  margin: 10px 0 0;
+  font-size: 11px;
+  text-align: right;
+  color: var(--ink-600);
+}
+
+.error {
+  margin: 16px 0 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(190, 50, 50, 0.07);
+  border: 1px solid rgba(190, 50, 50, 0.25);
+  color: #a12d2d;
+  font-size: 13px;
+}
+
+/* 注文完了（受け取り番号） */
+.receipt {
+  padding: 26px 20px;
+  border-radius: 16px;
+  border: 1px dashed rgba(200, 164, 91, 0.6);
+  background: #fff;
+  text-align: center;
+}
+
+.receiptHead {
+  font-size: 15px;
+  letter-spacing: 0.1em;
+  color: var(--ink-700);
+}
+
+.receiptLabel {
+  margin-top: 18px;
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  color: var(--gold-700);
+}
+
+.receiptCode {
+  margin-top: 4px;
+  font-family: var(--font-barlow), sans-serif;
+  font-size: 40px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--ink-900);
+}
+
+.receiptPlace {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--ink-800);
+}
+
+.receiptNote {
+  margin: 14px 0 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--ink-600);
+}
+
+.receiptActions {
+  display: flex;
+  justify-content: center;
+  margin-top: 18px;
+}
+
+/* 注文一覧 */
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.historyTitle {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: 0.08em;
+  color: var(--ink-900);
+}
+
+.historyList {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.historyItem {
+  padding: 14px 18px;
+  border-radius: 14px;
+  border: 1px solid rgba(15, 36, 71, 0.1);
+  background: rgba(255, 255, 255, 0.95);
+}
+
+.historyReady {
+  border-color: rgba(200, 164, 91, 0.6);
+  box-shadow: 0 0 0 2px rgba(200, 164, 91, 0.15);
+}
+
+.historyHead {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 18px;
 }
 
-.error {
-  color: #ff9d9d;
-}
-
-.resultBox {
-  padding: 20px;
-  border-radius: 14px;
-  background: rgba(110, 203, 255, 0.08);
-  text-align: center;
-}
-
-.resultTitle {
+.historyCode {
+  font-family: var(--font-barlow), sans-serif;
+  font-size: 20px;
   font-weight: 600;
-  margin-bottom: 8px;
+  letter-spacing: 0.12em;
+  color: var(--ink-900);
 }
 
-.pickupCode {
-  font-size: 1.8rem;
-  letter-spacing: 0.08em;
-  margin-bottom: 8px;
+.historyStatus {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  background: rgba(15, 36, 71, 0.06);
+  color: var(--ink-700);
 }
 
-.resultText {
-  margin: 0 0 16px;
-  color: rgba(255, 255, 255, 0.75);
+.statusREADY {
+  background: rgba(200, 164, 91, 0.18);
+  color: var(--gold-700);
+}
+
+.statusPICKED_UP {
+  background: rgba(40, 120, 80, 0.1);
+  color: #2d6b4b;
+}
+
+.statusCANCELLED {
+  color: var(--ink-600);
+}
+
+.historyItems {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--ink-800);
+}
+
+.historyMeta {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--ink-600);
+}
+
+@media (max-width: 640px) {
+  .panel {
+    padding: 22px 16px 18px;
+  }
+
+  .menuItem {
+    grid-template-columns: 1fr auto;
+    gap: 6px 12px;
+  }
+
+  .menuPrice {
+    grid-row: 2;
+    font-size: 13px;
+  }
+
+  .qty {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
 }

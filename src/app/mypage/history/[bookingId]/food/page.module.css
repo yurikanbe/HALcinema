@@ -1,4 +1,5 @@
 .section {
+  max-width: 760px;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -15,6 +16,12 @@
 
 .summary {
   text-align: center;
+}
+
+.summaryLabel {
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: var(--gold-700);
 }
 
 .movie {
@@ -43,62 +50,4 @@
 .link {
   color: var(--gold-700);
   font-weight: 600;
-}
-
-.orders {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.ordersTitle {
-  margin: 0;
-  font-size: 16px;
-  letter-spacing: 0.08em;
-  color: var(--ink-900);
-}
-
-.orderList {
-  display: grid;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.order {
-  padding: 14px 16px;
-  border: 1px solid rgba(15, 36, 71, 0.12);
-  background: #fff;
-}
-
-.orderHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.code {
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  color: var(--ink-900);
-}
-
-.status {
-  font-size: 12px;
-  color: var(--gold-700);
-}
-
-.orderItems {
-  margin-top: 6px;
-  font-size: 14px;
-  color: var(--ink-800);
-}
-
-.orderMeta {
-  margin-top: 4px;
-  font-size: 12px;
-  color: var(--ink-600);
 }

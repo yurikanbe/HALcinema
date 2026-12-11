@@ -1,0 +1,51 @@
+import { prisma } from '@/lib/prisma';
+import { formatJstTime } from '@/lib/jstDate';
+import { formatYen } from '@/lib/reserveData';
+import s from './ConcessionOrderPanel.module.css';
+
+// 注文の状態の表示名
+const ORDER_STATUS_LABEL = {
+  PENDING: '準備中',
+  READY: '受け取り待ち',
+  PICKED_UP: '受け取り済み',
+  CANCELLED: '取り消し',
+} as const;
+
+/** この予約で注文したフードの一覧（受け取り番号つき） */
+export default async function ConcessionOrderList({ bookingId, userId }: { bookingId: bigint; userId: string }) {
+  const orders = await prisma.concessionOrder.findMany({
+    where: { bookingId, userId },
+    orderBy: { createdAt: 'desc' },
+    select: {
+      id: true,
+      pickupCode: true,
+      status: true,
+      totalAmount: true,
+      createdAt: true,
+      pickupCounter: { select: { name: true, locationLabel: true } },
+      items: { select: { quantity: true, product: { select: { nameJa: true } } } },
+    },
+  });
+  if (orders.length === 0) return null;
+
+  return (
+    <section className={s.history}>
+      <h2 className={s.historyTitle}>この予約の注文</h2>
+      <ul className={s.historyList}>
+        {orders.map((o) => (
+          <li key={o.id.toString()} className={`${s.historyItem} ${o.status === 'READY' ? s.historyReady : ''}`}>
+            <div className={s.historyHead}>
+              <span className={s.historyCode}>{o.pickupCode}</span>
+              <span className={`${s.historyStatus} ${s[`status${o.status}`] ?? ''}`}>{ORDER_STATUS_LABEL[o.status]}</span>
+            </div>
+            <div className={s.historyItems}>{o.items.map((i) => `${i.product.nameJa} ×${i.quantity}`).join('、')}</div>
+            <div className={s.historyMeta}>
+              {o.pickupCounter.name}（{o.pickupCounter.locationLabel}）・{formatJstTime(o.createdAt)} 注文・
+              {formatYen(o.totalAmount)}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
