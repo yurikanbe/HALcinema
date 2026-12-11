@@ -28,8 +28,8 @@ export default function ScheduleFilter({
           className="adm-input"
           defaultValue={week}
           onChange={(e) => {
-            // 入力途中（日付になっていない）ときは送らない
-            if (e.target.value) e.target.form?.requestSubmit();
+            // 年を入力している途中（0002 年など）は送らない
+            if (/^(19|20)\d{2}-/.test(e.target.value)) e.target.form?.requestSubmit();
           }}
         />
       </div>

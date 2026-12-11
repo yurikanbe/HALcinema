@@ -86,7 +86,7 @@ async function findOverlaps(screenId: bigint, ranges: Range[], excludeId?: bigin
 async function loadTargets(input: ScreeningInput, allowSuspendedScreenId?: string) {
   const [movie, screen] = await Promise.all([
     /^\d+$/.test(input.movieId)
-      ? prisma.movie.findUnique({ where: { id: BigInt(input.movieId) }, select: { id: true, durationMinutes: true, releaseDate: true } })
+      ? prisma.movie.findUnique({ where: { id: BigInt(input.movieId) }, select: { id: true, slug: true, durationMinutes: true, releaseDate: true } })
       : null,
     /^\d+$/.test(input.screenId)
       ? prisma.screen.findUnique({ where: { id: BigInt(input.screenId) }, select: { id: true, status: true } })
@@ -143,8 +143,8 @@ export async function createScreenings(rawInput: ScreeningInput): Promise<Action
         screenId: screen!.id,
         startTime: r.start,
         endTime: r.end,
-        // 管理画面からは上映形式を選ばない（字幕版として登録する）
-        format: 'SUBTITLED' as const,
+        // 上映形式は選ばない（作品の先頭の形式。邦画はオリジナル）
+        format: formatsForSlug(movie!.slug)[0],
         status: 'SCHEDULED' as const,
       })),
     });
@@ -234,7 +234,12 @@ export async function cancelScreening(idText: string): Promise<ActionResult> {
   try {
     refunded = await prisma.$transaction(
       async (tx) => {
-        await tx.screening.update({ where: { id }, data: { status: 'CANCELLED', cancelledAt: now } });
+        // 同時に中止したときに二重に返金・通知しないよう、中止できたときだけ進める
+        const claimed = await tx.screening.updateMany({
+          where: { id, status: { not: 'CANCELLED' } },
+          data: { status: 'CANCELLED', cancelledAt: now },
+        });
+        if (claimed.count === 0) throw new Error('ALREADY_CANCELLED');
 
         const bookings = await tx.booking.findMany({
           where: { screeningId: id, status: { in: ['CONFIRMED', 'PENDING'] } },

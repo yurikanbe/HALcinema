@@ -55,6 +55,13 @@ export const POST = withInvalidId(async (request: Request, context: RouteContext
         return null;
       }
 
+      // 二重に決済しないよう、未決済のときだけ確定へ進める（同時の2回目はここで止まる）
+      const claimed = await tx.booking.updateMany({
+        where: { id: bookingId, paymentStatus: { not: 'COMPLETED' }, status: { notIn: ['CANCELLED', 'EXPIRED'] } },
+        data: { paymentStatus: 'COMPLETED' },
+      });
+      if (claimed.count === 0) throw new Error('この予約はすでに決済済みです。');
+
       await tx.payment.create({
         data: {
           bookingId,
