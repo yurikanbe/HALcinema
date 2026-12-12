@@ -6,7 +6,7 @@ vi.mock('@/lib/prisma', () => ({
   prisma: { user: { update: async ({ data }: { data: Record<string, unknown> }) => db.updates.push(data) } },
 }));
 
-import { checkPasswordWithLock } from '@/lib/loginLock';
+import { checkPasswordWithLock } from '@/lib/account/loginLock';
 
 const passwordHash = bcrypt.hashSync('right-pass1', 4);
 

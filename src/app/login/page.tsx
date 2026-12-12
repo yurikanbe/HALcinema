@@ -11,12 +11,12 @@ export const metadata: Metadata = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ callbackUrl?: string; reset?: string; verified?: string }>;
+  searchParams: Promise<{ callbackUrl?: string; reset?: string; verified?: string; changed?: string }>;
 }) {
-  const { callbackUrl, reset, verified } = await searchParams;
+  const { callbackUrl, reset, verified, changed } = await searchParams;
   const notice =
-    reset === 'done'
-      ? 'パスワードを再設定しました。新しいパスワードでログインしてください。'
+    reset === 'done' || changed === '1'
+      ? 'パスワードを変更しました。新しいパスワードでログインしてください。'
       : verified === 'ok'
         ? 'メールアドレスの確認が完了しました。ログインしてください。'
         : undefined;

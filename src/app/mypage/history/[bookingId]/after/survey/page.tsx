@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { loadAfterMovieContext } from '@/lib/api/afterMovieContext';
-import { userWatchedFirstMovieToday } from '@/lib/api/secondMovieService';
-import { afterMovieHref } from '@/lib/afterMovieFlow';
+import { loadAfterMovieContext } from '@/lib/afterMovie/context';
+import { userWatchedFirstMovieToday } from '@/lib/afterMovie/secondMovieService';
+import { afterMovieHref } from '@/lib/afterMovie/flow';
 import AfterFlowHeader from '@/components/after-movie/AfterFlowHeader';
 import SurveyStepper from '@/components/after-movie/SurveyStepper';
 import s from '@/components/after-movie/AfterFlow.module.css';

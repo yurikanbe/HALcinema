@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import shared from '@/styles/shared.module.css';
-import type { BookingView } from '@/lib/api/bookingTypes';
+import type { BookingView } from '@/lib/booking/bookingTypes';
 import BookingCard from './BookingCard';
 import s from './GuestLookupForm.module.css';
 

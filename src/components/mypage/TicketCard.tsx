@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import type { BookingView } from '@/lib/api/bookingTypes';
+import type { BookingView } from '@/lib/booking/bookingTypes';
 import shared from '@/styles/shared.module.css';
 import s from './TicketCard.module.css';
 import { formatJstFullDate, formatJstTime } from '@/lib/jstDate';

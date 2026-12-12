@@ -39,7 +39,7 @@ export async function deliverAnnouncement(id: bigint): Promise<number | null> {
     const a = await tx.memberAnnouncement.findUniqueOrThrow({ where: { id } });
     const users = await tx.user.findMany({
       where: recipientWhere({ target: a.target, creatorId: a.targetCreatorId, movieId: a.targetMovieId }),
-      select: { id: true, email: true, name: true },
+      select: { id: true, email: true, name: true, notificationSetting: { select: { campaignNotify: true } } },
     });
     if (a.sendInApp && users.length > 0) {
       await tx.userNotification.createMany({
@@ -56,8 +56,10 @@ export async function deliverAnnouncement(id: bigint): Promise<number | null> {
 
   // メールは、配信の記録が済んでから送る（送れなくても配信は取り消さない）
   if (a.sendEmail) {
+    // メールを受け取らない設定の会員には、マイページの通知だけ届ける
+    const mailUsers = users.filter((u) => u.notificationSetting?.campaignNotify !== false);
     await Promise.all(
-      users.map((u) =>
+      mailUsers.map((u) =>
         sendMail({ to: u.email, subject: `【HAL CINEMA】${a.title}`, text: `${u.name} 様\n\n${a.body}` }).catch((e) =>
           console.error('[deliverAnnouncement] メール送信に失敗しました', e),
         ),

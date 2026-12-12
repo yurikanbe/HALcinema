@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import PageHeader from '@/components/admin/PageHeader';
 import { prisma } from '@/lib/prisma';
-import { DEFAULT_PRICES } from '@/lib/api/pricing';
+import { DEFAULT_PRICES } from '@/lib/booking/pricing';
 import { requireAdminPage } from '@/lib/admin/session';
 import PricingForm from './PricingForm';
 

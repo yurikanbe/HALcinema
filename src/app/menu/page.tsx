@@ -4,7 +4,7 @@ import { Fragment, useRef, useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useLightboxKeyboard } from '@/hooks/useLightboxKeyboard';
 import BackToTop from '@/components/ui/BackToTop';
-import { MENU_ITEMS } from '@/lib/menuData';
+import { MENU_ITEMS } from '@/lib/site/menuData';
 import shared from '@/styles/shared.module.css';
 import s from './page.module.css';
 
@@ -64,6 +64,7 @@ export default function MenuPage() {
     return () => io.disconnect();
   }, []);
 
+  /** 拡大表示中の画像を前後に切り替える */
   const navigate = useCallback((dir: number) => {
     if (animating.current) return;
     const img = lbImgRef.current;

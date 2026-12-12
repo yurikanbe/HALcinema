@@ -5,7 +5,7 @@ import { assertSignupPayload, createMemberId } from '@/lib/api/authPayload';
 import { jsonError, jsonOk, userMessage } from '@/lib/api/response';
 import { allowRequest, clientIp, TOO_MANY_REQUESTS } from '@/lib/api/rateLimit';
 import { appBaseUrl } from '@/lib/appBaseUrl';
-import { startEmailVerification } from '@/lib/emailVerification';
+import { startEmailVerification } from '@/lib/account/emailVerification';
 
 /** 会員登録する */
 export async function POST(request: Request) {

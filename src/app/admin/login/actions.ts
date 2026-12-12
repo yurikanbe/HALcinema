@@ -29,7 +29,8 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
   } catch (error) {
     if (error instanceof AuthError) {
       const code = (error as AuthError & { code?: string }).code;
-      return { error: msg(code === 'locked' ? 'E0102' : 'E0101'), email };
+      const id = code === 'locked' ? 'E0102' : code === 'rate_limited' ? 'E0105' : 'E0101';
+      return { error: msg(id), email };
     }
     throw error; // 成功時のリダイレクトはそのまま投げる
   }

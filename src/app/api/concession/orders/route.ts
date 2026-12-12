@@ -3,11 +3,11 @@ import { prisma } from '@/lib/prisma';
 import { asBigIntId } from '@/lib/api/bookingPayload';
 import { jsonError, jsonOk, withInvalidId, userMessage } from '@/lib/api/response';
 import { getSessionUser } from '@/lib/api/session';
-import { isDevToolsEnabled } from '@/lib/devTools';
-import { canOrderFood, FOOD_ORDER_AFTER_START_MINUTES } from '@/lib/concessionWindow';
-import { buildOptionLabel, type OptionSelections } from '@/lib/concessionMenu';
+import { isDevToolsEnabled } from '@/lib/dev/tools';
+import { canOrderFood, FOOD_ORDER_AFTER_START_MINUTES } from '@/lib/concession/window';
+import { buildOptionLabel, type OptionSelections } from '@/lib/concession/menu';
 import { appBaseUrl } from '@/lib/appBaseUrl';
-import { sendConcessionOrderConfirmation } from '@/lib/concessionOrderMail';
+import { sendConcessionOrderConfirmation } from '@/lib/concession/orderMail';
 
 interface OrderItemInput {
   productId?: string | number;

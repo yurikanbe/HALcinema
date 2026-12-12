@@ -1,5 +1,5 @@
-import type { BookingView } from '@/lib/api/bookingTypes';
-import { formatYen } from '@/lib/reserveData';
+import type { BookingView } from '@/lib/booking/bookingTypes';
+import { formatYen } from '@/lib/booking/reserveData';
 import s from './BookingCard.module.css';
 
 const STATUS_LABEL: Record<string, string> = {

@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { canAccessBooking } from '@/lib/api/bookingAccess';
+import { canAccessBooking } from '@/lib/booking/bookingAccess';
 import { asBigIntId } from '@/lib/api/bookingPayload';
 import { jsonError, jsonOk, withInvalidId } from '@/lib/api/response';
 

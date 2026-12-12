@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const session = vi.hoisted(() => ({ user: null as { id: string; role: string } | null }));
 vi.mock('@/lib/api/session', () => ({ getSessionUser: async () => session.user }));
 
-import { canAccessBooking } from '@/lib/api/bookingAccess';
+import { canAccessBooking } from '@/lib/booking/bookingAccess';
 
 const memberBooking = { userId: 'user-1', bookingNumber: 'HAL-1', guestEmail: null };
 const guestBooking = { userId: null, bookingNumber: 'HAL-2', guestEmail: 'Guest@Example.com' };

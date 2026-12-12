@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AFTER_MOVIE_SURVEY } from '@/lib/afterMovieSurvey';
+import { AFTER_MOVIE_SURVEY } from '@/lib/afterMovie/survey';
 import shared from '@/styles/shared.module.css';
 import s from './AfterFlow.module.css';
 

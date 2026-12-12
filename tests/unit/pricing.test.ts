@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PRICES, seatPrice, ticketPricer } from '@/lib/api/pricing';
+import { DEFAULT_PRICES, seatPrice, ticketPricer } from '@/lib/booking/pricing';
 
 const ticketTypes = [
   { nameJa: '一般', basePrice: 1800 },

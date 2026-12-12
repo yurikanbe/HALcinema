@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import DevLabPanel from '@/components/dev/DevLabPanel';
-import { canUseDevTools } from '@/lib/devDemoUsers';
+import { canUseDevTools } from '@/lib/dev/demoUsers';
 import shared from '@/styles/shared.module.css';
 
 export const metadata: Metadata = {

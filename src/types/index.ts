@@ -11,7 +11,7 @@ export interface Movie {
   rating: string;          // "G" | "PG12" | "R15+" | "R18+"
   formats?: string[] | null; // ["字幕", "吹替"]
   cast: string[];
-  director: string | string[];
+  director: string[];
   // 公開日から決まる（src/lib/movies.ts）
   status: 'now_showing' | 'coming_soon';
   theaters: string[];
@@ -68,8 +68,7 @@ export interface NewsItem {
   date: string;           // ISO date "YYYY-MM-DD"
   featured?: boolean;
   excerpt: string;
-  body: string;           // HTML or plain text content
-  imageGradient?: string; // CSS gradient for thumbnail
+  body: string;           // 段落は空行で区切る
 }
 
 // メニュー
@@ -79,17 +78,4 @@ export interface MenuItem {
   tag: string;
   image: string;
   description: string;
-}
-
-// 予約（localStorage 用）
-export interface BookingData {
-  movieId?: string;
-  movieTitle?: string;
-  poster?: string;
-  category?: string;
-  theater?: string;
-  screen?: string;
-  time?: string;
-  date?: string;
-  dateLabel?: string;
 }

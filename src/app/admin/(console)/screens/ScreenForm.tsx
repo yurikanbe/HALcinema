@@ -183,7 +183,7 @@ export default function ScreenForm({
                     touch();
                   }}
                 >
-                  🗑 削除
+                  削除
                 </button>
               </div>
             ))}

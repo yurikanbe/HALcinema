@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { formatJstMonthDay, formatJstTime } from '@/lib/jstDate';
-import { formatYen } from '@/lib/reserveData';
+import { formatYen } from '@/lib/booking/reserveData';
 import shared from '@/styles/shared.module.css';
 import s from './page.module.css';
 

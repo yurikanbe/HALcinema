@@ -5,9 +5,9 @@ import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { toJsonSafe } from '@/lib/api/response';
 import { asBigIntId } from '@/lib/api/bookingPayload';
-import type { BookingView } from '@/lib/api/bookingTypes';
+import type { BookingView } from '@/lib/booking/bookingTypes';
 import TicketCard from '@/components/mypage/TicketCard';
-import { canOrderFoodForScreening, FOOD_ORDER_AFTER_START_MINUTES } from '@/lib/concessionWindow';
+import { canOrderFoodForScreening, FOOD_ORDER_AFTER_START_MINUTES } from '@/lib/concession/window';
 import shared from '@/styles/shared.module.css';
 import s from './page.module.css';
 

@@ -3,19 +3,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import s from './NotificationInbox.module.css';
-import { NotificationInboxSkeleton } from './MypageSkeletons';
+import type { NotificationView } from '@/lib/account/notifications';
 
-interface NotificationItem {
-  id: string;
-  kind: string;
-  title: string;
-  body: string;
-  href: string | null;
-  readAt: string | null;
-  createdAt: string;
-}
+type NotificationItem = NotificationView;
 
 interface NotificationInboxProps {
+  /** サーバーで読んだ最初の一覧 */
+  initial: { notifications: NotificationItem[]; unreadCount: number; now: number };
   /** デモ用: この予約を上映終了扱いで通知する */
   simulateBookingId?: string;
 }
@@ -79,14 +73,15 @@ function KindIcon({ kind }: { kind: string }) {
 }
 
 /** 通知の受信箱 */
-export default function NotificationInbox({ simulateBookingId }: NotificationInboxProps) {
-  const [items, setItems] = useState<NotificationItem[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [loading, setLoading] = useState(true);
+export default function NotificationInbox({ initial, simulateBookingId }: NotificationInboxProps) {
+  const [items, setItems] = useState<NotificationItem[]>(initial.notifications);
+  const [unreadCount, setUnreadCount] = useState(initial.unreadCount);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
-  const [now, setNow] = useState(() => Date.now());
+  // 最初はサーバーの時刻で表示し、サーバーとブラウザで表示がずれないようにする
+  const [now, setNow] = useState(initial.now);
 
+  /** 通知の一覧を読み込む */
   const load = useCallback(async () => {
     setError(null);
     try {
@@ -102,13 +97,11 @@ export default function NotificationInbox({ simulateBookingId }: NotificationInb
       setNow(Date.now());
     } catch (err) {
       setError(err instanceof Error ? err.message : '通知の取得に失敗しました');
-    } finally {
-      setLoading(false);
     }
   }, [simulateBookingId]);
 
+  // 最初の一覧はサーバーで読んであるので、以降は20秒ごとに読み直す
   useEffect(() => {
-    load();
     const timer = window.setInterval(load, 20000);
     return () => window.clearInterval(timer);
   }, [load]);
@@ -137,10 +130,6 @@ export default function NotificationInbox({ simulateBookingId }: NotificationInb
     setItems((prev) => prev.map((item) => ({ ...item, readAt: item.readAt ?? new Date().toISOString() })));
     setUnreadCount(0);
   };
-
-  if (loading && items.length === 0) {
-    return <NotificationInboxSkeleton />;
-  }
 
   const visible = filter === 'unread' ? items.filter((item) => !item.readAt) : items;
 

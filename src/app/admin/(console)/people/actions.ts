@@ -1,9 +1,10 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { CreatorRole } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { MOVIES_CACHE_TAG } from '@/lib/movies/catalog';
 import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminAction } from '@/lib/admin/session';
@@ -71,6 +72,7 @@ export async function createPerson(fd: FormData): Promise<ActionResult> {
   }
 
   revalidatePath(adminRoutes.people());
+  revalidateTag(MOVIES_CACHE_TAG);
   redirect(`${adminRoutes.people()}?msg=I0001`);
 }
 
@@ -102,6 +104,7 @@ export async function updatePerson(idText: string, fd: FormData): Promise<Action
   }
 
   revalidatePath(adminRoutes.people());
+  revalidateTag(MOVIES_CACHE_TAG);
   redirect(`${adminRoutes.people()}?msg=I0001`);
 }
 
@@ -133,5 +136,6 @@ export async function deletePerson(idText: string): Promise<ActionResult> {
   }
 
   revalidatePath(adminRoutes.people());
+  revalidateTag(MOVIES_CACHE_TAG);
   redirect(`${adminRoutes.people()}?msg=I0002`);
 }

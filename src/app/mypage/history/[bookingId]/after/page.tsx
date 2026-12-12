@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
-import { loadAfterMovieContext } from '@/lib/api/afterMovieContext';
-import { userWatchedFirstMovieToday } from '@/lib/api/secondMovieService';
-import { ensureAfterMovieNotifications } from '@/lib/api/afterMovieNotify';
-import { afterMovieHref } from '@/lib/afterMovieFlow';
+import { loadAfterMovieContext } from '@/lib/afterMovie/context';
+import { userWatchedFirstMovieToday } from '@/lib/afterMovie/secondMovieService';
+import { ensureAfterMovieNotifications } from '@/lib/afterMovie/notify';
+import { afterMovieHref } from '@/lib/afterMovie/flow';
 import AfterFlowHeader from '@/components/after-movie/AfterFlowHeader';
 import shared from '@/styles/shared.module.css';
 import s from '@/components/after-movie/AfterFlow.module.css';

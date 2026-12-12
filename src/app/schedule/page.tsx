@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import ScheduleTimeline from '@/components/movies/ScheduleTimeline';
-import { getPublicSchedule } from '@/lib/api/publicSchedule';
+import { getPublicSchedule } from '@/lib/movies/publicSchedule';
+import { getMovies } from '@/lib/movies/catalog';
 import shared from '@/styles/shared.module.css';
 import s from './page.module.css';
 
@@ -14,7 +15,11 @@ export default async function SchedulePage({
 }: {
   searchParams: Promise<{ theater?: string }>;
 }) {
-  const [{ theater }, days] = await Promise.all([searchParams, getPublicSchedule()]);
+  const [{ theater }, days, movies] = await Promise.all([searchParams, getPublicSchedule(), getMovies()]);
+  // 上映枠の背景に使うポスターと色
+  const looks = Object.fromEntries(
+    movies.map((m) => [m.id, { poster: m.poster, solid: m.colors!.solid, fade: m.colors!.fade }]),
+  );
 
   return (
     <>
@@ -28,7 +33,7 @@ export default async function SchedulePage({
       </section>
 
       <section className={`${shared.section} ${s.sectionPt}`}>
-        <ScheduleTimeline days={days} initialTheater={theater} />
+        <ScheduleTimeline days={days} looks={looks} initialTheater={theater} />
       </section>
     </>
   );

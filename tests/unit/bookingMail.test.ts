@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/lib/prisma', () => ({ prisma: {} }));
 vi.mock('@/lib/admin/mailer', () => ({ sendMail: vi.fn() }));
 
-import { buildBookingConfirmationMail, type BookingMailData } from '@/lib/bookingMail';
+import { buildBookingConfirmationMail, type BookingMailData } from '@/lib/booking/bookingMail';
 
 const data: BookingMailData = {
   bookingNumber: 'HAL-TEST-0001',

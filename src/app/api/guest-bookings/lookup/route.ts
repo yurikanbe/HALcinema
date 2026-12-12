@@ -17,7 +17,8 @@ export async function POST(request: Request) {
   }
 
   const booking = await prisma.booking.findFirst({
-    where: { bookingNumber, guestEmail },
+    // 予約時の入力と大文字・小文字が違っても見つける
+    where: { bookingNumber, guestEmail: { equals: guestEmail, mode: 'insensitive' } },
     include: {
       screening: {
         include: {

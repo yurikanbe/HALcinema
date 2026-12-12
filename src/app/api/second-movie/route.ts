@@ -2,12 +2,12 @@ import { prisma } from '@/lib/prisma';
 import { asBigIntId, createBookingNumber } from '@/lib/api/bookingPayload';
 import { jsonError, jsonOk, withInvalidId, userMessage } from '@/lib/api/response';
 import { getSessionUser } from '@/lib/api/session';
-import { seatPrice } from '@/lib/api/pricing';
-import { isDevToolsEnabled } from '@/lib/devTools';
+import { seatPrice } from '@/lib/booking/pricing';
+import { isDevToolsEnabled } from '@/lib/dev/tools';
 import {
   getSecondMovieRecommendations,
   userWatchedFirstMovieToday,
-} from '@/lib/api/secondMovieService';
+} from '@/lib/afterMovie/secondMovieService';
 
 /** 2本目のおすすめを返す */
 export const GET = withInvalidId(async (request: Request) => {

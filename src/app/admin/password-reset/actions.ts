@@ -10,6 +10,10 @@ import { msg } from '@/lib/admin/messages';
 import { findValidResetToken, issueResetToken } from '@/lib/admin/passwordReset';
 import { adminRoutes } from '@/lib/admin/routes';
 import { isEmail, isStrongPassword } from '@/lib/admin/validation';
+import { allowRequest, clientIp } from '@/lib/api/rateLimit';
+
+// 同じアカウントへ続けて送らない間隔
+const RESEND_INTERVAL_MS = 60 * 1000;
 
 export interface ResetState {
   error?: string;
@@ -22,9 +26,17 @@ export async function sendResetMailAction(_prev: ResetState, formData: FormData)
   const email = String(formData.get('email') ?? '').trim();
   if (!email) return { fieldErrors: { email: msg('E0001', 'メールアドレス') } };
   if (!isEmail(email)) return { fieldErrors: { email: msg('E0003', 'メールアドレス') } };
+  // 同じ接続元からの大量送信を防ぐ（10分に5回まで）
+  if (!(await allowRequest(`admin-reset-mail:${await clientIp()}`, 5, 10 * 60 * 1000))) return { error: msg('E0105') };
 
   const user = await prisma.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' } } });
-  if (user && ADMIN_ROLES.includes(user.role) && user.status === 'ACTIVE') {
+  const recent =
+    user &&
+    (await prisma.passwordResetToken.findFirst({
+      where: { userId: user.id, createdAt: { gt: new Date(Date.now() - RESEND_INTERVAL_MS) } },
+      select: { id: true },
+    }));
+  if (user && !recent && ADMIN_ROLES.includes(user.role) && user.status === 'ACTIVE') {
     const base = await appBaseUrl();
     if (!base) {
       console.error('[password-reset] NEXTAUTH_URL が未設定のため、再設定メールを送れません');

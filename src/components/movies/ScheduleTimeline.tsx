@@ -1,13 +1,12 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import type { ScheduleDay } from '@/lib/api/publicSchedule';
-import { getMovies } from '@/lib/movies';
+import type { ScheduleDay } from '@/lib/movies/publicSchedule';
 import tl from './ScheduleTimeline.module.css';
 import shared from '@/styles/shared.module.css';
-import { THEATER_IDS, THEATER_CONFIG } from '@/lib/theaterConfig';
+import { THEATER_IDS, THEATER_CONFIG } from '@/lib/site/theaterConfig';
 import FilterButtonGroup from '@/components/ui/FilterButtonGroup';
-import { buildReserveUrl } from '@/lib/reserveData';
+import { buildReserveUrl } from '@/lib/booking/reserveData';
 
 const DAYS   = ['日','月','火','水','木','金','土'];
 const MONTHS = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
@@ -21,14 +20,8 @@ const TRACK_W  = TL_HOURS * PX_HR;
 
 const THEATERS = THEATER_IDS.map(id => ({ id, label: THEATER_CONFIG[id].shortLabel }));
 
-const movies = getMovies();
-
-/** 作品ごとの色 */
-function getMovieColors(movieId: string) {
-  const m = movies.find(m => m.id === movieId);
-  if (!m?.colors) return null;
-  return { poster: m.poster, solid: m.colors.solid, fade: m.colors.fade };
-}
+// 作品ごとの上映枠の見た目（ポスターと色）
+export type MovieLook = { poster: string; solid: string; fade: string };
 
 /** HH:mm を分にする */
 function toMin(t: string) {
@@ -57,7 +50,15 @@ const THEATER_HEAD_VARIANT: Record<string, string> = {
 };
 
 /** 上映スケジュールのタイムライン */
-export default function ScheduleTimeline({ days, initialTheater }: { days: ScheduleDay[]; initialTheater?: string }) {
+export default function ScheduleTimeline({
+  days,
+  looks,
+  initialTheater,
+}: {
+  days: ScheduleDay[];
+  looks: Record<string, MovieLook>;
+  initialTheater?: string;
+}) {
   const [today, setToday]               = useState<Date | null>(null);
   const [selectedDay, setSelectedDay]   = useState(days[0]?.date ?? '');
   const [activeTheater, setActiveTheater] = useState(initialTheater || 'all');
@@ -186,7 +187,7 @@ export default function ScheduleTimeline({ days, initialTheater }: { days: Sched
                           const width = durWidth(show.duration);
                           const taken = !!show.taken;
                           const few   = !taken && show.seats !== undefined && show.seats <= 30;
-                          const mc    = getMovieColors(show.movieId);
+                          const mc    = looks[show.movieId] ?? null;
 
                           const blockStyle: React.CSSProperties = {
                             left,

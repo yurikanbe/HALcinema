@@ -1,10 +1,11 @@
 'use server';
 
 import { randomBytes } from 'node:crypto';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { Prisma, type AgeRating } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { MOVIES_CACHE_TAG } from '@/lib/movies/catalog';
 import { AGE_RATINGS, GENRES, THEATER_TYPES } from '@/lib/admin/constants';
 import { fromDateInputValue } from '@/lib/admin/dates';
 import { msg } from '@/lib/admin/messages';
@@ -126,6 +127,7 @@ export async function createMovie(fd: FormData): Promise<ActionResult> {
   }
 
   revalidatePath(adminRoutes.movies());
+  revalidateTag(MOVIES_CACHE_TAG);
   redirect(`${adminRoutes.movieDetail(id)}?msg=I0001`);
 }
 
@@ -172,6 +174,7 @@ export async function updateMovie(idText: string, fd: FormData): Promise<ActionR
   }
 
   revalidatePath(adminRoutes.movies());
+  revalidateTag(MOVIES_CACHE_TAG);
   redirect(`${adminRoutes.movieDetail(id)}?msg=I0001`);
 }
 
@@ -191,6 +194,7 @@ export async function deleteMovie(idText: string): Promise<ActionResult> {
   }
 
   revalidatePath(adminRoutes.movies());
+  revalidateTag(MOVIES_CACHE_TAG);
   redirect(`${adminRoutes.movies()}?msg=I0002`);
 }
 
@@ -206,6 +210,7 @@ export async function setMoviePublic(idText: string, isPublic: boolean): Promise
     return { ok: false };
   }
   revalidatePath(adminRoutes.movies());
+  revalidateTag(MOVIES_CACHE_TAG);
   revalidatePath(adminRoutes.movieDetail(idText));
   return { ok: true };
 }

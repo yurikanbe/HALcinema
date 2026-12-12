@@ -8,7 +8,7 @@ import { sendMail } from '@/lib/admin/mailer';
 import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminAction } from '@/lib/admin/session';
-import { AUTO_FILL_LOCK_KEY, ensureUpcomingScreenings, formatsForSlug } from '@/lib/screeningAutoFill';
+import { AUTO_FILL_LOCK_KEY, ensureUpcomingScreenings, formatsForSlug } from '@/lib/movies/screeningAutoFill';
 import { THEATER_TYPES } from '@/lib/admin/constants';
 import { BOARD_END, BOARD_START, BOARD_STEP, findConflicts, minuteLabel, type BoardItem } from './board';
 import type { FieldErrors } from '@/lib/admin/validation';
@@ -26,7 +26,7 @@ import {
 } from './time';
 import { validateScreening, type ScreeningInput } from './validation';
 import { lockingCounts } from './queries';
-import { THEATER_ID_BY_NAME } from '@/lib/api/pricing';
+import { THEATER_ID_BY_NAME } from '@/lib/booking/pricing';
 
 /** 入れ替えの余裕時間（前後15分）。この間隔を含めて重ならないこと */
 const TURNOVER_MS = 15 * 60 * 1000;
@@ -411,6 +411,7 @@ export type BoardSaveResult = { ok: true; moved: number; added: number } | { ok:
 /** 並べ替えモードの変更をまとめて保存する（すべて確認してから、全部か何もしないかで反映） */
 export async function saveScheduleBoard(raw: BoardSaveInput): Promise<BoardSaveResult> {
   await requireAdminAction();
+  /** 失敗の結果を作る */
   const fail = (error: string): BoardSaveResult => ({ ok: false, error });
   const theater = THEATER_TYPES.find((t) => t.value === raw?.theater);
   const date = typeof raw?.date === 'string' ? raw.date : '';
@@ -431,6 +432,7 @@ export async function saveScheduleBoard(raw: BoardSaveInput): Promise<BoardSaveR
   if (new Set(moves.map((m) => m.id)).size !== moves.length) return fail(msg('E0006'));
 
   const dayStart = jstDateTime(date, '00:00');
+  /** その日の0時から数えた分を日時にする */
   const at = (minute: number) => new Date(dayStart.getTime() + minute * 60000);
   const now = Date.now();
 

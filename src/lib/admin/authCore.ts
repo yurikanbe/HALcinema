@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
-import { checkPasswordWithLock } from '@/lib/loginLock';
-import { passwordStamp } from '@/lib/passwordStamp';
+import { checkPasswordWithLock } from '@/lib/account/loginLock';
+import { passwordStamp } from '@/lib/account/passwordStamp';
+import { isDevToolsEnabled, isSeedAccountEmail } from '@/lib/dev/tools';
 import { ADMIN_ROLES } from './constants';
 
 export type AdminLoginResult =
@@ -11,6 +12,8 @@ export type AdminLoginResult =
 export async function verifyAdminCredentials(emailRaw: string, password: string): Promise<AdminLoginResult> {
   const email = emailRaw.trim();
   if (!email || !password) return { ok: false, code: 'invalid' };
+  // 公開しているパスワードのデモアカウントは、開発環境のときだけ使える
+  if (isSeedAccountEmail(email) && !isDevToolsEnabled()) return { ok: false, code: 'invalid' };
 
   const user = await prisma.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' } } });
   // 停止中のアカウントは認証失敗と同じ扱い（理由は示さない）

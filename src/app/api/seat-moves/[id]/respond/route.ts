@@ -1,5 +1,8 @@
 import { Prisma } from '@prisma/client';
+import { after } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { appBaseUrl } from '@/lib/appBaseUrl';
+import { notifySeatMoveResponded } from '@/lib/booking/seatMoveNotify';
 import { asBigIntId, optionalBigIntId } from '@/lib/api/bookingPayload';
 import { jsonError, jsonOk, withInvalidId, userMessage } from '@/lib/api/response';
 import { getSessionUser } from '@/lib/api/session';
@@ -8,7 +11,7 @@ import {
   ensureScreeningAllowsSeatMove,
   ensureTargetBookingAllowsSeatMove,
   SeatMoveGuardError,
-} from '@/lib/api/seatMoveGuards';
+} from '@/lib/booking/seatMoveGuards';
 import {
   addMinutes,
   cascadeCancelRequesterMoves,
@@ -18,7 +21,7 @@ import {
   recalculateBookingTotalAmount,
   refundFullBookingOnTransferDecline,
   refundInactiveMoveFeesForBooking,
-} from '@/lib/api/seatMoveService';
+} from '@/lib/booking/seatMoveService';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -271,6 +274,13 @@ export const POST = withInvalidId(async (request: Request, context: RouteContext
       return { approved: true, requesterBookingId: requesterBookingId.toString(), refunded };
     }, { timeout: 15000 });
 
+    // 依頼したお客様への結果の通知は応答を返したあとに送る
+    const baseUrl = await appBaseUrl();
+    if ('approved' in result) {
+      after(() => notifySeatMoveResponded(requestId, 'approved', 0, baseUrl));
+    } else {
+      after(() => notifySeatMoveResponded(requestId, 'declined', result.refunded, baseUrl));
+    }
     return jsonOk(result);
   } catch (error) {
     if (error instanceof SeatMoveGuardError) {

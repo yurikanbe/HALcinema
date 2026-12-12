@@ -5,9 +5,10 @@ import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { asBigIntId } from '@/lib/api/bookingPayload';
 import { formatJstMonthDay, formatJstTime } from '@/lib/jstDate';
-import { FOOD_ORDER_AFTER_START_MINUTES, foodOrderPhase } from '@/lib/concessionWindow';
+import { FOOD_ORDER_AFTER_START_MINUTES, foodOrderPhase } from '@/lib/concession/window';
 import ConcessionOrderPanel from '@/components/after-movie/ConcessionOrderPanel';
 import ConcessionOrderList from '@/components/after-movie/ConcessionOrderList';
+import { loadConcessionProducts, loadPickupCounters } from '@/lib/concession/catalog';
 import shared from '@/styles/shared.module.css';
 import s from './page.module.css';
 
@@ -48,6 +49,9 @@ export default async function FoodOrderPage({ params }: { params: Promise<{ book
   const { screening } = booking;
   const phase = foodOrderPhase(screening.startTime, screening.endTime);
   const canOrder = booking.status === 'CONFIRMED' && (phase === 'before' || phase === 'early');
+  const [products, counters] = canOrder
+    ? await Promise.all([loadConcessionProducts(), loadPickupCounters(screening.screenId)])
+    : [[], []];
 
   return (
     <section className={`${shared.section} ${s.section}`}>
@@ -67,7 +71,8 @@ export default async function FoodOrderPage({ params }: { params: Promise<{ book
       {canOrder && (
         <ConcessionOrderPanel
           bookingId={bookingId}
-          fromScreenId={screening.screenId.toString()}
+          products={products}
+          counters={counters}
           lead={
             <>
               上映前に注文して、入場前にスクリーン入り口前の<strong>受取カウンター</strong>で受け取れます。

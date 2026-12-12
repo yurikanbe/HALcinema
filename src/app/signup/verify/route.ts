@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { completeEmailVerification } from '@/lib/emailVerification';
+import { completeEmailVerification } from '@/lib/account/emailVerification';
 
 /** 確認メールのリンクを開いたときに確認を完了し、ログイン画面へ移る */
 export async function GET(request: Request) {

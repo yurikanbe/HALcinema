@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildOptionLabel, findMenuItem, isChoiceSoldOut, MENU_CATEGORIES, MENU_OPTION_SETS } from '@/lib/concessionMenu';
+import { buildOptionLabel, findMenuItem, isChoiceSoldOut, MENU_CATEGORIES, MENU_OPTION_SETS } from '@/lib/concession/menu';
 
 describe('館内フードのメニュー', () => {
   /** slug が重複せず、選択肢の名前がすべて定義されていること */

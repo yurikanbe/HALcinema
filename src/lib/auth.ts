@@ -3,22 +3,25 @@ import Credentials from 'next-auth/providers/credentials';
 import { PrismaAdapter } from '@auth/prisma-adapter';
 import { prisma } from '@/lib/prisma';
 import { verifyAdminCredentials } from '@/lib/admin/authCore';
-import { checkPasswordWithLock } from '@/lib/loginLock';
+import { checkPasswordWithLock } from '@/lib/account/loginLock';
 import { allowRequest, clientIp } from '@/lib/api/rateLimit';
-import { passwordStamp } from '@/lib/passwordStamp';
-import { isVerificationPending } from '@/lib/emailVerification';
+import { passwordStamp } from '@/lib/account/passwordStamp';
+import { isVerificationPending } from '@/lib/account/emailVerification';
+import { isDevToolsEnabled, isSeedAccountEmail } from '@/lib/dev/tools';
 
 /** 会員ログインの失敗理由（code は 'locked' | 'rate_limited' | 'unverified'） */
 export class MemberSigninError extends CredentialsSignin {
+  /** 失敗理由のコードを持たせる */
   constructor(code: 'locked' | 'rate_limited' | 'unverified') {
     super();
     this.code = code;
   }
 }
 
-/** 管理画面ログインの失敗理由（code は 'invalid' | 'locked'） */
+/** 管理画面ログインの失敗理由（code は 'invalid' | 'locked' | 'rate_limited'） */
 export class AdminSigninError extends CredentialsSignin {
-  constructor(code: 'invalid' | 'locked') {
+  /** 失敗理由のコードを持たせる */
+  constructor(code: 'invalid' | 'locked' | 'rate_limited') {
     super();
     this.code = code;
   }
@@ -57,6 +60,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const email = typeof credentials?.email === 'string' ? credentials.email.trim() : '';
         const password = typeof credentials?.password === 'string' ? credentials.password : '';
         if (!email || !password) return null;
+        // 公開しているパスワードのデモアカウントは、開発環境のときだけ使える
+        if (isSeedAccountEmail(email) && !isDevToolsEnabled()) return null;
         // 同じ接続元からの総当たりを防ぐ（10分に20回まで）
         if (!(await allowRequest(`login:${await clientIp(request.headers)}`, 20, 10 * 60 * 1000))) {
           throw new MemberSigninError('rate_limited');
@@ -90,9 +95,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         email: { label: 'Email', type: 'email' },
         password: { label: 'Password', type: 'password' },
       },
-      authorize: async (credentials) => {
+      authorize: async (credentials, request) => {
         const email = typeof credentials?.email === 'string' ? credentials.email : '';
         const password = typeof credentials?.password === 'string' ? credentials.password : '';
+        // 同じ接続元からの総当たりを防ぐ（10分に20回まで）
+        if (!(await allowRequest(`admin-login:${await clientIp(request.headers)}`, 20, 10 * 60 * 1000))) {
+          throw new AdminSigninError('rate_limited');
+        }
         const result = await verifyAdminCredentials(email, password);
         if (!result.ok) throw new AdminSigninError(result.code);
         return result.user;
@@ -100,6 +109,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
   ],
   callbacks: {
+    /** ログイン時と一定間隔ごとに、トークンへ権限とパスワードの指紋を入れ直す */
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
@@ -121,6 +131,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       }
       return token;
     },
+    /** トークンの ID と権限をセッションに写す */
     session({ session, token }) {
       if (session.user) {
         session.user.id = token.id as string;

@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { formatYen, PREMIUM_SURCHARGE } from '@/lib/reserveData';
-import { formatMinutesLeft } from '@/lib/afterMovieFlow';
+import { formatYen, PREMIUM_SURCHARGE } from '@/lib/booking/reserveData';
+import { formatMinutesLeft } from '@/lib/afterMovie/flow';
 import shared from '@/styles/shared.module.css';
 import s from './AfterFlow.module.css';
 

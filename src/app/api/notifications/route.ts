@@ -2,7 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { asBigIntId } from '@/lib/api/bookingPayload';
 import { jsonError, jsonOk, withInvalidId } from '@/lib/api/response';
 import { getSessionUser } from '@/lib/api/session';
-import { ensureAfterMovieNotifications } from '@/lib/api/afterMovieNotify';
+import { loadNotifications } from '@/lib/account/notifications';
 
 /** 通知の一覧を返す */
 export const GET = withInvalidId(async (request: Request) => {
@@ -14,34 +14,12 @@ export const GET = withInvalidId(async (request: Request) => {
   const { searchParams } = new URL(request.url);
   const simulateBookingIdParam = searchParams.get('simulateBookingId');
 
-  await ensureAfterMovieNotifications({
-    userId: sessionUser.id,
-    simulateBookingId: simulateBookingIdParam
-      ? asBigIntId(simulateBookingIdParam, 'simulateBookingId')
-      : undefined,
-  });
-
-  const notifications = await prisma.userNotification.findMany({
-    where: { userId: sessionUser.id },
-    orderBy: { createdAt: 'desc' },
-    take: 40,
-  });
-
-  const unreadCount = notifications.filter((item) => !item.readAt).length;
-
-  return jsonOk({
-    unreadCount,
-    notifications: notifications.map((item) => ({
-      id: item.id.toString(),
-      kind: item.kind,
-      title: item.title,
-      body: item.body,
-      href: item.href,
-      readAt: item.readAt?.toISOString() ?? null,
-      createdAt: item.createdAt.toISOString(),
-      bookingId: item.bookingId?.toString() ?? null,
-    })),
-  });
+  return jsonOk(
+    await loadNotifications(
+      sessionUser.id,
+      simulateBookingIdParam ? asBigIntId(simulateBookingIdParam, 'simulateBookingId') : undefined,
+    ),
+  );
 });
 
 /** 通知を既読にする */

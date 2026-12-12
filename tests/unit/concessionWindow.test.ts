@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canOrderFood, canOrderFoodForScreening, foodOrderPhase } from '@/lib/concessionWindow';
+import { canOrderFood, canOrderFoodForScreening, foodOrderPhase } from '@/lib/concession/window';
 
 const start = new Date('2026-12-11T10:00:00+09:00');
 const end = new Date('2026-12-11T12:00:00+09:00');

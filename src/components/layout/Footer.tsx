@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import styles from './Footer.module.css';
-import { NAV_LINKS } from '@/lib/navLinks';
-import { THEATER_IDS, THEATER_CONFIG } from '@/lib/theaterConfig';
+import { NAV_LINKS } from '@/lib/site/navLinks';
+import { THEATER_IDS, THEATER_CONFIG } from '@/lib/site/theaterConfig';
 
 const DOT_CLASS: Record<string, string> = {
   starry: styles.dotStarry,

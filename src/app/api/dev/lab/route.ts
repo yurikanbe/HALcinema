@@ -1,8 +1,8 @@
 import { prisma } from '@/lib/prisma';
 import { jsonError, jsonOk } from '@/lib/api/response';
 import { getSessionUser } from '@/lib/api/session';
-import { DEV_DEMO_ACCOUNTS, DEV_DEMO_PASSWORD } from '@/lib/devTools';
-import { canUseDevTools, ensureDemoUsers } from '@/lib/devDemoUsers';
+import { DEV_DEMO_ACCOUNTS, DEV_DEMO_PASSWORD } from '@/lib/dev/tools';
+import { canUseDevTools, ensureDemoUsers } from '@/lib/dev/demoUsers';
 import { formatJstIsoDate, formatJstTime } from '@/lib/jstDate';
 
 const THEATER_ID_BY_NAME: Record<string, string> = {

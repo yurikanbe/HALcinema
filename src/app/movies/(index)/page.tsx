@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import Carousel3D from '@/components/movies/Carousel3D';
 import type { ScreenSchedule } from '@/types';
-import { getMovies } from '@/lib/movies';
-import { getPublicScheduleOrEmpty } from '@/lib/api/publicSchedule';
+import { getMovies } from '@/lib/movies/catalog';
+import { getPublicScheduleOrEmpty } from '@/lib/movies/publicSchedule';
 import MoviesClient from '../MoviesClient';
 import s from '../page.module.css';
 
@@ -24,7 +24,7 @@ function computeSeatStatus(schedules: ScreenSchedule[], movieId: string): 'sold_
 
 /** 作品一覧ページ */
 export default async function MoviesPage() {
-  const movies = getMovies();
+  const movies = await getMovies();
   const nowShowing = movies.filter(m => m.status === 'now_showing');
   // 公開日が近い順
   const comingSoon = movies.filter(m => m.status === 'coming_soon').sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));

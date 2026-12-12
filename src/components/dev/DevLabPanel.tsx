@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { signIn, signOut, useSession } from 'next-auth/react';
 import shared from '@/styles/shared.module.css';
-import { DEV_DEMO_PASSWORD } from '@/lib/devTools';
+import { DEV_DEMO_PASSWORD } from '@/lib/dev/tools';
 import s from './DevLabPanel.module.css';
 
 interface LabBooking {
@@ -63,6 +63,7 @@ export default function DevLabPanel() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  /** 開発ラボの表示内容を読み込む */
   const loadLab = useCallback(async () => {
     setLoading(true);
     setError(null);

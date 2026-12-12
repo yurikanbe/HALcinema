@@ -2,10 +2,10 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import type { BookingView } from '@/lib/api/bookingTypes';
+import type { BookingView } from '@/lib/booking/bookingTypes';
 import s from './HistoryList.module.css';
 import { formatJstMonthDay, formatJstTime } from '@/lib/jstDate';
-import { canOrderFoodForScreening } from '@/lib/concessionWindow';
+import { canOrderFoodForScreening } from '@/lib/concession/window';
 
 type Filter = 'all' | 'upcoming' | 'used';
 

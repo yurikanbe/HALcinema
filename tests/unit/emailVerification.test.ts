@@ -4,7 +4,7 @@ const db = vi.hoisted(() => ({ findFirst: vi.fn() }));
 vi.mock('@/lib/prisma', () => ({ prisma: { verificationToken: { findFirst: db.findFirst } } }));
 vi.mock('@/lib/admin/mailer', () => ({ sendMail: vi.fn() }));
 
-import { buildVerificationMail, completeEmailVerification } from '@/lib/emailVerification';
+import { buildVerificationMail, completeEmailVerification } from '@/lib/account/emailVerification';
 
 // 会員登録時のメール確認
 describe('emailVerification', () => {

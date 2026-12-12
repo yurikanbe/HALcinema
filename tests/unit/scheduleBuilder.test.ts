@@ -9,8 +9,8 @@ import {
   toFormats,
   type PlanMovie,
   type PlanScreen,
-} from '@/lib/scheduleBuilder';
-import { movieStatus } from '@/lib/movies';
+} from '@/lib/movies/scheduleBuilder';
+import { movieStatus } from '@/lib/movies/movieView';
 
 /** テスト用の作品を作る */
 function movie(key: string, over: Partial<PlanMovie> = {}): PlanMovie {
@@ -82,6 +82,7 @@ describe('planDay', () => {
       movie('new', { releaseDate: '2026-12-09' }),
       movie('old', { releaseDate: '2026-06-01' }),
     ]);
+    /** 作品ごとの上映回数を数える */
     const count = (k: string) => shows.filter((s) => s.movieKey === k).length;
     expect(count('new')).toBeGreaterThan(count('old'));
     expect(count('old')).toBeGreaterThan(0);

@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { loadAfterMovieContext } from '@/lib/api/afterMovieContext';
-import { getSecondMovieRecommendations } from '@/lib/api/secondMovieService';
-import { afterMovieHref, formatMinutesLeft, secondSeatHref } from '@/lib/afterMovieFlow';
-import { formatYen } from '@/lib/reserveData';
+import { loadAfterMovieContext } from '@/lib/afterMovie/context';
+import { getSecondMovieRecommendations } from '@/lib/afterMovie/secondMovieService';
+import { afterMovieHref, formatMinutesLeft, secondSeatHref } from '@/lib/afterMovie/flow';
+import { formatYen } from '@/lib/booking/reserveData';
 import AfterFlowHeader from '@/components/after-movie/AfterFlowHeader';
 import shared from '@/styles/shared.module.css';
 import s from '@/components/after-movie/AfterFlow.module.css';

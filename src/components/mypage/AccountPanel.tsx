@@ -1,204 +1,96 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useActionState } from 'react';
+import Link from 'next/link';
 import shared from '@/styles/shared.module.css';
+import { changePasswordAction, updateNameAction, type AccountFormState } from '@/app/mypage/account/actions';
 import s from './AccountPanel.module.css';
 
-interface SavedCard {
-  name: string;
-  expiry: string;
-  last4: string;
+/** 保存結果のメッセージ */
+function FormMessage({ state }: { state: AccountFormState }) {
+  if (state.error) {
+    return (
+      <p className={`${s.message} ${s.messageError}`} role="alert">
+        {state.error}
+      </p>
+    );
+  }
+  if (state.info) {
+    return (
+      <p className={s.message} role="status">
+        {state.info}
+      </p>
+    );
+  }
+  return null;
 }
 
-const CARD_STORAGE_KEY = 'hal_cinema_account_card';
-
-/** アカウント設定のパネル */
-export default function AccountPanel({
-  name,
-  email,
-  memberId,
-}: {
-  name: string;
-  email: string;
-  memberId: string;
-}) {
-  const [displayName, setDisplayName] = useState(name);
-  const [displayEmail, setDisplayEmail] = useState(email);
-  const [phone, setPhone] = useState('');
-
-  const [cardName, setCardName] = useState('');
-  const [cardNumber, setCardNumber] = useState('');
-  const [cardExpiry, setCardExpiry] = useState('');
-  const [cardCvc, setCardCvc] = useState('');
-  const [savedCard, setSavedCard] = useState<SavedCard | null>(null);
-
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(CARD_STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored) as SavedCard;
-        setSavedCard(parsed);
-        setCardName(parsed.name ?? '');
-        setCardExpiry(parsed.expiry ?? '');
-      }
-    } catch {
-      // ignore malformed local storage data
-    }
-  }, []);
-
-  /** カード情報を保存する */
-  const handleSaveCard = () => {
-    const rawNumber = cardNumber.replace(/\s+/g, '');
-    const last4 = rawNumber.slice(-4);
-    if (rawNumber.length < 12) {
-      window.alert('カード番号を確認してください。');
-      return;
-    }
-    const next: SavedCard = { name: cardName, expiry: cardExpiry, last4 };
-    localStorage.setItem(CARD_STORAGE_KEY, JSON.stringify(next));
-    setSavedCard(next);
-    setCardNumber('');
-    setCardCvc('');
-    window.alert('クレジットカードを登録しました。');
-  };
-
-  /** 入力を元に戻す */
-  const handleReset = () => {
-    setDisplayName(name);
-    setDisplayEmail(email);
-    setPhone('');
-    setCardName(savedCard?.name ?? '');
-    setCardExpiry(savedCard?.expiry ?? '');
-    setCardNumber('');
-    setCardCvc('');
-  };
+/** 会員情報の確認と、氏名・パスワードの変更 */
+export default function AccountPanel({ name, email, memberId }: { name: string; email: string; memberId: string }) {
+  const [nameState, nameAction, namePending] = useActionState(updateNameAction, {});
+  const [passwordState, passwordAction, passwordPending] = useActionState(changePasswordAction, {});
 
   return (
     <div className={s.shell}>
       <div className={s.panel}>
         <div className={s.badge}>Member Profile</div>
-        <div className={s.name}>{displayName || 'ゲスト会員'}</div>
+        <div className={s.name}>{name}</div>
         <div className={s.meta}>会員番号: {memberId}</div>
-
-        <div className={s.pills}>
-          <div className={s.pill}>優先座席案内</div>
-          <div className={s.pill}>シネマニュース配信</div>
-        </div>
-
-        <div className={s.card}>
-          <div className={s.cardLabel}>Registered Card</div>
-          <div className={s.cardNumber}>
-            {savedCard?.last4 ? `**** **** **** ${savedCard.last4}` : '**** **** **** ----'}
+        <dl className={s.summary}>
+          <div>
+            <dt>メールアドレス</dt>
+            <dd>{email}</dd>
           </div>
-          <div className={s.cardMeta}>
-            <div>{savedCard?.name || 'CARDHOLDER'}</div>
-            <div>{savedCard?.expiry || 'MM/YY'}</div>
-          </div>
-        </div>
-
-        <div className={s.note}>カード情報は下4桁のみ保存されます。</div>
+        </dl>
+        <p className={s.note}>
+          メールアドレスはログインと予約確認メールに使います。変更をご希望の場合は
+          <Link href="/mypage/faq">お問い合わせ</Link>ください。
+        </p>
       </div>
 
       <div className={s.column}>
-        <div className={s.panel}>
-          <div className={s.sectionTitle}>会員情報</div>
+        <form className={s.panel} action={nameAction}>
+          <div className={s.sectionTitle}>氏名の変更</div>
           <div className={s.form}>
             <label className={s.field}>
               <div className={s.fieldLabel}>氏名</div>
-              <input
-                className={s.input}
-                type="text"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="HAL 太郎"
-              />
-              <div className={s.fieldHint}>チケット表示名に反映されます</div>
-            </label>
-            <label className={s.field}>
-              <div className={s.fieldLabel}>メールアドレス</div>
-              <input
-                className={s.input}
-                type="email"
-                value={displayEmail}
-                onChange={(e) => setDisplayEmail(e.target.value)}
-                placeholder="cinema@example.jp"
-              />
-              <div className={s.fieldHint}>予約確認メールの送信先</div>
-            </label>
-            <label className={s.field}>
-              <div className={s.fieldLabel}>電話番号</div>
-              <input
-                className={s.input}
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="090-0000-0000"
-              />
+              <input className={s.input} type="text" name="name" defaultValue={name} maxLength={100} required autoComplete="name" />
+              <div className={s.fieldHint}>電子チケットやメールの宛名に使います</div>
             </label>
           </div>
-        </div>
+          <FormMessage state={nameState} />
+          <div className={s.actions}>
+            <button type="submit" className={`${shared.btn} ${shared.btnSolid}`} disabled={namePending}>
+              {namePending ? '保存中…' : '氏名を保存'}
+            </button>
+          </div>
+        </form>
 
-        <div className={s.panel}>
-          <div className={s.sectionTitle}>クレジットカード登録</div>
+        <form className={s.panel} action={passwordAction}>
+          <div className={s.sectionTitle}>パスワードの変更</div>
           <div className={s.form}>
             <label className={s.field}>
-              <div className={s.fieldLabel}>カード名義</div>
-              <input
-                className={s.input}
-                type="text"
-                value={cardName}
-                onChange={(e) => setCardName(e.target.value)}
-                placeholder="HAL TARO"
-              />
+              <div className={s.fieldLabel}>今のパスワード</div>
+              <input className={s.input} type="password" name="current" required autoComplete="current-password" />
             </label>
             <label className={s.field}>
-              <div className={s.fieldLabel}>カード番号</div>
-              <input
-                className={s.input}
-                type="text"
-                inputMode="numeric"
-                value={cardNumber}
-                onChange={(e) => setCardNumber(e.target.value)}
-                placeholder="1234 5678 9012 3456"
-              />
-              <div className={s.fieldHint}>数字のみ入力してください</div>
+              <div className={s.fieldLabel}>新しいパスワード</div>
+              <input className={s.input} type="password" name="next" required minLength={8} autoComplete="new-password" />
+              <div className={s.fieldHint}>英字と数字を含む8文字以上</div>
             </label>
-            <div className={s.split}>
-              <label className={s.field}>
-                <div className={s.fieldLabel}>有効期限</div>
-                <input
-                  className={s.input}
-                  type="text"
-                  value={cardExpiry}
-                  onChange={(e) => setCardExpiry(e.target.value)}
-                  placeholder="MM/YY"
-                />
-              </label>
-              <label className={s.field}>
-                <div className={s.fieldLabel}>セキュリティコード</div>
-                <input
-                  className={s.input}
-                  type="password"
-                  inputMode="numeric"
-                  value={cardCvc}
-                  onChange={(e) => setCardCvc(e.target.value)}
-                  placeholder="123"
-                />
-              </label>
-            </div>
+            <label className={s.field}>
+              <div className={s.fieldLabel}>新しいパスワード（確認）</div>
+              <input className={s.input} type="password" name="confirm" required minLength={8} autoComplete="new-password" />
+            </label>
           </div>
-
-          {savedCard?.last4 && <div className={s.savedNote}>登録済み: **** **** **** {savedCard.last4}</div>}
-
+          <FormMessage state={passwordState} />
+          <p className={s.note}>変更すると、すべての端末でログアウトします。新しいパスワードでログインし直してください。</p>
           <div className={s.actions}>
-            <button type="button" className={`${shared.btn} ${shared.btnSolid}`} onClick={handleSaveCard}>
-              変更を保存
-            </button>
-            <button type="button" className={shared.btn} onClick={handleReset}>
-              リセット
+            <button type="submit" className={`${shared.btn} ${shared.btnSolid}`} disabled={passwordPending}>
+              {passwordPending ? '変更中…' : 'パスワードを変更'}
             </button>
           </div>
-        </div>
+        </form>
       </div>
     </div>
   );

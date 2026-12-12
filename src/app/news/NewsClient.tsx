@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import type { NewsItem } from '@/types';
-import { CATEGORY_LABEL, BADGE_CLASS } from '@/lib/newsCategories';
+import { CATEGORY_LABEL, BADGE_CLASS } from '@/lib/site/newsCategories';
 import FilterButtonGroup from '@/components/ui/FilterButtonGroup';
 import shared from '@/styles/shared.module.css';
 import s from './page.module.css';

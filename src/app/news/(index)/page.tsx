@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
-import newsData from '@/data/news.json';
-import type { NewsItem } from '@/types';
+import { getPublicNews } from '@/lib/site/news';
 import shared from '@/styles/shared.module.css';
 import NewsClient from '../NewsClient';
 
@@ -8,10 +7,12 @@ export const metadata: Metadata = {
   title: 'HAL CINEMA | お知らせ',
 };
 
-const news = newsData as NewsItem[];
+// 予約公開の時刻を過ぎたら出るように、5分ごとに作り直す
+export const revalidate = 300;
 
 /** お知らせページ */
-export default function NewsPage() {
+export default async function NewsPage() {
+  const news = await getPublicNews();
   const featured  = news.find(n => n.featured);
   const listItems = news.filter(n => !n.featured);
 

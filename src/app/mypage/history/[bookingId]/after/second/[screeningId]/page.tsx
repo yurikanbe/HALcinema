@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { loadAfterMovieContext } from '@/lib/api/afterMovieContext';
-import { getSecondMovieRecommendations } from '@/lib/api/secondMovieService';
-import { afterMovieHref } from '@/lib/afterMovieFlow';
+import { loadAfterMovieContext } from '@/lib/afterMovie/context';
+import { getSecondMovieRecommendations } from '@/lib/afterMovie/secondMovieService';
+import { afterMovieHref } from '@/lib/afterMovie/flow';
 import AfterFlowHeader from '@/components/after-movie/AfterFlowHeader';
 import SecondSeatPicker from '@/components/after-movie/SecondSeatPicker';
 import s from '@/components/after-movie/AfterFlow.module.css';

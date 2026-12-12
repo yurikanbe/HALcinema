@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { toJsonSafe } from '@/lib/api/response';
-import type { BookingView } from '@/lib/api/bookingTypes';
+import type { BookingView } from '@/lib/booking/bookingTypes';
 import HistoryList from '@/components/mypage/HistoryList';
 import shared from '@/styles/shared.module.css';
 import s from '../page.module.css';

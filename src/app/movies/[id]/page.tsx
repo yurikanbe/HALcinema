@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ScreenSchedule } from '@/types';
-import { getMovies } from '@/lib/movies';
-import { getPublicScheduleOrEmpty } from '@/lib/api/publicSchedule';
+import { getMovies } from '@/lib/movies/catalog';
+import { getPublicScheduleOrEmpty } from '@/lib/movies/publicSchedule';
 import { notFound } from 'next/navigation';
 import PosterLightbox from '@/components/ui/PosterLightbox';
 import shared from '@/styles/shared.module.css';
 import s from './page.module.css';
-import { buildReserveUrl } from '@/lib/reserveData';
+import { buildReserveUrl } from '@/lib/booking/reserveData';
 
 // 上映状態と上映回が日々変わるので、5分ごとに作り直す
 export const revalidate = 300;
@@ -22,7 +22,7 @@ const THEATER_NAME: Record<string,string> = { starry: 'Starry Theater', abyss: '
 /** 作品詳細ページのタイトルと説明 */
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  const movie = getMovies().find(m => m.id === id);
+  const movie = (await getMovies()).find(m => m.id === id);
   return { title: movie ? `HAL CINEMA | ${movie.title}` : 'HAL CINEMA' };
 }
 
@@ -35,7 +35,7 @@ function formatDuration(min: number) {
 /** 作品詳細ページ */
 export default async function MovieDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const movies = getMovies();
+  const movies = await getMovies();
   const movie = movies.find(m => m.id === id);
   if (!movie) notFound();
 
@@ -95,11 +95,7 @@ export default async function MovieDetailPage({ params }: { params: Promise<{ id
               </div>
             )}
             {(() => {
-              const directors = Array.isArray(movie.director)
-                ? movie.director
-                : movie.director
-                  ? [movie.director]
-                  : [];
+              const directors = movie.director;
 
               if (directors.length === 0) return null;
 

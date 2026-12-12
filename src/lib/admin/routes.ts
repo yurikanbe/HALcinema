@@ -33,6 +33,11 @@ export const adminRoutes = {
   newsNew: () => '/admin/news/new', // 18 お知らせ作成・編集（新規）
   newsEdit: (id: string | bigint) => `/admin/news/${id}/edit`, // 18 お知らせ作成・編集（編集）
 
+  // 公開のお知らせ（サイトの /news に載せるもの。設計書にない追加）
+  siteNews: () => '/admin/site-news',
+  siteNewsNew: () => '/admin/site-news/new',
+  siteNewsEdit: (id: string | bigint) => `/admin/site-news/${id}/edit`,
+
   sales: () => '/admin/sales', // 19 売上サマリー
   /** 20 予約一覧。売上サマリーからは movieId・from・to で絞り込んで開く */
   reservations: (params: { movieId?: string; from?: string; to?: string } = {}) =>
@@ -71,7 +76,15 @@ export const ADMIN_MENU: MenuItem[] = [
   { label: 'スクリーン', href: adminRoutes.screens(), match: ['/admin/screens'], adminOnly: true },
   { label: '人物', href: adminRoutes.people(), match: ['/admin/people'] },
   { label: '会員', href: adminRoutes.members(), match: ['/admin/members'], adminOnly: true },
-  { label: 'お知らせ', href: adminRoutes.news(), match: ['/admin/news'] },
+  {
+    label: 'お知らせ',
+    href: adminRoutes.news(),
+    match: ['/admin/news', '/admin/site-news'],
+    children: [
+      { label: '会員への配信', href: adminRoutes.news(), match: ['/admin/news'] },
+      { label: 'サイトのお知らせ', href: adminRoutes.siteNews(), match: ['/admin/site-news'] },
+    ],
+  },
   {
     label: '売上',
     href: adminRoutes.sales(),

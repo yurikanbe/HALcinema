@@ -20,10 +20,12 @@ export function UnsavedGuardProvider({ children }: { children: ReactNode }) {
   // 再描画は要らないので ref で持つ
   const dirtyRef = useRef(false);
 
+  /** 入力途中かどうかを記録する */
   const setDirty = useCallback((dirty: boolean) => {
     dirtyRef.current = dirty;
   }, []);
 
+  /** 入力途中なら、離れてよいかを確かめる */
   const confirmLeave = useCallback(async () => {
     if (!dirtyRef.current) return true;
     const ok = await confirm(msg('W0007'));

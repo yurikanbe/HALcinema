@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { passwordStamp } from '@/lib/passwordStamp';
+import { passwordStamp } from '@/lib/account/passwordStamp';
 
 // パスワードの指紋
 describe('passwordStamp', () => {

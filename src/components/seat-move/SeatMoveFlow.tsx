@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import shared from '@/styles/shared.module.css';
-import { formatYen } from '@/lib/reserveData';
-import type { BookingView } from '@/lib/api/bookingTypes';
+import { formatYen } from '@/lib/booking/reserveData';
+import type { BookingView } from '@/lib/booking/bookingTypes';
 import s from './SeatMoveFlow.module.css';
 import { formatJstFullDate, formatJstTime } from '@/lib/jstDate';
 
@@ -65,6 +65,7 @@ export default function SeatMoveFlow({ bookings, initialBookingId, seatMoveCashb
     setPickedSeatId(null);
   };
 
+  /** 上映回の座席の状態を読み込む */
   const loadSeats = useCallback(async (screeningId: string) => {
     try {
       const res = await fetch(`/api/screenings/${screeningId}/seats`);

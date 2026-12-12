@@ -2,7 +2,7 @@ import { Prisma, type BookingStatus, type PaymentStatus } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { assertCreateBookingPayload, asBigIntId, createBookingNumber } from '@/lib/api/bookingPayload';
 import { jsonError, jsonOk, withInvalidId, userMessage } from '@/lib/api/response';
-import { loadPrices, seatPrice, ticketPricer } from '@/lib/api/pricing';
+import { loadPrices, seatPrice, ticketPricer } from '@/lib/booking/pricing';
 import { getSessionUser } from '@/lib/api/session';
 import { allowRequest, clientIp, TOO_MANY_REQUESTS } from '@/lib/api/rateLimit';
 import {
@@ -10,7 +10,7 @@ import {
   HOLD_MINUTES,
   linkPendingMovesToBooking,
   recalculateBookingTotalAmount,
-} from '@/lib/api/seatMoveService';
+} from '@/lib/booking/seatMoveService';
 
 // 席の押さえすぎを防ぐ回数制限（10分あたり。ゲストは接続元ごと、会員は会員ごと）
 const HOLD_WINDOW_MS = 10 * 60 * 1000;

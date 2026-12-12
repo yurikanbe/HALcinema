@@ -398,6 +398,7 @@ async function seedDemoUsers() {
  * 利用停止中の会員は seedDemoUsers で作る。
  */
 async function seedAdminDemoData() {
+  /** メールアドレスから会員を読む */
   const user = async (email) => prisma.user.findUniqueOrThrow({ where: { email } });
   const [a, b, c, admin] = await Promise.all([
     user('demo-a@halcinema.test'),
@@ -424,6 +425,7 @@ async function seedAdminDemoData() {
     include: { screen: true },
     orderBy: { startTime: 'asc' },
   });
+  /** 今日の上映回からシアターの種類ごとに2件選ぶ */
   const pick = (type) => todays.filter((s) => s.screen.conceptName.startsWith(type)).slice(0, 2);
   const [st1, st2] = pick('Starry');
   const [ab1, ab2] = pick('Abyss');
@@ -432,6 +434,7 @@ async function seedAdminDemoData() {
     console.warn('今日の上映が足りないため、予約のデモデータは作りません');
   } else {
     const ticketTypes = await prisma.ticketType.findMany({ orderBy: { id: 'asc' } });
+    /** 券種の基本料金 */
     const price = (i) => ticketTypes[i].basePrice;
     let seq = 0;
 

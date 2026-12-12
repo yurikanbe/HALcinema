@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/lib/prisma', () => ({ prisma: {} }));
 vi.mock('@/lib/admin/mailer', () => ({ sendMail: vi.fn() }));
 
-import { buildConcessionOrderMail, type ConcessionOrderMailData } from '@/lib/concessionOrderMail';
+import { buildConcessionOrderMail, type ConcessionOrderMailData } from '@/lib/concession/orderMail';
 
 const data: ConcessionOrderMailData = {
   pickupCode: 'FTEST123',

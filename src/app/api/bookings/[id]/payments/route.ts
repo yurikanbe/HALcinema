@@ -1,11 +1,11 @@
 import { Prisma } from '@prisma/client';
 import { after } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { canAccessBooking } from '@/lib/api/bookingAccess';
+import { canAccessBooking } from '@/lib/booking/bookingAccess';
 import { asBigIntId } from '@/lib/api/bookingPayload';
 import { jsonError, jsonOk, withInvalidId, userMessage } from '@/lib/api/response';
 import { appBaseUrl } from '@/lib/appBaseUrl';
-import { sendBookingConfirmation } from '@/lib/bookingMail';
+import { sendBookingConfirmation } from '@/lib/booking/bookingMail';
 
 interface RouteContext {
   params: Promise<{ id: string }>;

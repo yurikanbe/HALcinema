@@ -101,14 +101,6 @@ export default function Carousel3D({ movies, itemCount = 18, hasInfoPanel = fals
       item.addEventListener('click', () => {
         const m = movieData[index];
         if (!m) return;
-        try {
-          const booking = JSON.parse(localStorage.getItem('hal_booking') || '{}');
-          booking.movieId    = m.id;
-          booking.movieTitle = m.title;
-          booking.poster     = m.poster || '';
-          booking.category   = m.category || '';
-          localStorage.setItem('hal_booking', JSON.stringify(booking));
-        } catch { /* ignore */ }
         window.location.href = `/movies/${m.id}`;
       });
     });

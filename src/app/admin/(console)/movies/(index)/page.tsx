@@ -158,7 +158,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   </td>
                   <td>
                     <Link href={adminRoutes.movieEdit(m.id)} className="adm-link" aria-label={`${m.title}を編集`}>
-                      ✎
+                      編集
                     </Link>
                   </td>
                 </RowLink>

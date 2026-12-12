@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { loadAfterMovieContext } from '@/lib/api/afterMovieContext';
-import { foodOrderPhase } from '@/lib/concessionWindow';
-import { afterMovieHref } from '@/lib/afterMovieFlow';
+import { loadAfterMovieContext } from '@/lib/afterMovie/context';
+import { foodOrderPhase } from '@/lib/concession/window';
+import { afterMovieHref } from '@/lib/afterMovie/flow';
 import AfterFlowHeader from '@/components/after-movie/AfterFlowHeader';
 import ConcessionOrderPanel from '@/components/after-movie/ConcessionOrderPanel';
 import ConcessionOrderList from '@/components/after-movie/ConcessionOrderList';
+import { loadConcessionProducts, loadPickupCounters } from '@/lib/concession/catalog';
 import s from '@/components/after-movie/AfterFlow.module.css';
 
 export const metadata: Metadata = {
@@ -31,6 +32,7 @@ export default async function AfterFoodPage({
   }
 
   const hubHref = afterMovieHref(bookingId, '', ctx.demo);
+  const [products, counters] = await Promise.all([loadConcessionProducts(), loadPickupCounters(BigInt(ctx.movie.screenId))]);
 
   return (
     <section className={s.page}>
@@ -40,7 +42,7 @@ export default async function AfterFoodPage({
         movieTitle={ctx.movie.title}
         movieMeta={`${ctx.movie.screen}・${ctx.movie.timeLabel}`}
       />
-      <ConcessionOrderPanel bookingId={bookingId} fromScreenId={ctx.movie.screenId} simulateEnd={ctx.demo} />
+      <ConcessionOrderPanel bookingId={bookingId} products={products} counters={counters} simulateEnd={ctx.demo} />
       <ConcessionOrderList bookingId={ctx.bookingId} userId={ctx.userId} />
       <div className={s.footerLinks}>
         <Link href={hubHref} className={s.subtleLink}>

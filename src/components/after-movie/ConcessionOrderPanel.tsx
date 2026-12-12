@@ -2,19 +2,13 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import shared from '@/styles/shared.module.css';
 import s from './ConcessionOrderPanel.module.css';
-import { formatYen } from '@/lib/reserveData';
-import { buildOptionLabel, type MenuItemDef, type OptionSelections } from '@/lib/concessionMenu';
+import { formatYen } from '@/lib/booking/reserveData';
+import { buildOptionLabel, type MenuItemDef, type OptionSelections } from '@/lib/concession/menu';
+import type { PickupCounterView } from '@/lib/concession/catalog';
 import ConcessionMenu, { type MenuProduct } from './ConcessionMenu';
-
-interface PickupCounter {
-  id: string;
-  name: string;
-  locationLabel: string;
-  screenLabel: string;
-}
 
 interface CartLine {
   key: string;
@@ -29,7 +23,10 @@ interface CartLine {
 
 interface ConcessionOrderPanelProps {
   bookingId: string;
-  fromScreenId?: string;
+  /** 販売中の商品（サーバーで読んだもの） */
+  products: MenuProduct[];
+  /** 受け取りカウンター（サーバーで読んだもの） */
+  counters: PickupCounterView[];
   /** 開発用：上映終了デモ */
   simulateEnd?: boolean;
   /** 見出し下の説明（省略時は鑑賞後向けの文） */
@@ -40,38 +37,17 @@ interface ConcessionOrderPanelProps {
 const MAX_QTY = 10;
 
 /** 館内フードの注文パネル */
-export default function ConcessionOrderPanel({ bookingId, fromScreenId, simulateEnd, lead }: ConcessionOrderPanelProps) {
+export default function ConcessionOrderPanel({ bookingId, products, counters, simulateEnd, lead }: ConcessionOrderPanelProps) {
   const router = useRouter();
-  const [products, setProducts] = useState<MenuProduct[] | null>(null);
-  const [counters, setCounters] = useState<PickupCounter[]>([]);
   const [cart, setCart] = useState<CartLine[]>([]);
-  const [pickupCounterId, setPickupCounterId] = useState('');
+  const [pickupCounterId, setPickupCounterId] = useState(counters[0]?.id ?? '');
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<{ pickupCode: string; locationLabel: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [step, setStep] = useState<'menu' | 'confirm'>('menu');
 
-  useEffect(() => {
-    /** 商品と受け取りカウンターを読み込む */
-    async function load() {
-      const [productsRes, countersRes] = await Promise.all([
-        fetch('/api/concession/products', { cache: 'no-store' }),
-        fetch(
-          `/api/concession/pickup-counters${fromScreenId ? `?fromScreenId=${fromScreenId}` : ''}`,
-          { cache: 'no-store' },
-        ),
-      ]);
-      const productsData = await productsRes.json();
-      const countersData = await countersRes.json();
-      setProducts(productsData.products ?? []);
-      const loadedCounters = countersData.counters ?? [];
-      setCounters(loadedCounters);
-      if (loadedCounters[0]) setPickupCounterId(loadedCounters[0].id);
-    }
-    load();
-  }, [fromScreenId]);
 
-  const productBySlug = useMemo(() => new Map((products ?? []).map((p) => [p.slug, p])), [products]);
+  const productBySlug = useMemo(() => new Map(products.map((p) => [p.slug, p])), [products]);
 
   const countBySlug = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -295,16 +271,7 @@ export default function ConcessionOrderPanel({ bookingId, fromScreenId, simulate
       </div>
 
       <p className={s.blockLead}>分類を開いて選んでください。味やドリンクを選ぶ商品は「選ぶ」から指定できます。</p>
-      {products === null ? (
-        <p className={s.muted}>メニューを読み込んでいます…</p>
-      ) : (
-        <ConcessionMenu
-          productBySlug={productBySlug}
-          countBySlug={countBySlug}
-          onAdd={addToCart}
-          onRemoveOne={removeOne}
-        />
-      )}
+      <ConcessionMenu productBySlug={productBySlug} countBySlug={countBySlug} onAdd={addToCart} onRemoveOne={removeOne} />
 
       <div className={s.checkout}>
         <div>

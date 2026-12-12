@@ -5,8 +5,8 @@ import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { useSession, signOut } from 'next-auth/react';
 import styles from './Nav.module.css';
-import { NAV_LINKS } from '@/lib/navLinks';
-import { isDemoAccountEmail } from '@/lib/devTools';
+import { NAV_LINKS } from '@/lib/site/navLinks';
+import { isDemoAccountEmail } from '@/lib/dev/tools';
 import SearchModal from './SearchModal';
 
 /** サイト共通のナビゲーション */

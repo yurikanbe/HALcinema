@@ -180,6 +180,7 @@ export default function ScheduleBoard({
   /** クリックした作品を選ぶ（選択中の作品をもう一度押したら解除） */
   const armedRef = useRef<BoardMovie | null>(null);
   armedRef.current = armed;
+  /** 同じ作品をもう一度押したら選択を外す */
   const armedNow = (movie: BoardMovie) => (armedRef.current?.id === movie.id ? null : movie);
 
   // 作品一覧からのドラッグ中は、画面全体でポインターを追う

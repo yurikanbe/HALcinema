@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import PageHeader from '@/components/admin/PageHeader';
 import { prisma } from '@/lib/prisma';
 import { requireAdminPage } from '@/lib/admin/session';
-import { MENU_CATEGORIES } from '@/lib/concessionMenu';
+import { MENU_CATEGORIES } from '@/lib/concession/menu';
 import StockTable, { type StockGroup } from './StockTable';
 
 export const metadata: Metadata = { title: '館内フード' };

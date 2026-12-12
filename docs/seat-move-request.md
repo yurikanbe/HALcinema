@@ -104,8 +104,8 @@ UI 上はステータス **「連鎖キャンセル」** と表示し、理由�
 
 | 項目 | 金額 | 備考 |
 |---|---|---|
-| 交換リクエスト料 | ¥100 / 件 | 送信時（決済時にまとめて請求する想定） |
-| 承諾者キャッシュバック | ¥100 | 承諾時（DB 記録のみ。実決済未実装） |
+| 交換リクエスト料 | ¥100 / 件 | 予約の決済にまとめて含める（料金設定で変更可） |
+| 承諾者キャッシュバック | ¥100 | 承諾時に記録する（料金設定で変更可） |
 
 ---
 
@@ -114,12 +114,12 @@ UI 上はステータス **「連鎖キャンセル」** と表示し、理由�
 | パス / コンポーネント | 役割 |
 |---|---|
 | `/reserve`（`ReserveFlow`） | **送信** — 座席選択中に交換リクエスト。説明ステップ `buyoutNotice` |
-| `/mypage/seat-move` | **応答** — 届いたリクエストの承諾・拒否。送信タブは **予約確定前仕様に合わせて将来削除または縮小** |
+| `/mypage/seat-move` | **応答** — 届いたリクエストの承諾・拒否 |
 | `/mypage/history` | 予約履歴から `/mypage/seat-move` への導線（確定後送信は不可のため、**応答・状態確認用途**） |
 
 ---
 
-## データモデル（実装予定の変更点）
+## データモデル
 
 現行 `seat_move_requests` は `requesterBookingId` 必須・確定予約前提。新仕様では:
 
@@ -134,7 +134,7 @@ UI 上はステータス **「連鎖キャンセル」** と表示し、理由�
 
 ---
 
-## API（実装予定）
+## API
 
 ### `POST /api/seat-moves`（予約フローから）
 
@@ -161,15 +161,15 @@ UI 上はステータス **「連鎖キャンセル」** と表示し、理由�
 
 | 項目 | 状態 |
 |---|---|
-| 仕様書（本ファイル） | ✅ |
-| 予約フロー説明ステップ `buyoutNotice` | ✅ |
-| 座席選択からの交換リクエスト送信 | ✅ |
-| API・DB の未確定予約対応 | ✅ |
-| 確定後の `/mypage/seat-move` からの送信 | ✅ 廃止（応答のみ） |
-| 上映開始後の決済拒否 | ✅ |
-| 上映30分前の送信・承認拒否 | ✅ |
-| 決済・キャッシュバック実処理 | 🔲 未実装（モック決済） |
-| 通知（メール/プッシュ） | 🔲 未実装 |
+| 仕様書（本ファイル） | 済 |
+| 予約フロー説明ステップ `buyoutNotice` | 済 |
+| 座席選択からの交換リクエスト送信 | 済 |
+| API・DB の未確定予約対応 | 済 |
+| 確定後の `/mypage/seat-move` からの送信 | 廃止（応答のみ） |
+| 上映開始後の決済拒否 | 済 |
+| 上映30分前の送信・承認拒否 | 済 |
+| 決済・キャッシュバックの実際の送金 | 未（金額と状態を DB に記録する） |
+| 通知 | 済（リクエストが届いたとき・結果が出たときに、マイページの通知とメール。メールは通知の設定で止められる） |
 
 ### 決済の前提（実装済み）
 
@@ -185,13 +185,14 @@ UI 上はステータス **「連鎖キャンセル」** と表示し、理由�
 旧実装（確定済み予約同士の席交換・`/mypage/seat-move` から送信）は **本仕様で置き換え** する。
 
 - 旧 `localStorage` ベース: 既に撤去済み
-- 現行 DB 連携版の「確定後送信」: 本仕様実装時に削除
+- 旧 DB 連携版の「確定後送信」: 削除済み
 
 ---
 
 ## 関連ファイル
 
-- [`src/components/ReserveFlow.tsx`](../src/components/ReserveFlow.tsx) — 座席選択・`buyoutNotice` ステップ
-- [`src/components/SeatMoveFlow.tsx`](../src/components/SeatMoveFlow.tsx) — 応答 UI（送信タブは将来縮小）
+- [`src/components/reserve/ReserveFlow.tsx`](../src/components/reserve/ReserveFlow.tsx) — 座席選択・`buyoutNotice` ステップ
+- [`src/components/seat-move/SeatMoveFlow.tsx`](../src/components/seat-move/SeatMoveFlow.tsx) — 応答 UI
+- [`src/lib/booking/seatMoveNotify.ts`](../src/lib/booking/seatMoveNotify.ts) — 通知とメール
 - [`src/app/api/seat-moves/`](../src/app/api/seat-moves/) — API
 - [`prisma/schema.prisma`](../prisma/schema.prisma) — `SeatMoveRequest` モデル

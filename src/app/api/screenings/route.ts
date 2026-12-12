@@ -1,5 +1,5 @@
 import { jsonOk } from '@/lib/api/response';
-import { listScreeningsWithSeats } from '@/lib/api/screeningService';
+import { listScreeningsWithSeats } from '@/lib/booking/screeningService';
 
 /** 予約できる上映回の一覧を返す */
 export async function GET(request: Request) {

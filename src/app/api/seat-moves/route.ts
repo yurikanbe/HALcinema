@@ -1,4 +1,7 @@
+import { after } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { appBaseUrl } from '@/lib/appBaseUrl';
+import { notifySeatMoveRequested } from '@/lib/booking/seatMoveNotify';
 import { asBigIntId } from '@/lib/api/bookingPayload';
 import { jsonError, jsonOk, withInvalidId, userMessage } from '@/lib/api/response';
 import { getSessionUser } from '@/lib/api/session';
@@ -6,8 +9,8 @@ import {
   ensureScreeningAllowsSeatMove,
   ensureTargetBookingAllowsSeatMove,
   SeatMoveGuardError,
-} from '@/lib/api/seatMoveGuards';
-import { loadPrices } from '@/lib/api/pricing';
+} from '@/lib/booking/seatMoveGuards';
+import { loadPrices } from '@/lib/booking/pricing';
 
 interface CreateSeatMoveRequestPayload {
   screeningId?: string | number;
@@ -208,6 +211,9 @@ export const POST = withInvalidId(async (request: Request) => {
   });
   if (!result.ok) return jsonError(result.error, 409);
   const seatMoveRequest = result.created;
+  // 席の持ち主への通知は応答を返したあとに送る
+  const baseUrl = await appBaseUrl();
+  after(() => notifySeatMoveRequested(seatMoveRequest.id, baseUrl));
 
   return jsonOk({ seatMoveRequest: serializeSeatMoveRequest(seatMoveRequest) }, { status: 201 });
 });

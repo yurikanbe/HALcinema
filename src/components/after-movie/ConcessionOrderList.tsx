@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { formatJstTime } from '@/lib/jstDate';
-import { formatYen } from '@/lib/reserveData';
+import { formatYen } from '@/lib/booking/reserveData';
 import s from './ConcessionOrderPanel.module.css';
 
 // 注文の状態の表示名

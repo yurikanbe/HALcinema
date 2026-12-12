@@ -1,14 +1,14 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { formatYen } from '@/lib/reserveData';
+import { formatYen } from '@/lib/booking/reserveData';
 import {
   isChoiceSoldOut,
   MENU_CATEGORIES,
   MENU_OPTION_SETS,
   type MenuItemDef,
   type OptionSelections,
-} from '@/lib/concessionMenu';
+} from '@/lib/concession/menu';
 import s from './ConcessionOrderPanel.module.css';
 
 export interface MenuProduct {

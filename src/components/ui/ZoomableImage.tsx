@@ -17,11 +17,13 @@ interface Props {
 export default function ZoomableImage({ src, alt, className, children, eager = false }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
+  /** 拡大表示を開く */
   const open = useCallback(() => {
     document.body.style.overflow = 'hidden';
     dialogRef.current?.showModal();
   }, []);
 
+  /** 拡大表示を閉じる */
   const close = useCallback(() => {
     document.body.style.overflow = '';
     dialogRef.current?.close();

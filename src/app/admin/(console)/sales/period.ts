@@ -27,8 +27,6 @@ export function periodRange(period: Period): { gte?: Date; lt?: Date } | null {
 }
 
 /** 今日の日付（日本時間の YYYY-MM-DD） */
-export const todayYmd = () => jstDateString(new Date());
-
 /** 「今日」「今週」「今月」のボタンの期間（今週は月曜から、今月は月初から、どれも今日まで） */
 export function presets(now = new Date()) {
   const today = jstDateString(now);
