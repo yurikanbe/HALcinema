@@ -120,17 +120,6 @@
 }
 
 /* メニュー */
-.category + .category {
-  margin-top: 16px;
-}
-
-.categoryName {
-  margin-bottom: 6px;
-  font-size: 11px;
-  letter-spacing: 0.2em;
-  color: var(--gold-700);
-}
-
 .menu {
   margin: 0;
   padding: 0;
@@ -142,11 +131,6 @@
 }
 
 .menuItem {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  align-items: center;
-  gap: 16px;
-  padding: 12px 16px;
   transition: background 0.15s ease;
 }
 
@@ -155,17 +139,39 @@
 }
 
 .menuItemActive {
-  background: rgba(200, 164, 91, 0.08);
+  background: rgba(200, 164, 91, 0.07);
+}
+
+.menuRow {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+}
+
+.menuText {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
 }
 
 .menuName {
   font-size: 15px;
 }
 
+.menuDesc {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-600);
+}
+
 .menuPrice {
   font-family: var(--font-barlow), sans-serif;
   font-size: 15px;
   color: var(--ink-700);
+  white-space: nowrap;
 }
 
 .qty {
@@ -303,7 +309,9 @@
 
 .receiptActions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
+  gap: 10px;
   margin-top: 18px;
 }
 
@@ -312,6 +320,25 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.historyHeadRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.historyAllLink {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--ink-600);
+  text-decoration: none;
+}
+
+.historyAllLink:hover {
+  color: var(--ink-900);
+  text-decoration: underline;
 }
 
 .historyTitle {
@@ -380,7 +407,11 @@
 }
 
 .historyItems {
-  margin-top: 8px;
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
   font-size: 14px;
   color: var(--ink-800);
 }
@@ -391,23 +422,380 @@
   color: var(--ink-600);
 }
 
+.blockLead {
+  margin: -6px 0 14px;
+  font-size: 12px;
+  color: var(--ink-600);
+}
+
+/* 分類ごとの開閉 */
+.accordion {
+  display: grid;
+  gap: 10px;
+}
+
+.acc {
+  border-radius: 14px;
+  border: 1px solid rgba(15, 36, 71, 0.12);
+  background: #fff;
+  overflow: hidden;
+}
+
+.accOpen {
+  border-color: rgba(200, 164, 91, 0.5);
+}
+
+.accHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 16px 18px;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  color: var(--ink-900);
+  cursor: pointer;
+}
+
+.accHead:hover {
+  background: rgba(200, 164, 91, 0.06);
+}
+
+.accName {
+  font-size: 16px;
+  letter-spacing: 0.08em;
+}
+
+.accCount {
+  font-size: 12px;
+  color: var(--ink-600);
+}
+
+.accBadge {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--ink-800);
+  color: var(--gold-300);
+  font-size: 11px;
+}
+
+.accChevron {
+  width: 9px;
+  height: 9px;
+  margin-left: auto;
+  border-right: 1.5px solid var(--gold-600);
+  border-bottom: 1.5px solid var(--gold-600);
+  transform: rotate(45deg) translate(-2px, -2px);
+  transition: transform 0.2s ease;
+}
+
+.accOpen .accChevron {
+  transform: rotate(-135deg) translate(-2px, -2px);
+}
+
+.accBody {
+  padding: 4px 16px 18px;
+  border-top: 1px solid rgba(15, 36, 71, 0.07);
+  animation: accIn 0.2s ease;
+}
+
+.accNote {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--ink-600);
+}
+
+@keyframes accIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.group {
+  margin-top: 16px;
+}
+
+.groupHead {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+}
+
+.groupName {
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  color: var(--gold-700);
+}
+
+.groupNote {
+  font-size: 11px;
+  color: var(--ink-600);
+}
+
+/* 味やドリンクを選ぶ */
+.chooseBtn {
+  min-width: 76px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--gold-500);
+  background: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--gold-700);
+  cursor: pointer;
+}
+
+.chooseBtn:hover,
+.chooseBtn[aria-expanded="true"] {
+  background: rgba(200, 164, 91, 0.12);
+}
+
+.picker {
+  margin: 0 16px 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--ice-50);
+  border: 1px solid rgba(15, 36, 71, 0.08);
+}
+
+.pickerSet {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.pickerSet + .pickerSet {
+  margin-top: 14px;
+}
+
+.pickerLabel {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-900);
+}
+
+.pickerNeed {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--ink-600);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 36, 71, 0.16);
+  background: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--ink-800);
+  cursor: pointer;
+}
+
+.chip:hover {
+  border-color: var(--gold-500);
+}
+
+.chipOn {
+  border-color: var(--ink-800);
+  background: var(--ink-800);
+  color: #fff;
+}
+
+.pickerActions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.textButton {
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--ink-500);
+  cursor: pointer;
+}
+
+.addBtn {
+  padding: 9px 20px;
+  border-radius: 999px;
+  border: 1px solid var(--ink-800);
+  background: var(--ink-800);
+  font-family: inherit;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: #fff;
+  cursor: pointer;
+}
+
+.addBtn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* カート */
+.cart {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: 14px;
+  border: 1px solid rgba(15, 36, 71, 0.1);
+  background: #fff;
+}
+
+.cartLine {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+}
+
+.cartLine + .cartLine {
+  border-top: 1px solid rgba(15, 36, 71, 0.07);
+}
+
+.cartText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cartName {
+  font-size: 14px;
+}
+
+.cartOptions {
+  font-size: 12px;
+  color: var(--ink-600);
+}
+
+.historyOptions {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-600);
+}
+
+/* 売り切れ */
+.menuItemSoldOut .menuName,
+.menuItemSoldOut .menuPrice,
+.menuItemSoldOut .menuDesc {
+  color: rgba(15, 36, 71, 0.4);
+}
+
+.soldOutTag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(15, 36, 71, 0.08);
+  font-size: 11px;
+  vertical-align: 2px;
+  color: var(--ink-600);
+}
+
+.soldOutNote {
+  font-size: 12px;
+  color: var(--ink-600);
+}
+
+.chip:disabled {
+  border-style: dashed;
+  border-color: rgba(15, 36, 71, 0.25);
+  background: rgba(15, 36, 71, 0.04);
+  color: var(--ink-600);
+  text-decoration: line-through;
+  text-decoration-color: rgba(15, 36, 71, 0.35);
+  cursor: not-allowed;
+}
+
+/* カート確認 */
+.cartUnit {
+  font-size: 11px;
+  color: var(--ink-600);
+}
+
+.cartTotal {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-top: 1px solid rgba(15, 36, 71, 0.12);
+  font-size: 14px;
+}
+
+.cartTotal strong {
+  font-family: var(--font-barlow), sans-serif;
+  font-size: 22px;
+  color: var(--ink-900);
+}
+
+.confirmActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.confirmActions button:disabled:not(.textButton) {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+
 @media (max-width: 640px) {
   .panel {
     padding: 22px 16px 18px;
   }
 
-  .menuItem {
+  .menuRow,
+  .cartLine {
     grid-template-columns: 1fr auto;
     gap: 6px 12px;
   }
 
-  .menuPrice {
+  .menuRow .menuPrice,
+  .cartLine .menuPrice {
     grid-row: 2;
     font-size: 13px;
   }
 
-  .qty {
+  .menuRow > :last-child,
+  .cartLine > :last-child {
     grid-row: 1 / span 2;
     grid-column: 2;
+  }
+
+  .picker {
+    margin: 0 10px 12px;
+  }
+
+  .confirmActions {
+    flex-direction: column-reverse;
+    align-items: stretch;
   }
 }

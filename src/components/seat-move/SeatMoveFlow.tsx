@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import BackButton from '@/components/ui/BackButton';
 import shared from '@/styles/shared.module.css';
 import { formatYen } from '@/lib/reserveData';
 import type { BookingView } from '@/lib/api/bookingTypes';
@@ -41,7 +40,7 @@ interface SeatMoveFlowProps {
   seatMoveCashback: number;
 }
 
-/** 届いた譲渡リクエストへの応答画面 */
+/** 届いた交換リクエストへの応答画面 */
 export default function SeatMoveFlow({ bookings, initialBookingId, seatMoveCashback }: SeatMoveFlowProps) {
   const [activeBookingId, setActiveBookingId] = useState<string | null>(initialBookingId ?? bookings[0]?.id ?? null);
   const [seats, setSeats] = useState<ScreeningSeat[]>([]);
@@ -132,7 +131,7 @@ export default function SeatMoveFlow({ bookings, initialBookingId, seatMoveCashb
     window.location.reload();
   };
 
-  /** 譲渡リクエストに応答する */
+  /** 交換リクエストに応答する */
   const respond = async (
     requestId: string,
     action: 'decline' | 'approve_reseat' | 'approve_cancel',
@@ -157,7 +156,7 @@ export default function SeatMoveFlow({ bookings, initialBookingId, seatMoveCashb
       } else {
         sessionStorage.setItem(
           SEAT_MOVE_FLASH_KEY,
-          '座席譲渡を承諾しました。依頼者の同じ上映回への他の承認待ちリクエストは、連鎖的に自動キャンセルされています。',
+          '座席交換を承諾しました。依頼者の同じ上映回への他の承認待ちリクエストは、連鎖的に自動キャンセルされています。',
         );
       }
       refresh();
@@ -170,14 +169,11 @@ export default function SeatMoveFlow({ bookings, initialBookingId, seatMoveCashb
   if (bookings.length === 0) {
     return (
       <div className={s.flow}>
-        <div className={s.backRow}>
-          <BackButton className={s.backBtn} />
-        </div>
         <div className={s.emptyPanel}>
           <div className={shared.sectionHint}>Seat Transfer</div>
           <h2 className={s.emptyTitle}>対象の予約が見つかりません</h2>
           <p className={s.emptyLead}>
-            譲渡リクエストへの応答は、決済完了済みで上映開始前の予約が対象です。送信は予約フローから行えます。
+            交換リクエストへの応答は、決済完了済みで上映開始前の予約が対象です。送信は予約フローから行えます。
           </p>
           <Link href="/reserve" className={`${shared.btn} ${shared.btnSolid}`}>
             オンライン予約へ
@@ -191,19 +187,15 @@ export default function SeatMoveFlow({ bookings, initialBookingId, seatMoveCashb
 
   return (
     <div className={s.flow}>
-      <div className={s.backRow}>
-        <BackButton className={s.backBtn} />
-      </div>
-
       <div className={s.introPanel}>
         <div className={shared.sectionHint}>Seat Transfer</div>
-        <h2 className={s.introTitle}>届いた譲渡リクエスト</h2>
+        <h2 className={s.introTitle}>届いた交換リクエスト</h2>
         <p className={s.introLead}>
-          先約者として、依頼者から届いた座席譲渡リクエストに応答できます。承諾時のキャッシュバックは
+          先約者として、依頼者から届いた座席交換リクエストに応答できます。承諾時のキャッシュバックは
           {formatYen(seatMoveCashback)} です（DB記録のみ）。上映開始後は応答できません。
         </p>
         <p className={s.introLead}>
-          譲渡リクエストの<strong>送信</strong>は <Link href="/reserve">オンライン予約</Link> の座席選択画面から行います。
+          交換リクエストの<strong>送信</strong>は <Link href="/reserve">オンライン予約</Link> の座席選択画面から行います。
         </p>
         <div className={s.noticeBox} role="note">
           <div className={s.noticeTitle}>連鎖キャンセルについて</div>
@@ -291,7 +283,7 @@ export default function SeatMoveFlow({ bookings, initialBookingId, seatMoveCashb
                       <span className={`${s.status} ${s.status_pending}`}>承認待ち</span>
                     </div>
                     <p className={s.incomingText}>
-                      お客様があなたの <strong>{targetSeatLabel}</strong> 席の譲渡（買い取り）を希望しています。
+                      お客様があなたの <strong>{targetSeatLabel}</strong> 席の交換（買い取り）を希望しています。
                     </p>
                     <div className={s.incomingReward}>
                       承諾時キャッシュバック: {formatYen(request.cashbackAmount)}

@@ -39,6 +39,7 @@ export const adminRoutes = {
     withQuery('/admin/reservations', params),
 
   pricing: () => '/admin/pricing', // 21 料金設定
+  concessions: () => '/admin/concessions', // 館内フードの売り切れ（設計書にない追加）
 
   accounts: () => '/admin/accounts', // 22 アカウント一覧
   accountNew: () => '/admin/accounts/new', // 23 アカウント登録・編集（新規）
@@ -81,6 +82,7 @@ export const ADMIN_MENU: MenuItem[] = [
       { label: '予約一覧', href: adminRoutes.reservations(), match: ['/admin/reservations'] },
     ],
   },
+  { label: '館内フード', href: adminRoutes.concessions(), match: ['/admin/concessions'] },
   { label: '料金設定', href: adminRoutes.pricing(), match: ['/admin/pricing'], adminOnly: true },
   { label: 'アカウント', href: adminRoutes.accounts(), match: ['/admin/accounts'], adminOnly: true },
 ];

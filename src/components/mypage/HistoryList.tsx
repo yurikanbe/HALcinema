@@ -97,26 +97,40 @@ export default function HistoryList({ bookings }: { bookings: BookingView[] }) {
                   {isUpcoming ? '予約済み' : '使用済み'}
                 </span>
               </Link>
-              {isUpcoming && booking.status === 'CONFIRMED' && (
-                <Link href={`/mypage/seat-move?bookingId=${booking.id}`} className={s.seatMoveLink}>
-                  席交換リクエスト
-                </Link>
-              )}
-              {booking.status === 'CONFIRMED' &&
-                booking.screening.endTime &&
-                canOrderFoodForScreening(new Date(booking.screening.startTime), new Date(booking.screening.endTime)) && (
-                  <Link href={`/mypage/history/${booking.id}/food`} className={s.seatMoveLink}>
-                    館内フードを注文
-                  </Link>
-                )}
-              {process.env.NODE_ENV === 'development' && booking.status === 'CONFIRMED' && !booking.isSecondMovie && (
-                <Link href={`/mypage/history/${booking.id}/after?simulateEnd=1`} className={s.seatMoveLink}>
-                  上映終了デモ（通知＋アンケート）
-                </Link>
-              )}
+              <BookingActions booking={booking} isUpcoming={isUpcoming} />
             </div>
           ))}
         </div>
+      )}
+    </div>
+  );
+}
+
+/** 予約カード下部の操作ボタン（座席交換・フード注文）を横並びで出す */
+function BookingActions({ booking, isUpcoming }: { booking: BookingView; isUpcoming: boolean }) {
+  const confirmed = booking.status === 'CONFIRMED';
+  const canSeatMove = isUpcoming && confirmed;
+  const { startTime, endTime } = booking.screening;
+  const canFood = confirmed && !!endTime && canOrderFoodForScreening(new Date(startTime), new Date(endTime));
+  const showDemo = process.env.NODE_ENV === 'development' && confirmed && !booking.isSecondMovie;
+  if (!canSeatMove && !canFood && !showDemo) return null;
+
+  return (
+    <div className={s.actions}>
+      {canSeatMove && (
+        <Link href={`/mypage/seat-move?bookingId=${booking.id}`} className={s.actionBtn}>
+          座席交換リクエスト
+        </Link>
+      )}
+      {canFood && (
+        <Link href={`/mypage/history/${booking.id}/food`} className={`${s.actionBtn} ${s.actionBtnPrimary}`}>
+          館内フードを注文
+        </Link>
+      )}
+      {showDemo && (
+        <Link href={`/mypage/history/${booking.id}/after?simulateEnd=1`} className={s.actionBtn}>
+          上映終了デモ
+        </Link>
       )}
     </div>
   );

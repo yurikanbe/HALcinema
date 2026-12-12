@@ -1,4 +1,4 @@
-// 結合テスト：予約・選び直し・譲渡・決済（起動中のサーバーと DB を使う）
+// 結合テスト：予約・選び直し・交換・決済（起動中のサーバーと DB を使う）
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { PrismaClient } = require('@prisma/client');
@@ -133,7 +133,7 @@ async function freeSeats(screeningId, n, exclude = []) {
     check('3 大文字を含むメールアドレスでログインできる', !!user, user ? 'ログイン成功' : '失敗');
   }
 
-  // 4. 譲渡：前払いで決済済みの依頼者が承認後も席を確定で持つ・合計が二重にならない
+  // 4. 交換：前払いで決済済みの依頼者が承認後も席を確定で持つ・合計が二重にならない
   let bBookingId;
   {
     const req = await b.post('/api/seat-moves', { screeningId: sid, targetBookingSeatId: aBookingSeatId });
@@ -154,7 +154,7 @@ async function freeSeats(screeningId, n, exclude = []) {
     const bRow = await prisma.booking.findUnique({ where: { id: BigInt(bBookingId) }, include: { bookingSeats: true } });
     const move = await prisma.seatMoveRequest.findUnique({ where: { id: BigInt(reqId) } });
     const expected = bRow.bookingSeats.reduce((s, x) => s + x.unitPrice, 0) + move.fee;
-    check('4a 譲渡リクエスト送信・前払い決済・承認ができる', req.status === 201 && pay.status === 200 && resp.status === 200,
+    check('4a 交換リクエスト送信・前払い決済・承認ができる', req.status === 201 && pay.status === 200 && resp.status === 200,
       `送信${req.status} 決済${pay.status} 承認${resp.status} ${resp.json?.error ?? ''}`);
     check('4b 決済済みの依頼者が受け取った席は確定で押さえられる（15分で切れない）', lock?.status === 'CONFIRMED' && lock?.expiresAt === null && lock?.bookingId?.toString() === bBookingId,
       `押さえ=${lock?.status} 期限=${lock?.expiresAt}`);

@@ -48,7 +48,7 @@ function client() {
 }
 
 (async () => {
-  // 先約者（demo-a）の、譲渡で取られた予約の状態
+  // 先約者（demo-a）の、交換で取られた予約の状態
   const lastMove = await prisma.seatMoveRequest.findFirst({
     where: { status: 'APPROVED', targetBooking: { user: { email: 'demo-a@halcinema.test' } } },
     orderBy: { id: 'desc' },

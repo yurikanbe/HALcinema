@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import TicketQr from '@/components/ui/TicketQr';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import BackButton from '@/components/ui/BackButton';
@@ -44,7 +45,7 @@ interface ApiBuyoutRequest {
   targetBookingSeatId: string;
 }
 
-/** API の譲渡リクエストを画面用の形にする */
+/** API の交換リクエストを画面用の形にする */
 function normalizeBuyoutRequest(item: ApiBuyoutRequest): BuyoutRequest {
   return {
     requestId: item.id,
@@ -134,7 +135,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
   const [isLoadingOptions, setIsLoadingOptions] = useState(true);
   const [step, setStep] = useState<Step>('show');
   const [selection, setSelection] = useState<ScreeningSelection | null>(null);
-  // 選択中の上映回の譲渡リクエスト手数料（料金設定の値）
+  // 選択中の上映回の交換リクエスト手数料（料金設定の値）
   const seatMoveFee =
     showOptions.find((option) => option.screeningId === selection?.screeningId)?.seatMoveFee ?? DEFAULT_SEAT_MOVE_FEE;
   const [selectedSeats, setSelectedSeats] = useState<SelectedSeat[]>([]);
@@ -145,16 +146,16 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
   const [guestName, setGuestName] = useState('');
   const [guestEmail, setGuestEmail] = useState('');
   const [guestFormError, setGuestFormError] = useState<string | null>(null);
-  /** 座席譲渡リクエスト（PENDING / APPROVED） */
+  /** 座席交換リクエスト（PENDING / APPROVED） */
   const [buyoutRequests, setBuyoutRequests] = useState<BuyoutRequest[]>([]);
   const [approvedBookingSeats, setApprovedBookingSeats] = useState<ApprovedBookingSeat[]>([]);
   const [screeningSeats, setScreeningSeats] = useState<ScreeningSeatDetail[]>([]);
   const [loadingScreeningSeats, setLoadingScreeningSeats] = useState(false);
   const [buyoutTargetSeatId, setBuyoutTargetSeatId] = useState<string | null>(null);
   const [isSendingBuyout, setIsSendingBuyout] = useState(false);
-  /** 他ユーザーが PENDING の譲渡リクエストを送っている席 */
+  /** 他ユーザーが PENDING の交換リクエストを送っている席 */
   const [blockedBuyoutSeatIds, setBlockedBuyoutSeatIds] = useState<Set<string>>(new Set());
-  /** 承認待ち譲渡席の券種（seatId → ticketTypeId） */
+  /** 承認待ち交換席の券種（seatId → ticketTypeId） */
   const [buyoutTicketTypes, setBuyoutTicketTypes] = useState<Record<string, string>>({});
 
   const hasRestoredFromParams = useRef(false);
@@ -166,7 +167,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
       { id: 'tickets', label: '券種' },
     ];
     if (buyoutRequests.length > 0) {
-      list.push({ id: 'buyoutNotice', label: '譲渡確認' });
+      list.push({ id: 'buyoutNotice', label: '交換確認' });
     }
     list.push({ id: 'confirm', label: '確認' });
     return list;
@@ -358,7 +359,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
   const approvedSeatFees = approvedBookingSeats.reduce((sum, item) => sum + item.unitPrice, 0);
   const buyoutFeeTotal = activeBuyouts.length * seatMoveFee;
 
-  /** 譲渡席がプレミアム席か */
+  /** 交換席がプレミアム席か */
   const getBuyoutSeatPremium = (seatLabel: string): boolean => {
     const detail = seatDetailsByLabel.get(seatLabel);
     if (detail) return detail.isPremium;
@@ -404,7 +405,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
     setSeatMessage(null);
   };
 
-  /** 座席を押したとき（空席は選択、予約済みは譲渡リクエストの対象にする） */
+  /** 座席を押したとき（空席は選択、予約済みは交換リクエストの対象にする） */
   const handleSeatClick = (seat: SeatCell) => {
     const detail = seatDetailsByLabel.get(seat.id);
     const isConfirmed = detail?.status === 'CONFIRMED' && detail.bookingSeatId;
@@ -412,21 +413,21 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
 
     if (isConfirmed) {
       if (sessionStatus !== 'authenticated') {
-        setSeatMessage('座席譲渡リクエストはログインが必要です。別の空席をお選びください。');
+        setSeatMessage('座席交換リクエストはログインが必要です。別の空席をお選びください。');
         return;
       }
       if (pendingBuyoutSeatIds.has(seat.id)) {
         setBuyoutTargetSeatId(null);
-        setSeatMessage(`座席 ${seat.id} への譲渡リクエストは送信済みです。`);
+        setSeatMessage(`座席 ${seat.id} への交換リクエストは送信済みです。`);
         return;
       }
       if (blockedBuyoutSeatIds.has(seat.id)) {
         setBuyoutTargetSeatId(null);
-        setSeatMessage(`座席 ${seat.id} には他のお客様の譲渡リクエストが入っています。`);
+        setSeatMessage(`座席 ${seat.id} には他のお客様の交換リクエストが入っています。`);
         return;
       }
       if (screeningUrgency?.kind === 'cutoff') {
-        setSeatMessage('上映30分前を過ぎているため、譲渡リクエストは送信できません。');
+        setSeatMessage('上映30分前を過ぎているため、交換リクエストは送信できません。');
         return;
       }
       setBuyoutTargetSeatId(seat.id);
@@ -443,11 +444,11 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
     toggleSeat(seat);
   };
 
-  /** 譲渡リクエストを送る */
+  /** 交換リクエストを送る */
   const sendBuyoutRequest = async () => {
     if (!selection?.screeningId || !buyoutTargetSeatId || isSendingBuyout) return;
     if (pendingBuyoutSeatIds.has(buyoutTargetSeatId)) {
-      setSeatMessage(`座席 ${buyoutTargetSeatId} への譲渡リクエストは送信済みです。`);
+      setSeatMessage(`座席 ${buyoutTargetSeatId} への交換リクエストは送信済みです。`);
       setBuyoutTargetSeatId(null);
       return;
     }
@@ -468,20 +469,20 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
       const data = (await res.json()) as { error?: string };
       if (res.status === 409) {
         await refreshBuyoutRequests(selection.screeningId);
-        throw new Error(data.error ?? 'この席にはすでに譲渡リクエストが入っています。');
+        throw new Error(data.error ?? 'この席にはすでに交換リクエストが入っています。');
       }
-      if (!res.ok) throw new Error(data.error ?? '譲渡リクエストの送信に失敗しました。');
+      if (!res.ok) throw new Error(data.error ?? '交換リクエストの送信に失敗しました。');
       setBuyoutTargetSeatId(null);
       await refreshBuyoutRequests(selection.screeningId);
-      setSeatMessage('譲渡リクエストを送信しました。先約者の承諾をお待ちください。');
+      setSeatMessage('交換リクエストを送信しました。先約者の承諾をお待ちください。');
     } catch (error) {
-      setSeatMessage(error instanceof Error ? error.message : '譲渡リクエストの送信に失敗しました。');
+      setSeatMessage(error instanceof Error ? error.message : '交換リクエストの送信に失敗しました。');
     } finally {
       setIsSendingBuyout(false);
     }
   };
 
-  /** 譲渡リクエストを取り消す */
+  /** 交換リクエストを取り消す */
   const cancelBuyoutRequest = async (requestId: string) => {
     if (!selection?.screeningId || !requestId) {
       setSeatMessage('リクエストIDが取得できませんでした。ページを更新してください。');
@@ -504,7 +505,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
     );
   };
 
-  /** 譲渡席の券種を変える */
+  /** 交換席の券種を変える */
   const updateBuyoutTicketType = (seatId: string, ticketTypeId: string) => {
     setBuyoutTicketTypes((prev) => ({ ...prev, [seatId]: ticketTypeId }));
   };
@@ -527,7 +528,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
     if (!selection || isSubmitting) return;
 
     if (!canPay) {
-      setSeatMessage('決済できる内容がありません。座席を選択するか、譲渡リクエストを送信してください。');
+      setSeatMessage('決済できる内容がありません。座席を選択するか、交換リクエストを送信してください。');
       return;
     }
 
@@ -746,7 +747,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
             <h2 className={s.panelTitle}>座席を選択</h2>
             <p className={s.panelLead}>
               空席を選ぶと予約確定時に座席を確保します。先約済みの席（ログイン時）はクリックして
-              <strong>座席譲渡リクエスト</strong>（¥{seatMoveFee}/件）を送れます。
+              <strong>座席交換リクエスト</strong>（¥{seatMoveFee}/件）を送れます。
             </p>
           </div>
 
@@ -754,22 +755,22 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
             <span className={`${s.legendItem} ${s.legendAvailable}`}>選択可</span>
             <span className={`${s.legendItem} ${s.legendSelected}`}>選択中</span>
             <span className={`${s.legendItem} ${s.legendTaken}`}>先約あり</span>
-            <span className={`${s.legendItem} ${s.legendMoveable}`}>譲渡可</span>
-            <span className={`${s.legendItem} ${s.legendMovePending}`}>譲渡待ち</span>
+            <span className={`${s.legendItem} ${s.legendMoveable}`}>交換可</span>
+            <span className={`${s.legendItem} ${s.legendMovePending}`}>交換待ち</span>
             <span className={`${s.legendItem} ${s.legendPremium}`}>プレミアム</span>
             <span className={`${s.legendItem} ${s.legendAccessible}`}>車椅子</span>
           </div>
 
           {sessionStatus !== 'authenticated' && (
             <div className={s.exchangeOnlyNote}>
-              座席譲渡リクエストは<strong>ログイン</strong>が必要です。ゲスト予約の場合は空席のみ選択できます。
+              座席交換リクエストは<strong>ログイン</strong>が必要です。ゲスト予約の場合は空席のみ選択できます。
             </div>
           )}
 
           {screeningUrgency?.kind === 'unlikely' && sessionStatus === 'authenticated' && (
             <div className={s.buyoutUrgencyWarn} role="alert">
               上映まで残り約 {formatMinutesRemaining(screeningUrgency.minutesUntil)} です。
-              譲渡リクエストは承認されにくい可能性があります。
+              交換リクエストは承認されにくい可能性があります。
             </div>
           )}
 
@@ -828,7 +829,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
                             className={classes}
                             disabled={isTaken && !isBuyoutable && !isBuyoutPending}
                             onClick={() => handleSeatClick(seat)}
-                            aria-label={`${seat.row}列 ${seat.number}番${isTaken ? ' 先約あり' : ''}${isBuyoutPending ? ' 譲渡待ち' : ''}${seat.isPremium ? ' プレミアム席' : ''}`}
+                            aria-label={`${seat.row}列 ${seat.number}番${isTaken ? ' 先約あり' : ''}${isBuyoutPending ? ' 交換待ち' : ''}${seat.isPremium ? ' プレミアム席' : ''}`}
                             aria-pressed={isSelected || isBuyoutTarget}
                           >
                             {seat.number}
@@ -843,10 +844,10 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
 
           {buyoutTargetSeatId && !pendingBuyoutSeatIds.has(buyoutTargetSeatId) && (
             <div className={s.seatMovePanel}>
-              <div className={s.seatMovePanelTitle}>座席譲渡リクエスト</div>
+              <div className={s.seatMovePanelTitle}>座席交換リクエスト</div>
               <p className={s.seatMovePanelText}>
-                座席 <strong>{buyoutTargetSeatId}</strong> への譲渡を依頼します。席の交換ではなく
-                <strong>買い取り（譲渡）</strong>です。拒否または承諾時に、同じ上映回の他の PENDING リクエストは
+                座席 <strong>{buyoutTargetSeatId}</strong> への交換を依頼します。席の交換ではなく
+                <strong>買い取り（交換）</strong>です。拒否または承諾時に、同じ上映回の他の PENDING リクエストは
                 <strong>連鎖キャンセル</strong>されます。
               </p>
               <div className={s.seatMovePanelFees}>
@@ -863,7 +864,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
                   disabled={isSendingBuyout}
                   onClick={sendBuyoutRequest}
                 >
-                  {isSendingBuyout ? '送信中…' : '譲渡リクエストを送る'}
+                  {isSendingBuyout ? '送信中…' : '交換リクエストを送る'}
                 </button>
               </div>
             </div>
@@ -871,7 +872,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
 
           {activeBuyouts.length > 0 && (
             <div className={s.pendingMoveList}>
-              <div className={s.pendingMoveTitle}>譲渡リクエスト</div>
+              <div className={s.pendingMoveTitle}>交換リクエスト</div>
               {activeBuyouts.map((req) => (
                 <div key={req.requestId || req.seatId} className={s.pendingMoveRow}>
                   <span>
@@ -909,7 +910,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
               </div>
               {pendingBuyoutCount > 0 && (
                 <div className={s.selectionSummaryItem}>
-                  <span className={s.selectionSummaryLabel}>譲渡・承認待ち</span>
+                  <span className={s.selectionSummaryLabel}>交換・承認待ち</span>
                   <strong className={s.selectionSummaryValue}>{pendingBuyoutCount} 件</strong>
                   <span className={s.selectionSummaryDetail}>
                     {activeBuyouts
@@ -921,7 +922,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
               )}
               {approvedBuyoutCount > 0 && (
                 <div className={s.selectionSummaryItem}>
-                  <span className={s.selectionSummaryLabel}>譲渡・承認済み</span>
+                  <span className={s.selectionSummaryLabel}>交換・承認済み</span>
                   <strong className={s.selectionSummaryValue}>{approvedBuyoutCount} 席</strong>
                   <span className={s.selectionSummaryDetail}>
                     {activeBuyouts
@@ -957,14 +958,14 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
             <h2 className={s.panelTitle}>券種を選択</h2>
             <p className={s.panelLead}>
               {selectedSeats.length > 0 || pendingBuyoutCount > 0
-                ? '座席ごとに券種をお選びください。承認待ちの譲渡席もチケット代を前払いします。'
-                : '空席の選択がありません。承認済みの譲渡席とリクエスト料は確認画面でまとめてお支払いします。'}
+                ? '座席ごとに券種をお選びください。承認待ちの交換席もチケット代を前払いします。'
+                : '空席の選択がありません。承認済みの交換席とリクエスト料は確認画面でまとめてお支払いします。'}
             </p>
           </div>
 
           {activeBuyouts.length > 0 && (
             <div className={s.exchangeOnlyNote}>
-              承認待ちの譲渡席は<strong>チケット代＋譲渡リクエスト料（¥{seatMoveFee}/件）</strong>を前払いします。
+              承認待ちの交換席は<strong>チケット代＋交換リクエスト料（¥{seatMoveFee}/件）</strong>を前払いします。
               リクエストが<strong>拒否</strong>された場合は<strong>予約全体を全額返金</strong>します。
               ご自身で取り消した場合や、承諾時の連鎖キャンセル分は該当席のみ返金されます。
             </div>
@@ -979,7 +980,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
                 return (
                   <div key={`buyout-ticket-${req.requestId || req.seatId}`} className={s.ticketRow}>
                     <div className={s.ticketRowSeat}>
-                      <span className={s.ticketRowLabel}>譲渡・承認待ち</span>
+                      <span className={s.ticketRowLabel}>交換・承認待ち</span>
                       <strong>
                         {req.seatLabel}
                         {isPremium ? '（プレミアム）' : ''}
@@ -1025,7 +1026,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
 
           {approvedBookingSeats.length > 0 && (
             <div className={s.pendingMoveList}>
-              <div className={s.pendingMoveTitle}>承認済みの譲渡席</div>
+              <div className={s.pendingMoveTitle}>承認済みの交換席</div>
               {approvedBookingSeats.map((seat) => (
                 <div key={seat.seatLabel} className={s.pendingMoveRow}>
                   <span>
@@ -1039,7 +1040,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
 
           {activeBuyouts.length > 0 && (
             <div className={s.pendingMoveList}>
-              <div className={s.pendingMoveTitle}>譲渡リクエスト料</div>
+              <div className={s.pendingMoveTitle}>交換リクエスト料</div>
               {activeBuyouts.map((req) => (
                 <div key={req.requestId || req.seatId} className={s.pendingMoveRow}>
                   <span>
@@ -1050,7 +1051,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
               ))}
               {pendingBuyoutCount > 0 && (
                 <div className={s.pendingMoveRow}>
-                  <span>承認待ち譲渡席のチケット代（前払い）</span>
+                  <span>承認待ち交換席のチケット代（前払い）</span>
                   <strong>{formatYen(pendingBuyoutTicketFees)}</strong>
                 </div>
               )}
@@ -1081,21 +1082,21 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
         <div className={`${s.panel} ${themeClass}`}>
           <div className={s.panelHead}>
             <div className={shared.sectionHint}>Step {stepNumber}</div>
-            <h2 className={s.panelTitle}>座席譲渡リクエストの確認</h2>
+            <h2 className={s.panelTitle}>座席交換リクエストの確認</h2>
             <p className={s.panelLead}>
-              先約済みの席へ譲渡を依頼しています。料金確認の前に、連鎖キャンセルと期限についてご確認ください。
+              先約済みの席へ交換を依頼しています。料金確認の前に、連鎖キャンセルと期限についてご確認ください。
             </p>
           </div>
 
           <div className={s.buyoutNoticeBox} role="note">
             <p className={s.buyoutNoticeLead}>
-              本リクエストは<strong>席の交換ではなく、座席の買い取り（譲渡依頼）</strong>です。
+              本リクエストは<strong>席の交換ではなく、座席の買い取り（交換依頼）</strong>です。
               先約者が承諾すると、その席があなたの仮予約に紐づき、お支払い完了で確定します。
             </p>
             <ul className={s.buyoutNoticeList}>
               <li>
                 <strong>拒否された場合:</strong>{' '}
-                同じ上映回の他の譲渡リクエスト（PENDING）も<strong>連鎖でキャンセル</strong>され、
+                同じ上映回の他の交換リクエスト（PENDING）も<strong>連鎖でキャンセル</strong>され、
                 <strong>お支払い済みの予約全体が全額返金</strong>されます。
               </li>
               <li>
@@ -1106,7 +1107,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
                 <strong>有効期限:</strong> 上映の<strong>30 分前まで</strong>（以降は送信・承認不可）。
               </li>
               <li>
-                <strong>お支払い:</strong> 空席・承認待ち譲渡席のチケット代と譲渡リクエスト料を<strong>まとめて決済</strong>します。
+                <strong>お支払い:</strong> 空席・承認待ち交換席のチケット代と交換リクエスト料を<strong>まとめて決済</strong>します。
                 承認待ち席はチケット代も前払いとなります。
               </li>
             </ul>
@@ -1121,7 +1122,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
 
           {screeningUrgency?.kind === 'cutoff' && (
             <div className={s.buyoutUrgencyWarn} role="alert">
-              上映 30 分前を過ぎているため、譲渡リクエストの承認はできません。
+              上映 30 分前を過ぎているため、交換リクエストの承認はできません。
             </div>
           )}
 
@@ -1138,7 +1139,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
           )}
 
           <div className={s.pendingMoveList}>
-            <div className={s.pendingMoveTitle}>送信済みの譲渡リクエスト</div>
+            <div className={s.pendingMoveTitle}>送信済みの交換リクエスト</div>
             {buyoutRequests.map((req) => (
               <div key={req.requestId || req.seatId} className={s.pendingMoveRow}>
                 <span>
@@ -1233,7 +1234,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
           <div className={s.confirmSeats}>
             {approvedBookingSeats.map((seat) => (
               <div key={`approved-${seat.seatLabel}`} className={s.confirmSeatRow}>
-                <span>{seat.seatLabel} · 譲渡承認済み</span>
+                <span>{seat.seatLabel} · 交換承認済み</span>
                 <span>{seat.ticketTypeName}</span>
                 <strong>{formatYen(seat.unitPrice)}</strong>
               </div>
@@ -1261,7 +1262,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
                 return (
                   <div key={`pending-ticket-${req.requestId || req.seatId}`} className={s.confirmSeatRow}>
                     <span>
-                      {req.seatLabel} · 譲渡（承認待ち）
+                      {req.seatLabel} · 交換（承認待ち）
                       {getBuyoutSeatPremium(req.seatLabel) ? ' · プレミアム' : ''}
                     </span>
                     <span>{ticket.nameJa}</span>
@@ -1271,7 +1272,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
               })}
             {activeBuyouts.map((req) => (
               <div key={`fee-${req.requestId || req.seatId}`} className={s.confirmSeatRow}>
-                <span>譲渡リクエスト — {req.seatLabel}</span>
+                <span>交換リクエスト — {req.seatLabel}</span>
                 <span>{req.status === 'APPROVED' ? '承認済み' : '承認待ち'}</span>
                 <strong>{formatYen(seatMoveFee)}</strong>
               </div>
@@ -1284,7 +1285,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
           </div>
 
           <div className={s.prototypeNote}>
-            座席料金と譲渡リクエスト料をまとめて決済します。承認待ちの譲渡席はチケット代も前払いです。
+            座席料金と交換リクエスト料をまとめて決済します。承認待ちの交換席はチケット代も前払いです。
             リクエストが<strong>拒否</strong>された場合は予約全体を<strong>全額返金</strong>します（モック）。
           </div>
 
@@ -1294,7 +1295,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
               className={shared.btn}
               onClick={() => setStep(buyoutRequests.length > 0 ? 'buyoutNotice' : 'tickets')}
             >
-              {buyoutRequests.length > 0 ? '譲渡確認に戻る' : '券種に戻る'}
+              {buyoutRequests.length > 0 ? '交換確認に戻る' : '券種に戻る'}
             </button>
             <button
               type="button"
@@ -1356,6 +1357,8 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
             </div>
 
             <div className={s.completeStatusArea}>
+              <div className={s.completeQrLabel}>入場用 QRコード</div>
+              <TicketQr className={s.completeQrSvg} />
               <button
                 type="button"
                 className={s.completeRef}
@@ -1375,7 +1378,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
           </div>
 
           <p className={s.completeNote}>
-            電子チケットはマイページの予約履歴からいつでもご確認いただけます。
+            当日はこのQRコードを入口でご提示ください。電子チケットはマイページの予約履歴からいつでもご確認いただけます。
           </p>
 
           <div className={s.completeActions}>

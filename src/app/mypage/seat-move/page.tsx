@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   title: 'HAL CINEMA | 席交換リクエスト',
 };
 
-/** 座席譲渡リクエストのページ */
+/** 座席交換リクエストのページ */
 export default async function SeatMovePage({
   searchParams,
 }: {
@@ -67,9 +67,9 @@ export default async function SeatMovePage({
     <>
       <section className={shared.pageHero}>
         <div className={shared.sectionHint}>Seat Transfer</div>
-        <h1 className={shared.pageHeroTitle}>座席譲渡リクエスト</h1>
+        <h1 className={shared.pageHeroTitle}>座席交換リクエスト</h1>
         <p className={shared.pageHeroLead}>
-          先約者として届いた譲渡リクエストに応答できます。承諾すると依頼者の仮予約に席が紐づきます。
+          先約者として届いた交換リクエストに応答できます。承諾すると依頼者の仮予約に席が紐づきます。
           拒否または承諾時、依頼者の同じ上映回への他の承認待ちリクエストは
           <strong>連鎖キャンセル</strong>されます。送信は予約フロー（/reserve）から行います。
         </p>

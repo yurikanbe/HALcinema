@@ -74,7 +74,7 @@ export function assertCreateBookingPayload(value: unknown): CreateBookingPayload
   const buyoutTickets = Array.isArray(payload.buyoutTickets) ? payload.buyoutTickets : [];
   for (const item of buyoutTickets) {
     if (!item || typeof item !== 'object') {
-      throw new Error('譲渡席の券種の指定が正しくありません');
+      throw new Error('交換席の券種の指定が正しくありません');
     }
     asBigIntId(item.requestId, 'requestId');
     asBigIntId(item.ticketTypeId, 'ticketTypeId');

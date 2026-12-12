@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { formatJstTime } from '@/lib/jstDate';
 import { formatYen } from '@/lib/reserveData';
@@ -23,14 +24,19 @@ export default async function ConcessionOrderList({ bookingId, userId }: { booki
       totalAmount: true,
       createdAt: true,
       pickupCounter: { select: { name: true, locationLabel: true } },
-      items: { select: { quantity: true, product: { select: { nameJa: true } } } },
+      items: { select: { id: true, quantity: true, optionLabel: true, product: { select: { nameJa: true } } } },
     },
   });
   if (orders.length === 0) return null;
 
   return (
     <section className={s.history}>
-      <h2 className={s.historyTitle}>この予約の注文</h2>
+      <div className={s.historyHeadRow}>
+        <h2 className={s.historyTitle}>この予約の注文</h2>
+        <Link href="/mypage/orders" className={s.historyAllLink}>
+          すべての注文履歴 →
+        </Link>
+      </div>
       <ul className={s.historyList}>
         {orders.map((o) => (
           <li key={o.id.toString()} className={`${s.historyItem} ${o.status === 'READY' ? s.historyReady : ''}`}>
@@ -38,7 +44,14 @@ export default async function ConcessionOrderList({ bookingId, userId }: { booki
               <span className={s.historyCode}>{o.pickupCode}</span>
               <span className={`${s.historyStatus} ${s[`status${o.status}`] ?? ''}`}>{ORDER_STATUS_LABEL[o.status]}</span>
             </div>
-            <div className={s.historyItems}>{o.items.map((i) => `${i.product.nameJa} ×${i.quantity}`).join('、')}</div>
+            <ul className={s.historyItems}>
+              {o.items.map((i) => (
+                <li key={i.id.toString()}>
+                  {i.product.nameJa} ×{i.quantity}
+                  {i.optionLabel && <span className={s.historyOptions}>{i.optionLabel}</span>}
+                </li>
+              ))}
+            </ul>
             <div className={s.historyMeta}>
               {o.pickupCounter.name}（{o.pickupCounter.locationLabel}）・{formatJstTime(o.createdAt)} 注文・
               {formatYen(o.totalAmount)}

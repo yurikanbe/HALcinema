@@ -23,7 +23,7 @@ export const TICKET_TYPES: TicketType[] = [
 ];
 
 export const PREMIUM_SURCHARGE = 500;
-// 座席譲渡リクエストの手数料（料金設定を読めないときの値）
+// 座席交換リクエストの手数料（料金設定を読めないときの値）
 export const DEFAULT_SEAT_MOVE_FEE = 100;
 export const MAX_SEATS_PER_BOOKING = 6;
 

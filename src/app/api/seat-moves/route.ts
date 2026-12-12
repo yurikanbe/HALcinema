@@ -14,7 +14,7 @@ interface CreateSeatMoveRequestPayload {
   targetBookingSeatId?: string | number;
 }
 
-/** 譲渡リクエストを返却用の形にする */
+/** 交換リクエストを返却用の形にする */
 function serializeSeatMoveRequest(request: {
   id: bigint;
   status: string;
@@ -40,11 +40,11 @@ function serializeSeatMoveRequest(request: {
   };
 }
 
-/** 上映回で送った譲渡リクエストの一覧を返す */
+/** 上映回で送った交換リクエストの一覧を返す */
 export const GET = withInvalidId(async (request: Request) => {
   const sessionUser = await getSessionUser();
   if (!sessionUser) {
-    return jsonError('譲渡リクエストを確認するにはログインしてください', 401);
+    return jsonError('交換リクエストを確認するにはログインしてください', 401);
   }
 
   const { searchParams } = new URL(request.url);
@@ -113,11 +113,11 @@ export const GET = withInvalidId(async (request: Request) => {
   });
 });
 
-/** 譲渡リクエストを送る */
+/** 交換リクエストを送る */
 export const POST = withInvalidId(async (request: Request) => {
   const sessionUser = await getSessionUser();
   if (!sessionUser) {
-    return jsonError('譲渡リクエストを送るにはログインしてください', 401);
+    return jsonError('交換リクエストを送るにはログインしてください', 401);
   }
 
   let payload: CreateSeatMoveRequestPayload;
@@ -167,7 +167,7 @@ export const POST = withInvalidId(async (request: Request) => {
   }
 
   if (targetBookingSeat.booking.userId === sessionUser.id) {
-    return jsonError('ご自身の席には譲渡リクエストを送れません', 400);
+    return jsonError('ご自身の席には交換リクエストを送れません', 400);
   }
 
   // 手数料・キャッシュバックは管理画面の料金設定の値を記録する
@@ -184,8 +184,8 @@ export const POST = withInvalidId(async (request: Request) => {
         ok: false as const,
         error:
           pending.requesterUserId === sessionUser.id
-            ? 'この席への譲渡リクエストはすでに送信済みです'
-            : 'この席にはすでに譲渡リクエストが入っています',
+            ? 'この席への交換リクエストはすでに送信済みです'
+            : 'この席にはすでに交換リクエストが入っています',
       };
     }
     const created = await tx.seatMoveRequest.create({

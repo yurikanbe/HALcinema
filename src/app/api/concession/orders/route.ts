@@ -1,13 +1,19 @@
+import { after } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { asBigIntId } from '@/lib/api/bookingPayload';
 import { jsonError, jsonOk, withInvalidId, userMessage } from '@/lib/api/response';
 import { getSessionUser } from '@/lib/api/session';
 import { isDevToolsEnabled } from '@/lib/devTools';
 import { canOrderFood, FOOD_ORDER_AFTER_START_MINUTES } from '@/lib/concessionWindow';
+import { buildOptionLabel, type OptionSelections } from '@/lib/concessionMenu';
+import { appBaseUrl } from '@/lib/appBaseUrl';
+import { sendConcessionOrderConfirmation } from '@/lib/concessionOrderMail';
 
 interface OrderItemInput {
   productId?: string | number;
   quantity?: number;
+  /** 選んだ味やドリンク */
+  options?: OptionSelections;
 }
 
 interface CreateOrderPayload {
@@ -40,6 +46,9 @@ export const POST = withInvalidId(async (request: Request) => {
   if (!payload.items?.length) {
     return jsonError('注文商品を1つ以上選択してください', 400);
   }
+  if (payload.items.length > 30) {
+    return jsonError('一度に注文できるのは30品目までです', 400);
+  }
 
   let pickupCounterId: bigint;
   let bookingId: bigint;
@@ -54,6 +63,7 @@ export const POST = withInvalidId(async (request: Request) => {
   const normalizedItems = payload.items.map((item) => ({
     productId: asBigIntId(item.productId, 'productId'),
     quantity: Number(item.quantity ?? 1),
+    options: item.options,
   }));
   if (normalizedItems.some((item) => !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 10)) {
     return jsonError('数量は1〜10の整数で指定してください', 400);
@@ -87,6 +97,14 @@ export const POST = withInvalidId(async (request: Request) => {
       if (productById.size !== productIds.length) {
         throw new Error('選択した商品の一部が利用できません');
       }
+      const soldOutProduct = products.find((product) => product.soldOutAt);
+      if (soldOutProduct) throw new Error(`申し訳ありません。「${soldOutProduct.nameJa}」は売り切れました`);
+      // セットの中身（ドリンクなど）の売り切れも確かめる
+      const soldOutSlugs = new Set(
+        (await tx.concessionProduct.findMany({ where: { soldOutAt: { not: null } }, select: { slug: true } })).map(
+          (row) => row.slug,
+        ),
+      );
 
       const lineItems = normalizedItems.map((item) => {
         const product = productById.get(item.productId.toString())!;
@@ -94,6 +112,8 @@ export const POST = withInvalidId(async (request: Request) => {
           productId: product.id,
           quantity: item.quantity,
           unitPrice: product.price,
+          // 味やドリンクはメニューの選択肢にあるものだけ受ける
+          optionLabel: buildOptionLabel(product.slug, item.options, soldOutSlugs),
         };
       });
       const totalAmount = lineItems.reduce(
@@ -128,6 +148,10 @@ export const POST = withInvalidId(async (request: Request) => {
       },
     });
 
+    // 注文完了メールは応答を返したあとに送る
+    const baseUrl = await appBaseUrl();
+    after(() => sendConcessionOrderConfirmation(readyOrder.id, baseUrl));
+
     return jsonOk(
       {
         order: {
@@ -142,6 +166,7 @@ export const POST = withInvalidId(async (request: Request) => {
           },
           items: readyOrder.items.map((item) => ({
             nameJa: item.product.nameJa,
+            optionLabel: item.optionLabel,
             quantity: item.quantity,
             unitPrice: item.unitPrice,
           })),

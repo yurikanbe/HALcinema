@@ -1,0 +1,527 @@
+{
+  "optionSets": {
+    "popcornFlavor": {
+      "label": "味",
+      "choices": ["塩", "塩バター", "キャラメル", "塩キャラメル", "ミックス"]
+    },
+    "popcornHalf": {
+      "label": "味（2つ）",
+      "pick": 2,
+      "choices": ["塩", "塩バター", "キャラメル", "塩キャラメル", "ミックス"]
+    },
+    "potatoFlavor": {
+      "label": "ポテトの味",
+      "choices": ["プレーン", "コンソメ", "ガーリックバター", "バーベキュー"]
+    },
+    "churros": {
+      "label": "チュロス",
+      "choices": ["シナモンシュガー", "チョコレート", "キャラメル"],
+      "slugs": ["churros-cinnamon", "churros-chocolate", "churros-caramel"]
+    },
+    "crepe": {
+      "label": "クレープ",
+      "choices": ["いちごホイップ", "チョコバナナ", "キャラメルナッツ"],
+      "slugs": ["crepe-strawberry", "crepe-choco-banana", "crepe-caramel-nuts"]
+    },
+    "iceSoft": {
+      "label": "アイス・ソフト",
+      "choices": ["バニラソフト", "ミックスソフト", "チョコレートアイス", "抹茶アイス"],
+      "slugs": ["soft-vanilla", "soft-mix", "ice-chocolate", "ice-matcha"]
+    },
+    "setDrink": {
+      "label": "ドリンク",
+      "choices": ["コーラ", "ジンジャーエール", "メロンソーダ", "オレンジジュース", "アップルジュース", "レモンスカッシュ", "アイスティー", "ウーロン茶", "アイスコーヒー", "カルピス", "緑茶", "炭酸水", "ホットコーヒー", "カフェラテ", "カフェモカ", "ココア", "抹茶ラテ", "紅茶（ストレート）", "ロイヤルミルクティー", "ゆず茶", "ほうじ茶ラテ", "チャイティーラテ"],
+      "slugs": ["ice-cola", "ice-ginger-ale", "ice-melon-soda", "ice-orange", "ice-apple", "ice-lemon-squash", "ice-tea", "ice-oolong", "ice-coffee", "ice-calpis", "ice-green-tea", "ice-soda-water", "hot-coffee", "hot-cafe-latte", "hot-cafe-mocha", "hot-cocoa", "hot-matcha-latte", "hot-tea", "hot-royal-milk-tea", "hot-yuzu-tea", "hot-hojicha-latte", "hot-chai-latte"]
+    }
+  },
+  "categories": [
+    {
+      "id": "popcorn",
+      "name": "ポップコーン",
+      "groups": [
+        {
+          "name": "ポップコーン",
+          "note": "塩・塩バター・キャラメル・塩キャラメル・ミックスから選べます",
+          "items": [
+            {
+              "slug": "popcorn-s",
+              "name": "ポップコーン S",
+              "price": 450,
+              "desc": "1〜2名様におすすめ",
+              "options": ["popcornFlavor"]
+            },
+            {
+              "slug": "popcorn-m",
+              "name": "ポップコーン M",
+              "price": 650,
+              "desc": "2〜3名様におすすめ",
+              "options": ["popcornFlavor"]
+            },
+            {
+              "slug": "popcorn-l",
+              "name": "ポップコーン L",
+              "price": 850,
+              "desc": "2〜4名様におすすめ",
+              "options": ["popcornFlavor"]
+            }
+          ]
+        },
+        {
+          "name": "ハーフ＆ハーフ",
+          "note": "お好きな2つの味を選べます",
+          "items": [
+            {
+              "slug": "popcorn-half-s",
+              "name": "ハーフ＆ハーフ S",
+              "price": 450,
+              "desc": "1〜2名様におすすめ",
+              "options": ["popcornHalf"]
+            },
+            {
+              "slug": "popcorn-half-m",
+              "name": "ハーフ＆ハーフ M",
+              "price": 650,
+              "desc": "2〜3名様におすすめ",
+              "options": ["popcornHalf"]
+            },
+            {
+              "slug": "popcorn-half-l",
+              "name": "ハーフ＆ハーフ L",
+              "price": 850,
+              "desc": "2〜4名様におすすめ",
+              "options": ["popcornHalf"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "drink",
+      "name": "ドリンク",
+      "groups": [
+        {
+          "name": "アイスドリンク",
+          "note": "すべて ¥380",
+          "items": [
+            {
+              "slug": "ice-cola",
+              "name": "コーラ",
+              "price": 380
+            },
+            {
+              "slug": "ice-ginger-ale",
+              "name": "ジンジャーエール",
+              "price": 380
+            },
+            {
+              "slug": "ice-melon-soda",
+              "name": "メロンソーダ",
+              "price": 380
+            },
+            {
+              "slug": "ice-orange",
+              "name": "オレンジジュース",
+              "price": 380
+            },
+            {
+              "slug": "ice-apple",
+              "name": "アップルジュース",
+              "price": 380
+            },
+            {
+              "slug": "ice-lemon-squash",
+              "name": "レモンスカッシュ",
+              "price": 380
+            },
+            {
+              "slug": "ice-tea",
+              "name": "アイスティー",
+              "price": 380
+            },
+            {
+              "slug": "ice-oolong",
+              "name": "ウーロン茶",
+              "price": 380
+            },
+            {
+              "slug": "ice-coffee",
+              "name": "アイスコーヒー",
+              "price": 380
+            },
+            {
+              "slug": "ice-calpis",
+              "name": "カルピス",
+              "price": 380
+            },
+            {
+              "slug": "ice-green-tea",
+              "name": "緑茶",
+              "price": 380
+            },
+            {
+              "slug": "ice-soda-water",
+              "name": "炭酸水",
+              "price": 380
+            }
+          ]
+        },
+        {
+          "name": "ホットドリンク",
+          "note": "すべて ¥380",
+          "items": [
+            {
+              "slug": "hot-coffee",
+              "name": "ホットコーヒー",
+              "price": 380
+            },
+            {
+              "slug": "hot-cafe-latte",
+              "name": "カフェラテ",
+              "price": 380
+            },
+            {
+              "slug": "hot-cafe-mocha",
+              "name": "カフェモカ",
+              "price": 380
+            },
+            {
+              "slug": "hot-cocoa",
+              "name": "ココア",
+              "price": 380
+            },
+            {
+              "slug": "hot-matcha-latte",
+              "name": "抹茶ラテ",
+              "price": 380
+            },
+            {
+              "slug": "hot-tea",
+              "name": "紅茶（ストレート）",
+              "price": 380
+            },
+            {
+              "slug": "hot-royal-milk-tea",
+              "name": "ロイヤルミルクティー",
+              "price": 380
+            },
+            {
+              "slug": "hot-yuzu-tea",
+              "name": "ゆず茶",
+              "price": 380
+            },
+            {
+              "slug": "hot-hojicha-latte",
+              "name": "ほうじ茶ラテ",
+              "price": 380
+            },
+            {
+              "slug": "hot-chai-latte",
+              "name": "チャイティーラテ",
+              "price": 380
+            }
+          ]
+        },
+        {
+          "name": "ドリンクバー",
+          "note": "シアター内に設置しています",
+          "items": [
+            {
+              "slug": "drink-bar",
+              "name": "ドリンクバー",
+              "price": 450,
+              "desc": "炭酸ドリンク：コーラ、ジンジャーエール、メロンソーダ、オレンジジュース、アップルジュース、レモンスカッシュ／ジュース：オレンジジュース、アップルジュース、グレープフルーツジュース、ピーチジュース／お茶・その他：アイスティー、ウーロン茶、緑茶、カルピス、炭酸水／ホットドリンク：ホットコーヒー、カフェラテ、紅茶（ストレート）、ロイヤルミルクティー、ゆず茶、ほうじ茶ラテ、ココア"
+            }
+          ]
+        },
+        {
+          "name": "オリジナルドリンク",
+          "note": "星空や深海をイメージした、ここでしか味わえない特別なドリンク（単品のみ）",
+          "items": [
+            {
+              "slug": "stella-horizon",
+              "name": "ステラ・ホライズン（Stella Horizon）",
+              "price": 680,
+              "desc": "星空にきらめく星屑をイメージしたグレープ×ブルーライチ"
+            },
+            {
+              "slug": "deep-sea-melody",
+              "name": "ディープシー・メロディ（Deep Sea Melody）",
+              "price": 680,
+              "desc": "深海に差し込む光のゆらめきを表現したミント×ブルーキュラソー"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "food",
+      "name": "フード",
+      "groups": [
+        {
+          "name": "ホットドッグ",
+          "items": [
+            {
+              "slug": "hotdog-classic",
+              "name": "クラシックドッグ",
+              "price": 580
+            },
+            {
+              "slug": "hotdog-chili-cheese",
+              "name": "チリチーズドッグ",
+              "price": 680
+            }
+          ]
+        },
+        {
+          "name": "ナチョス",
+          "items": [
+            {
+              "slug": "nachos-cheese",
+              "name": "チーズナチョス",
+              "price": 650
+            },
+            {
+              "slug": "nachos-salsa",
+              "name": "サルサナチョス",
+              "price": 700
+            },
+            {
+              "slug": "nachos-chili",
+              "name": "チリナチョス",
+              "price": 750
+            }
+          ]
+        },
+        {
+          "name": "フライドポテト",
+          "note": "プレーン・コンソメ・ガーリックバター・バーベキューから選べます",
+          "items": [
+            {
+              "slug": "fries-s",
+              "name": "フライドポテト S",
+              "price": 400,
+              "desc": "1〜2名様におすすめ",
+              "options": ["potatoFlavor"]
+            },
+            {
+              "slug": "fries-m",
+              "name": "フライドポテト M",
+              "price": 550,
+              "desc": "2〜3名様におすすめ",
+              "options": ["potatoFlavor"]
+            },
+            {
+              "slug": "fries-l",
+              "name": "フライドポテト L",
+              "price": 700,
+              "desc": "2〜4名様におすすめ",
+              "options": ["potatoFlavor"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sweets",
+      "name": "スイーツ",
+      "groups": [
+        {
+          "name": "チュロス",
+          "items": [
+            {
+              "slug": "churros-cinnamon",
+              "name": "チュロス シナモンシュガー",
+              "price": 450
+            },
+            {
+              "slug": "churros-chocolate",
+              "name": "チュロス チョコレート",
+              "price": 500
+            },
+            {
+              "slug": "churros-caramel",
+              "name": "チュロス キャラメル",
+              "price": 500
+            }
+          ]
+        },
+        {
+          "name": "クレープ",
+          "items": [
+            {
+              "slug": "crepe-strawberry",
+              "name": "いちごホイップ",
+              "price": 680
+            },
+            {
+              "slug": "crepe-choco-banana",
+              "name": "チョコバナナ",
+              "price": 680
+            },
+            {
+              "slug": "crepe-caramel-nuts",
+              "name": "キャラメルナッツ",
+              "price": 720
+            }
+          ]
+        },
+        {
+          "name": "アイス・ソフトクリーム",
+          "items": [
+            {
+              "slug": "soft-vanilla",
+              "name": "バニラソフト",
+              "price": 450
+            },
+            {
+              "slug": "soft-mix",
+              "name": "ミックスソフト",
+              "price": 480
+            },
+            {
+              "slug": "ice-chocolate",
+              "name": "チョコレートアイス",
+              "price": 450
+            },
+            {
+              "slug": "ice-matcha",
+              "name": "抹茶アイス",
+              "price": 450
+            }
+          ]
+        },
+        {
+          "name": "オリジナルスイーツ",
+          "items": [
+            {
+              "slug": "starry-parfait",
+              "name": "星空シアターパルフェ",
+              "price": 780,
+              "desc": "星空のきらめきをイメージした、宵と銀のグラデーションが美しい特製パルフェ"
+            },
+            {
+              "slug": "deep-sea-sundae",
+              "name": "深海のパールサンデー",
+              "price": 780,
+              "desc": "深海の静寂を表現した、ブルーのゼリーとパールが輝く贅沢なサンデー"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "set",
+      "name": "お得なセット",
+      "groups": [
+        {
+          "name": "ポップコーンセット",
+          "note": "ポップコーン＋ドリンク1杯",
+          "items": [
+            {
+              "slug": "set-popcorn-s",
+              "name": "ポップコーンセット S",
+              "price": 780,
+              "options": ["popcornFlavor", "setDrink"]
+            },
+            {
+              "slug": "set-popcorn-m",
+              "name": "ポップコーンセット M",
+              "price": 980,
+              "options": ["popcornFlavor", "setDrink"]
+            },
+            {
+              "slug": "set-popcorn-l",
+              "name": "ポップコーンセット L",
+              "price": 1180,
+              "options": ["popcornFlavor", "setDrink"]
+            }
+          ]
+        },
+        {
+          "name": "ホットドッグセット",
+          "note": "ホットドッグ＋フライドポテト S＋ドリンク1杯",
+          "items": [
+            {
+              "slug": "set-hotdog-classic",
+              "name": "ホットドッグセット（クラシック）",
+              "price": 1180,
+              "options": ["potatoFlavor", "setDrink"]
+            },
+            {
+              "slug": "set-hotdog-chili-cheese",
+              "name": "ホットドッグセット（チリチーズ）",
+              "price": 1280,
+              "options": ["potatoFlavor", "setDrink"]
+            }
+          ]
+        },
+        {
+          "name": "ナチョスセット",
+          "note": "ナチョス＋ドリンク1杯",
+          "items": [
+            {
+              "slug": "set-nachos-cheese",
+              "name": "チーズナチョスセット",
+              "price": 980,
+              "options": ["setDrink"]
+            },
+            {
+              "slug": "set-nachos-salsa",
+              "name": "サルサナチョスセット",
+              "price": 1030,
+              "options": ["setDrink"]
+            },
+            {
+              "slug": "set-nachos-chili",
+              "name": "チリナチョスセット",
+              "price": 1080,
+              "options": ["setDrink"]
+            }
+          ]
+        },
+        {
+          "name": "スイーツセット",
+          "note": "スイーツ＋ドリンク1杯",
+          "items": [
+            {
+              "slug": "set-churros",
+              "name": "チュロスセット",
+              "price": 780,
+              "options": ["churros", "setDrink"]
+            },
+            {
+              "slug": "set-crepe",
+              "name": "クレープセット",
+              "price": 980,
+              "options": ["crepe", "setDrink"]
+            },
+            {
+              "slug": "set-ice-soft",
+              "name": "アイス・ソフトセット",
+              "price": 750,
+              "options": ["iceSoft", "setDrink"]
+            }
+          ]
+        },
+        {
+          "name": "シアターオリジナルセット",
+          "items": [
+            {
+              "slug": "set-starry",
+              "name": "星空セット",
+              "price": 1380,
+              "desc": "ステラ・ホライズン＋星空シアターパルフェ"
+            },
+            {
+              "slug": "set-deep-sea",
+              "name": "深海セット",
+              "price": 1380,
+              "desc": "ディープシー・メロディ＋深海のパールサンデー"
+            }
+          ]
+        }
+      ],
+      "note": "セットのドリンクは、アイスドリンク・ホットドリンクからお選びいただけます"
+    }
+  ]
+}

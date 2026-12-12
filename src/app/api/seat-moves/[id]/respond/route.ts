@@ -29,11 +29,11 @@ interface RespondPayload {
   newSeatId?: string | number;
 }
 
-/** 届いた譲渡リクエストに応答する */
+/** 届いた交換リクエストに応答する */
 export const POST = withInvalidId(async (request: Request, context: RouteContext) => {
   const sessionUser = await getSessionUser();
   if (!sessionUser) {
-    return jsonError('譲渡リクエストに応答するにはログインしてください', 401);
+    return jsonError('交換リクエストに応答するにはログインしてください', 401);
   }
 
   const { id } = await context.params;

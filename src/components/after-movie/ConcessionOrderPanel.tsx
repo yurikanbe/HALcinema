@@ -1,23 +1,30 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import shared from '@/styles/shared.module.css';
 import s from './ConcessionOrderPanel.module.css';
 import { formatYen } from '@/lib/reserveData';
-
-interface Product {
-  id: string;
-  nameJa: string;
-  category: string;
-  price: number;
-}
+import { buildOptionLabel, type MenuItemDef, type OptionSelections } from '@/lib/concessionMenu';
+import ConcessionMenu, { type MenuProduct } from './ConcessionMenu';
 
 interface PickupCounter {
   id: string;
   name: string;
   locationLabel: string;
   screenLabel: string;
+}
+
+interface CartLine {
+  key: string;
+  productId: string;
+  slug: string;
+  name: string;
+  price: number;
+  options?: OptionSelections;
+  optionLabel: string | null;
+  qty: number;
 }
 
 interface ConcessionOrderPanelProps {
@@ -29,16 +36,20 @@ interface ConcessionOrderPanelProps {
   lead?: ReactNode;
 }
 
+// 1行あたりの数の上限（注文 API と同じ）
+const MAX_QTY = 10;
+
 /** 館内フードの注文パネル */
 export default function ConcessionOrderPanel({ bookingId, fromScreenId, simulateEnd, lead }: ConcessionOrderPanelProps) {
   const router = useRouter();
-  const [products, setProducts] = useState<Product[]>([]);
+  const [products, setProducts] = useState<MenuProduct[] | null>(null);
   const [counters, setCounters] = useState<PickupCounter[]>([]);
-  const [quantities, setQuantities] = useState<Record<string, number>>({});
+  const [cart, setCart] = useState<CartLine[]>([]);
   const [pickupCounterId, setPickupCounterId] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<{ pickupCode: string; locationLabel: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [step, setStep] = useState<'menu' | 'confirm'>('menu');
 
   useEffect(() => {
     /** 商品と受け取りカウンターを読み込む */
@@ -60,45 +71,76 @@ export default function ConcessionOrderPanel({ bookingId, fromScreenId, simulate
     load();
   }, [fromScreenId]);
 
-  const total = useMemo(
-    () =>
-      products.reduce((sum, product) => {
-        const qty = quantities[product.id] ?? 0;
-        return sum + product.price * qty;
-      }, 0),
-    [products, quantities],
-  );
+  const productBySlug = useMemo(() => new Map((products ?? []).map((p) => [p.slug, p])), [products]);
 
-  const selectedCount = useMemo(
-    () => Object.values(quantities).reduce((sum, qty) => sum + qty, 0),
-    [quantities],
-  );
+  const countBySlug = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const line of cart) counts[line.slug] = (counts[line.slug] ?? 0) + line.qty;
+    return counts;
+  }, [cart]);
 
-  /** 商品の数量を増減する */
-  const adjustQty = (productId: string, delta: number) => {
-    setQuantities((prev) => {
-      const next = Math.max(0, Math.min(5, (prev[productId] ?? 0) + delta));
-      return { ...prev, [productId]: next };
+  const total = cart.reduce((sum, line) => sum + line.price * line.qty, 0);
+  const selectedCount = cart.reduce((sum, line) => sum + line.qty, 0);
+
+  /** カートに1つ入れる（同じ商品・同じ選択肢なら数を足す） */
+  const addToCart = (product: MenuProduct, item: MenuItemDef, options?: OptionSelections) => {
+    const key = `${product.id}:${JSON.stringify(options ?? {})}`;
+    setCart((prev) => {
+      const found = prev.find((line) => line.key === key);
+      if (found) {
+        return prev.map((line) => (line.key === key ? { ...line, qty: Math.min(MAX_QTY, line.qty + 1) } : line));
+      }
+      return [
+        ...prev,
+        {
+          key,
+          productId: product.id,
+          slug: item.slug,
+          name: item.name,
+          price: product.price,
+          options,
+          optionLabel: buildOptionLabel(item.slug, options),
+          qty: 1,
+        },
+      ];
     });
+  };
+
+  /** カートの行の数を変える（0 で取り除く） */
+  const changeQty = (key: string, delta: number) => {
+    setCart((prev) =>
+      prev
+        .map((line) => (line.key === key ? { ...line, qty: Math.min(MAX_QTY, line.qty + delta) } : line))
+        .filter((line) => line.qty > 0),
+    );
+  };
+
+  /** 選択肢のない商品を1つ減らす */
+  const removeOne = (slug: string) => {
+    const line = cart.find((l) => l.slug === slug);
+    if (line) changeQty(line.key, -1);
+  };
+
+  /** メニューとカート確認を切り替えて、パネルの先頭を見せる */
+  const goTo = (next: 'menu' | 'confirm') => {
+    setStep(next);
+    setError(null);
+    document.getElementById('concession-order')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   /** 注文を送信する */
   const submitOrder = async () => {
-    if (submitting || selectedCount === 0 || !pickupCounterId) return;
+    if (submitting || cart.length === 0 || !pickupCounterId) return;
     setSubmitting(true);
     setError(null);
     try {
-      const items = Object.entries(quantities)
-        .filter(([, qty]) => qty > 0)
-        .map(([productId, quantity]) => ({ productId, quantity }));
-
       const res = await fetch('/api/concession/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           bookingId,
           pickupCounterId,
-          items,
+          items: cart.map((line) => ({ productId: line.productId, quantity: line.qty, options: line.options })),
           simulateEnd: simulateEnd === true,
         }),
       });
@@ -108,7 +150,8 @@ export default function ConcessionOrderPanel({ bookingId, fromScreenId, simulate
         pickupCode: data.order.pickupCode,
         locationLabel: data.order.pickupCounter.locationLabel,
       });
-      setQuantities({});
+      setCart([]);
+      setStep('menu');
       // 注文一覧を出しているページでは、新しい注文を反映する
       router.refresh();
     } catch (err) {
@@ -118,16 +161,6 @@ export default function ConcessionOrderPanel({ bookingId, fromScreenId, simulate
     }
   };
 
-  const grouped = useMemo(() => {
-    const map = new Map<string, Product[]>();
-    for (const product of products) {
-      const list = map.get(product.category) ?? [];
-      list.push(product);
-      map.set(product.category, list);
-    }
-    return [...map.entries()];
-  }, [products]);
-
   if (result) {
     return (
       <section className={s.panel} id="concession-order" role="status">
@@ -136,13 +169,116 @@ export default function ConcessionOrderPanel({ bookingId, fromScreenId, simulate
           <div className={s.receiptLabel}>受け取り番号</div>
           <div className={s.receiptCode}>{result.pickupCode}</div>
           <div className={s.receiptPlace}>{result.locationLabel}</div>
-          <p className={s.receiptNote}>カウンターでこの番号をお見せください。番号は下の注文一覧でも確認できます。</p>
+          <p className={s.receiptNote}>カウンターでこの番号をお見せください。ご登録のメールアドレスにも注文内容をお送りしました。</p>
         </div>
         <div className={s.receiptActions}>
           <button type="button" className={shared.btn} onClick={() => setResult(null)}>
             追加で注文する
           </button>
+          <Link href="/mypage/orders" className={shared.btn}>
+            注文履歴を見る
+          </Link>
         </div>
+      </section>
+    );
+  }
+
+  const counter = counters.find((c) => c.id === pickupCounterId);
+
+  // カートの確認（受け取り場所を選んで注文を確定する）
+  if (step === 'confirm' && cart.length > 0) {
+    return (
+      <section className={s.panel} id="concession-order">
+        <div className={s.head}>
+          <div className={shared.sectionHint}>Your Order</div>
+          <h2 className={s.title}>ご注文内容の確認</h2>
+          <p className={s.lead}>内容と受け取る場所を確かめて、注文を確定してください。</p>
+        </div>
+
+        <div className={s.block}>
+          <h3 className={s.blockTitle}>
+            <span className={s.blockNum}>1</span>カートの中身
+          </h3>
+          <ul className={s.cart}>
+            {cart.map((line) => (
+              <li key={line.key} className={s.cartLine}>
+                <div className={s.cartText}>
+                  <span className={s.cartName}>{line.name}</span>
+                  {line.optionLabel && <span className={s.cartOptions}>{line.optionLabel}</span>}
+                  <span className={s.cartUnit}>{formatYen(line.price)} × {line.qty}</span>
+                </div>
+                <span className={s.menuPrice}>{formatYen(line.price * line.qty)}</span>
+                <span className={s.qty}>
+                  <button
+                    type="button"
+                    aria-label={line.qty === 1 ? `${line.name}を取り消す` : `${line.name}を減らす`}
+                    onClick={() => changeQty(line.key, -1)}
+                  >
+                    −
+                  </button>
+                  <span className={s.qtyValue}>{line.qty}</span>
+                  <button
+                    type="button"
+                    aria-label={`${line.name}を増やす`}
+                    onClick={() => changeQty(line.key, 1)}
+                    disabled={line.qty >= MAX_QTY}
+                  >
+                    ＋
+                  </button>
+                </span>
+              </li>
+            ))}
+            <li className={s.cartTotal}>
+              <span>合計（{selectedCount}点）</span>
+              <strong>{formatYen(total)}</strong>
+            </li>
+          </ul>
+        </div>
+
+        <div className={s.block}>
+          <h3 className={s.blockTitle}>
+            <span className={s.blockNum}>2</span>受け取る場所
+          </h3>
+          <div className={s.counters} role="radiogroup" aria-label="受取カウンター">
+            {counters.map((c) => {
+              const checked = c.id === pickupCounterId;
+              return (
+                <label key={c.id} className={`${s.counter}${checked ? ` ${s.counterChecked}` : ''}`}>
+                  <input
+                    type="radio"
+                    name="pickup-counter"
+                    value={c.id}
+                    checked={checked}
+                    onChange={() => setPickupCounterId(c.id)}
+                    className={s.counterInput}
+                  />
+                  <span className={s.counterName}>{c.name}</span>
+                  <span className={s.counterPlace}>{c.locationLabel}</span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+
+        {error && <p className={s.error}>{error}</p>}
+
+        <div className={s.confirmActions}>
+          <button type="button" className={s.textButton} onClick={() => goTo('menu')} disabled={submitting}>
+            ← メニューに戻る
+          </button>
+          <button
+            type="button"
+            className={`${shared.btn} ${shared.btnSolid}`}
+            disabled={submitting || !pickupCounterId}
+            onClick={submitOrder}
+          >
+            {submitting ? '注文中…' : `${formatYen(total)}で注文を確定する`}
+          </button>
+        </div>
+        <p className={s.payNote}>
+          {counter ? `${counter.name}（${counter.locationLabel}）でお受け取りください。` : ''}
+          お支払いはデモ用のモック決済です（実際の請求はありません）。
+        </p>
       </section>
     );
   }
@@ -157,92 +293,32 @@ export default function ConcessionOrderPanel({ bookingId, fromScreenId, simulate
         </p>
       </div>
 
-      <div className={s.block}>
-        <h3 className={s.blockTitle}>
-          <span className={s.blockNum}>1</span>受け取る場所
-        </h3>
-        <div className={s.counters} role="radiogroup" aria-label="受取カウンター">
-          {counters.map((counter) => {
-            const checked = counter.id === pickupCounterId;
-            return (
-              <label key={counter.id} className={`${s.counter}${checked ? ` ${s.counterChecked}` : ''}`}>
-                <input
-                  type="radio"
-                  name="pickup-counter"
-                  value={counter.id}
-                  checked={checked}
-                  onChange={() => setPickupCounterId(counter.id)}
-                  className={s.counterInput}
-                />
-                <span className={s.counterName}>{counter.name}</span>
-                <span className={s.counterPlace}>{counter.locationLabel}</span>
-              </label>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className={s.block}>
-        <h3 className={s.blockTitle}>
-          <span className={s.blockNum}>2</span>メニュー
-        </h3>
-        {products.length === 0 && <p className={s.muted}>メニューを読み込んでいます…</p>}
-        {grouped.map(([category, items]) => (
-          <div key={category} className={s.category}>
-            <div className={s.categoryName}>{category}</div>
-            <ul className={s.menu}>
-              {items.map((product) => {
-                const qty = quantities[product.id] ?? 0;
-                return (
-                  <li key={product.id} className={`${s.menuItem}${qty > 0 ? ` ${s.menuItemActive}` : ''}`}>
-                    <span className={s.menuName}>{product.nameJa}</span>
-                    <span className={s.menuPrice}>{formatYen(product.price)}</span>
-                    <span className={s.qty}>
-                      <button
-                        type="button"
-                        aria-label={`${product.nameJa}を減らす`}
-                        onClick={() => adjustQty(product.id, -1)}
-                        disabled={qty === 0}
-                      >
-                        −
-                      </button>
-                      <span className={s.qtyValue} aria-live="polite">
-                        {qty}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label={`${product.nameJa}を増やす`}
-                        onClick={() => adjustQty(product.id, 1)}
-                        disabled={qty >= 5}
-                      >
-                        ＋
-                      </button>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
-      </div>
-
-      {error && <p className={s.error}>{error}</p>}
+      <p className={s.blockLead}>分類を開いて選んでください。味やドリンクを選ぶ商品は「選ぶ」から指定できます。</p>
+      {products === null ? (
+        <p className={s.muted}>メニューを読み込んでいます…</p>
+      ) : (
+        <ConcessionMenu
+          productBySlug={productBySlug}
+          countBySlug={countBySlug}
+          onAdd={addToCart}
+          onRemoveOne={removeOne}
+        />
+      )}
 
       <div className={s.checkout}>
         <div>
-          <div className={s.checkoutLabel}>{selectedCount > 0 ? `${selectedCount}点` : 'まだ選ばれていません'}</div>
+          <div className={s.checkoutLabel}>{selectedCount > 0 ? `カート ${selectedCount}点` : 'カートは空です'}</div>
           <div className={s.checkoutTotal}>{formatYen(total)}</div>
         </div>
         <button
           type="button"
           className={`${shared.btn} ${shared.btnSolid}`}
-          disabled={submitting || selectedCount === 0 || !pickupCounterId}
-          onClick={submitOrder}
+          disabled={selectedCount === 0}
+          onClick={() => goTo('confirm')}
         >
-          {submitting ? '注文中…' : '注文する'}
+          カートを確認する
         </button>
       </div>
-      <p className={s.payNote}>お支払いはデモ用のモック決済です（実際の請求はありません）。</p>
     </section>
   );
 }

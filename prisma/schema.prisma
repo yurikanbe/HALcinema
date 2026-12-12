@@ -608,6 +608,7 @@ model ConcessionProduct {
   imageUrl  String?  @map("image_url") @db.VarChar(500)
   isActive  Boolean  @default(true) @map("is_active")
   sortOrder Int      @default(0) @map("sort_order")
+  soldOutAt DateTime? @map("sold_out_at") // 売り切れにした日時（null は販売中）
   createdAt DateTime @default(now()) @map("created_at")
 
   orderItems ConcessionOrderItem[]
@@ -656,6 +657,7 @@ model ConcessionOrderItem {
   productId BigInt @map("product_id")
   quantity  Int
   unitPrice Int    @map("unit_price")
+  optionLabel String? @map("option_label") @db.VarChar(300) // 選んだ味やドリンク
 
   order   ConcessionOrder   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   product ConcessionProduct @relation(fields: [productId], references: [id], onDelete: Restrict)

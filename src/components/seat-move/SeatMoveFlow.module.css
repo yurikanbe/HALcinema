@@ -3,34 +3,6 @@
   margin: 0 auto;
 }
 
-.backRow {
-  text-align: left;
-  margin: 0 0 1.5rem;
-}
-
-.backBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 12px;
-  letter-spacing: 0.18em;
-  color: var(--ink-500);
-  padding: 0;
-  font-family: inherit;
-  transition: color 0.15s ease;
-}
-
-.backBtn::before {
-  content: '←';
-}
-
-.backBtn:hover {
-  color: var(--ink-800);
-}
-
 .introPanel {
   margin-bottom: 1.5rem;
 }

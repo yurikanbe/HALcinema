@@ -16,6 +16,7 @@ export async function GET() {
       category: product.category,
       price: product.price,
       imageUrl: product.imageUrl,
+      soldOut: product.soldOutAt != null,
     })),
   });
 }

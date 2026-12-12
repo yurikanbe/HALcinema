@@ -15,7 +15,7 @@
 | 作品一覧・詳細 | `/movies` `/movies/[id]` | 上映中・公開予定、予告編、キャスト |
 | 上映スケジュール | `/schedule` | 劇場ごとの横スクロールのタイムライン |
 | 座席予約 | `/reserve` | 上映回 → 座席 → 券種 → 決済。会員・ゲストどちらでも購入可。15分間の座席確保 |
-| 座席譲渡リクエスト | `/reserve` `/mypage/seat-move` | 他の人が確保済みの席に譲渡を依頼し、相手が承諾すると席が移る |
+| 座席交換リクエスト | `/reserve` `/mypage/seat-move` | 他の人が確保済みの席に交換を依頼し、相手が承諾すると席が移る |
 | マイページ | `/mypage` | 予約履歴・キャンセル、通知、アカウント設定、ゲスト予約の照会 |
 | 2本目割引・館内フード | `/mypage/history/[id]/after` | 上映後のアンケートに答えると2本目が割引。フードをスマホで注文 |
 | 会員登録・ログイン | `/signup` `/login` | 登録時のメールアドレス確認、パスワードの再設定（どちらもメールでリンクを送る） |
@@ -124,7 +124,7 @@ HALcinema/
 ├── src/
 │   ├── app/                # 画面（App Router）
 │   │   ├── admin/          #   管理画面
-│   │   ├── api/            #   API（予約、決済、座席譲渡など）
+│   │   ├── api/            #   API（予約、決済、座席交換など）
 │   │   ├── mypage/         #   マイページ
 │   │   └── reserve/        #   座席予約
 │   ├── components/         # 画面の部品
@@ -143,5 +143,5 @@ HALcinema/
 |---|---|
 | [docs/admin-guide.md](docs/admin-guide.md) | 管理画面の開発ガイド |
 | [docs/admin-demo.md](docs/admin-demo.md) | 発表のデモ手順 |
-| [docs/seat-move-request.md](docs/seat-move-request.md) | 座席譲渡リクエストの仕様 |
+| [docs/seat-move-request.md](docs/seat-move-request.md) | 座席交換リクエストの仕様 |
 | [docs/second-movie-prototype.md](docs/second-movie-prototype.md) | 2本目割引と館内フード注文 |

@@ -21,7 +21,7 @@ export const DEV_DEMO_ACCOUNTS: DevDemoAccount[] = [
     email: 'demo-b@halcinema.test',
     name: 'デモユーザーB',
     role: 'MEMBER',
-    hint: '依頼者 — 予約フローから譲渡リクエストを送る',
+    hint: '依頼者 — 予約フローから交換リクエストを送る',
   },
   {
     email: 'demo-admin@halcinema.test',

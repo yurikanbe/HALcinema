@@ -74,7 +74,7 @@ export async function ensureRequesterPendingBooking(
   });
 }
 
-/** 承認待ちの譲渡リクエストを仮予約にひも付ける */
+/** 承認待ちの交換リクエストを仮予約にひも付ける */
 export async function linkPendingMovesToBooking(
   tx: Tx,
   params: { userId: string; screeningId: bigint; bookingId: bigint },
@@ -92,7 +92,7 @@ export async function linkPendingMovesToBooking(
 
 const REFUNDABLE_MOVE_STATUSES = ['CANCELLED', 'DECLINED', 'EXPIRED'] as const;
 
-/** 決済済み予約で、終了した譲渡リクエストの手数料＋前払いチケット代を返金（未返金分のみ） */
+/** 決済済み予約で、終了した交換リクエストの手数料＋前払いチケット代を返金（未返金分のみ） */
 export async function refundInactiveMoveFeesForBooking(
   tx: Tx,
   bookingId: bigint | null | undefined,
@@ -144,7 +144,7 @@ export async function refundInactiveMoveFeesForBooking(
   return refundedTotal;
 }
 
-/** 譲渡リクエスト拒否時: 決済済み予約を全額返金してキャンセル */
+/** 交換リクエスト拒否時: 決済済み予約を全額返金してキャンセル */
 export async function refundFullBookingOnTransferDecline(
   tx: Tx,
   bookingId: bigint | null | undefined,

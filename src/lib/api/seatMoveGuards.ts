@@ -12,7 +12,7 @@ export class SeatMoveGuardError extends Error {
   }
 }
 
-/** 上映回が座席譲渡できる状態か確かめる */
+/** 上映回が座席交換できる状態か確かめる */
 export async function ensureScreeningAllowsSeatMove(screeningId: bigint): Promise<{ startTime: Date }> {
   const screening = await prisma.screening.findUnique({
     where: { id: screeningId },
@@ -25,21 +25,21 @@ export async function ensureScreeningAllowsSeatMove(screeningId: bigint): Promis
 
   const now = new Date();
   if (screening.startTime <= now) {
-    throw new SeatMoveGuardError('譲渡リクエストは上映開始前のみ利用できます', 400);
+    throw new SeatMoveGuardError('交換リクエストは上映開始前のみ利用できます', 400);
   }
 
   const cutoff = new Date(screening.startTime.getTime() - THIRTY_MINUTES_MS);
   if (now >= cutoff) {
-    throw new SeatMoveGuardError('上映30分前を過ぎているため、譲渡リクエストは利用できません', 400);
+    throw new SeatMoveGuardError('上映30分前を過ぎているため、交換リクエストは利用できません', 400);
   }
 
   return screening;
 }
 
-/** 譲渡対象（先約者）の予約は確定済みのみ */
+/** 交換対象（先約者）の予約は確定済みのみ */
 export function ensureTargetBookingAllowsSeatMove(status: string): void {
   if (status !== 'CONFIRMED') {
-    throw new SeatMoveGuardError('確定済みの予約の席のみ譲渡リクエストできます', 400);
+    throw new SeatMoveGuardError('確定済みの予約の席のみ交換リクエストできます', 400);
   }
 }
 

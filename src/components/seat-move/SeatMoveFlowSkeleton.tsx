@@ -2,16 +2,13 @@ import { Bone, BoneText, repeat } from '@/components/ui/Skeleton';
 import shared from '@/styles/shared.module.css';
 import s from './SeatMoveFlow.module.css';
 
-/** 座席譲渡リクエスト（説明・予約の選択・届いたリクエスト）の骨組み。固定の見出しは本物と同じ */
+/** 座席交換リクエスト（説明・予約の選択・届いたリクエスト）の骨組み。固定の見出しは本物と同じ */
 export default function SeatMoveFlowSkeleton() {
   return (
     <div className={s.flow} aria-hidden="true">
-      <div className={s.backRow}>
-        <Bone w={72} h={14} />
-      </div>
       <div className={s.introPanel}>
         <div className={shared.sectionHint}>Seat Transfer</div>
-        <h2 className={s.introTitle}>届いた譲渡リクエスト</h2>
+        <h2 className={s.introTitle}>届いた交換リクエスト</h2>
         <BoneText widths={['92%', '76%', '84%', '40%']} />
         <div className={s.noticeBox}>
           <div className={s.noticeTitle}>連鎖キャンセルについて</div>

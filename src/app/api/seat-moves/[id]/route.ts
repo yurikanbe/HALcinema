@@ -8,7 +8,7 @@ interface RouteContext {
   params: Promise<{ id: string }>;
 }
 
-/** 送った譲渡リクエストを取り消す */
+/** 送った交換リクエストを取り消す */
 export const DELETE = withInvalidId(async (_request: Request, context: RouteContext) => {
   const sessionUser = await getSessionUser();
   if (!sessionUser) {

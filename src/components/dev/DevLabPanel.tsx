@@ -158,7 +158,7 @@ export default function DevLabPanel() {
       <section className={s.section}>
         <h2 className={s.sectionTitle}>デモアカウント切り替え</h2>
         <p className={s.sectionLead}>
-          ワンクリックでログインできます。2アカウントの譲渡テストは A → B の順に切り替えてください。
+          ワンクリックでログインできます。2アカウントの交換テストは A → B の順に切り替えてください。
         </p>
         <div className={s.accountGrid}>
           {lab.demoUsers.map((user) => {
@@ -201,13 +201,13 @@ export default function DevLabPanel() {
       </section>
 
       <section className={s.section}>
-        <h2 className={s.sectionTitle}>座席譲渡のテスト手順</h2>
+        <h2 className={s.sectionTitle}>座席交換のテスト手順</h2>
         <ol className={s.steps}>
           <li>
             <strong>デモユーザーA</strong> でログイン → 下の上映回から予約 → 席を確定
           </li>
           <li>
-            <strong>デモユーザーB</strong> に切り替え → 同じ上映回 → 先約席をクリック → 譲渡リクエスト送信
+            <strong>デモユーザーB</strong> に切り替え → 同じ上映回 → 先約席をクリック → 交換リクエスト送信
           </li>
           <li>
             再び <strong>A</strong> に切り替え →{' '}
@@ -226,7 +226,7 @@ export default function DevLabPanel() {
             オンライン予約
           </Link>
           <Link href="/mypage/seat-move" className={s.quickLink}>
-            譲渡リクエスト応答
+            交換リクエスト応答
           </Link>
           <Link href="/mypage/history" className={s.quickLink}>
             予約履歴
@@ -239,7 +239,7 @@ export default function DevLabPanel() {
 
       <section className={s.section}>
         <h2 className={s.sectionTitle}>直近の上映回（ワンクリック予約）</h2>
-        <p className={s.sectionLead}>同じ上映回を選ぶと、譲渡テストがしやすくなります。</p>
+        <p className={s.sectionLead}>同じ上映回を選ぶと、交換テストがしやすくなります。</p>
         <div className={s.screeningList}>
           {lab.screenings.length === 0 ? (
             <div>予約可能な上映回がありません。`npm run db:seed` を実行してください。</div>

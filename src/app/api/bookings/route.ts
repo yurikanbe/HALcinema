@@ -88,7 +88,7 @@ export const POST = withInvalidId(async (request: Request) => {
   }));
 
   if (seatMoveRequestIds.length > 0 && !userId) {
-    return jsonError('譲渡リクエストの決済にはログインが必要です', 401);
+    return jsonError('交換リクエストの決済にはログインが必要です', 401);
   }
 
   const requestedSeats = (payload.seats ?? []).map((seat) => ({
@@ -159,7 +159,7 @@ export const POST = withInvalidId(async (request: Request) => {
           })
         : null;
 
-      // 仮予約に残すのは、押さえが有効な譲渡で受け取った席だけ（今回選んだ席は券種ごと入れ直す）
+      // 仮予約に残すのは、押さえが有効な交換で受け取った席だけ（今回選んだ席は券種ごと入れ直す）
       if (existingPending) {
         const [locks, approvedMoves] = await Promise.all([
           tx.screeningSeatLock.findMany({
@@ -175,7 +175,7 @@ export const POST = withInvalidId(async (request: Request) => {
         const receivedSeatIds = new Set(
           approvedMoves.flatMap((move) => (move.requesterBookingSeatId ? [move.requesterBookingSeatId.toString()] : [])),
         );
-        // 受け取った席が記録される前に承認された譲渡は、元の席で見分ける
+        // 受け取った席が記録される前に承認された交換は、元の席で見分ける
         const receivedSeatNumbers = new Set(approvedMoves.map((move) => move.targetBookingSeat.seatId.toString()));
         /** 仮予約に残す席か */
         const keep = (seat: { id: bigint; seatId: bigint }) =>
@@ -201,7 +201,7 @@ export const POST = withInvalidId(async (request: Request) => {
           },
         });
         if (moves.length !== seatMoveRequestIds.length) {
-          throw new Error('譲渡リクエストが見つからないか、すでに無効です');
+          throw new Error('交換リクエストが見つからないか、すでに無効です');
         }
       }
 
@@ -330,7 +330,7 @@ export const POST = withInvalidId(async (request: Request) => {
       }
 
       if (!existingPending && seatIds.length === 0) {
-        throw new Error('譲渡の承認をお待ちください。空席を選択するか、承認後に再度お試しください。');
+        throw new Error('交換の承認をお待ちください。空席を選択するか、承認後に再度お試しください。');
       }
 
       if (!existingPending) {
@@ -388,7 +388,7 @@ export const POST = withInvalidId(async (request: Request) => {
             },
           });
           if (!move) {
-            throw new Error('承認待ちの譲渡リクエストが見つかりません');
+            throw new Error('承認待ちの交換リクエストが見つかりません');
           }
 
           const ticketType = ticketTypeById.get(item.ticketTypeId.toString())!;
@@ -409,7 +409,7 @@ export const POST = withInvalidId(async (request: Request) => {
         },
       });
       if (pendingMoveCount > 0 && buyoutTickets.length < pendingMoveCount) {
-        throw new Error('承認待ちの譲渡席の券種を選択してください');
+        throw new Error('承認待ちの交換席の券種を選択してください');
       }
 
       const seatCount = await tx.bookingSeat.count({ where: { bookingId } });
@@ -420,7 +420,7 @@ export const POST = withInvalidId(async (request: Request) => {
         },
       });
       if (seatCount === 0 && linkedMoveCount === 0) {
-        throw new Error('決済できる内容がありません。座席を選択するか、譲渡リクエストを送信してください。');
+        throw new Error('決済できる内容がありません。座席を選択するか、交換リクエストを送信してください。');
       }
 
       await recalculateBookingTotalAmount(tx, bookingId);

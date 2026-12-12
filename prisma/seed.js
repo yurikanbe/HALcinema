@@ -3,6 +3,7 @@ const { PrismaClient } = require('@prisma/client');
 const movies = require('../src/data/movies.json');
 const theaters = require('../src/data/theaters.json');
 const schedules = require('../src/data/schedules.json');
+const concessionMenu = require('../src/data/concessionMenu.json');
 
 const prisma = new PrismaClient();
 
@@ -136,6 +137,22 @@ async function clearReservationData() {
     prisma.screen.deleteMany(),
     prisma.theater.deleteMany(),
   ]);
+}
+
+/** 館内フードのメニュー（concessionMenu.json）を商品の行にする */
+function concessionProductRows() {
+  let sortOrder = 0;
+  return concessionMenu.categories.flatMap((category) =>
+    category.groups.flatMap((group) =>
+      group.items.map((item) => ({
+        slug: item.slug,
+        nameJa: item.name,
+        category: category.name,
+        price: item.price,
+        sortOrder: (sortOrder += 1),
+      })),
+    ),
+  );
 }
 
 /** 券種を登録する */
@@ -326,18 +343,7 @@ async function seedSecondMovieAndConcession() {
     });
   }
 
-  await prisma.concessionProduct.createMany({
-    data: [
-      { slug: 'cola-m', nameJa: 'コーラ M', category: 'ドリンク', price: 450, sortOrder: 1 },
-      { slug: 'lemon-s', nameJa: 'レモンスカッシュ', category: 'ドリンク', price: 480, sortOrder: 2 },
-      { slug: 'coffee-hot', nameJa: 'ホットコーヒー', category: 'ドリンク', price: 420, sortOrder: 3 },
-      { slug: 'popcorn-s', nameJa: 'ポップコーン S', category: 'スナック', price: 520, sortOrder: 4 },
-      { slug: 'popcorn-l', nameJa: 'ポップコーン L', category: 'スナック', price: 680, sortOrder: 5 },
-      { slug: 'nachos', nameJa: 'ナチョス', category: 'フード', price: 780, sortOrder: 6 },
-      { slug: 'hotdog', nameJa: 'ホットドッグ', category: 'フード', price: 650, sortOrder: 7 },
-      { slug: 'churro', nameJa: 'チュロス', category: 'スイーツ', price: 480, sortOrder: 8 },
-    ],
-  });
+  await prisma.concessionProduct.createMany({ data: concessionProductRows() });
 }
 
 /** デモ用の会員を登録する */

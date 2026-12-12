@@ -21,7 +21,7 @@ export default async function DevLabPage() {
         <div className={shared.sectionHint}>Development</div>
         <h1 className={shared.pageHeroTitle}>開発ラボ</h1>
         <p className={shared.pageHeroLead}>
-          複数アカウントの切り替えと、座席譲渡機能の動作確認用ページです。`npm run dev` 実行時に、デモアカウントでログインしているときだけ利用できます。
+          複数アカウントの切り替えと、座席交換機能の動作確認用ページです。`npm run dev` 実行時に、デモアカウントでログインしているときだけ利用できます。
         </p>
       </section>
 

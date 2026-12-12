@@ -1014,6 +1014,20 @@
   color: var(--ink-900);
 }
 
+.completeQrLabel {
+  font-size: 9px;
+  letter-spacing: 0.3em;
+  color: var(--ink-500);
+  text-transform: uppercase;
+}
+
+.completeQrSvg {
+  width: 150px;
+  height: 150px;
+  display: block;
+  margin: 6px 0 8px;
+}
+
 .completeStatusArea {
   background: white;
   margin: 0 16px 20px;

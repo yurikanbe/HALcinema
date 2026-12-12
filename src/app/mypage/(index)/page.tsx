@@ -70,6 +70,17 @@ export default async function MyPage() {
               <div className={s.mpMenuCardTitle}>予約履歴</div>
               <div className={s.mpMenuCardDesc}>過去の予約・電子チケット確認</div>
             </Link>
+            <Link href="/mypage/orders" className={s.mpMenuCard}>
+              <div className={s.mpMenuCardIcon}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+                  <line x1="3" y1="6" x2="21" y2="6" />
+                  <path d="M16 10a4 4 0 0 1-8 0" />
+                </svg>
+              </div>
+              <div className={s.mpMenuCardTitle}>フード注文履歴</div>
+              <div className={s.mpMenuCardDesc}>館内フードの注文・受け取り番号</div>
+            </Link>
             <Link href="/mypage/seat-move" className={s.mpMenuCard}>
               <div className={s.mpMenuCardIcon}>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
