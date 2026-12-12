@@ -147,7 +147,7 @@ export async function listScreeningsWithSeats(movieId: string | null, date: stri
         seatMoveFee: prices.seatMoveFee,
       };
     })
-    .filter(Boolean);
+    .filter((option) => option !== null);
 
   return { screenings: options, ticketTypes };
 }

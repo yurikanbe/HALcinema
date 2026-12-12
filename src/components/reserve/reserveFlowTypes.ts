@@ -52,8 +52,22 @@ export interface BookingApiResponse {
   booking?: {
     id: string;
     bookingNumber: string;
+    screening?: { startTime: string; endTime: string };
+    bookingSeats?: { seat: { rowLabel: string; seatNumber: number } }[];
   };
+  /** 決済後に返る入場用 QR の文字列 */
+  ticketCode?: string;
   error?: string;
+}
+
+// 予約完了画面に出す内容
+export interface CompletedBooking {
+  bookingNumber: string;
+  ticketCode: string;
+  /** 交換で受け取った席も含む、確定した座席 */
+  seatLabels: string[];
+  startTime: string;
+  endTime: string;
 }
 
 // 上映開始までの残り時間の区分

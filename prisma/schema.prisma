@@ -202,6 +202,7 @@ model User {
   passwordResetTokens PasswordResetToken[]
   createdAnnouncements MemberAnnouncement[] @relation("AnnouncementCreator")
   priceSettingUpdates  PriceSetting[]
+  waitlistEntries      ScreeningWaitlist[]
 
   @@map("users")
 }
@@ -386,6 +387,7 @@ model Screening {
   bookingSeats       BookingSeat[]
   screeningSeatLocks ScreeningSeatLock[]
   seatMoveRequests   SeatMoveRequest[]
+  waitlistEntries    ScreeningWaitlist[]
 
   @@index([movieId, startTime])
   @@index([screenId, startTime, endTime])
@@ -426,6 +428,8 @@ model Booking {
   isSecondMovie             Boolean        @default(false) @map("is_second_movie")
   parentBookingId           BigInt?        @map("parent_booking_id")
   afterMovieNotifiedAt      DateTime?      @map("after_movie_notified_at")
+  reminderNotifiedAt        DateTime?      @map("reminder_notified_at") // 上映前日のアプリ内通知を出した日時
+  reminderMailedAt          DateTime?      @map("reminder_mailed_at") // 上映前日のメールを送った日時
   afterSurveyCompletedAt    DateTime?      @map("after_survey_completed_at")
   afterSurveyAnswers        Json?          @map("after_survey_answers")
   createdAt                 DateTime       @default(now()) @map("created_at")
@@ -669,8 +673,26 @@ enum UserNotificationKind {
   AFTER_MOVIE
   SECOND_MOVIE
   GENERAL
+  REMINDER
+  WAITLIST
 
   @@map("user_notification_kind")
+}
+
+// 満席の上映回の空き待ち（会員のみ。空きが出たら1回だけ知らせる）
+model ScreeningWaitlist {
+  id          BigInt    @id @default(autoincrement())
+  screeningId BigInt    @map("screening_id")
+  userId      String    @map("user_id")
+  notifiedAt  DateTime? @map("notified_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  screening Screening @relation(fields: [screeningId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([screeningId, userId])
+  @@index([notifiedAt, screeningId])
+  @@map("screening_waitlists")
 }
 
 model UserNotification {

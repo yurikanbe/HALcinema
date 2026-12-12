@@ -24,6 +24,7 @@ import {
   type ApprovedBookingSeat,
   type BookingApiResponse,
   type BuyoutRequest,
+  type CompletedBooking,
   type ScreeningSeatDetail,
   type SelectedSeat,
   type Step,
@@ -64,7 +65,9 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
   const seatMoveFee =
     showOptions.find((option) => option.screeningId === selection?.screeningId)?.seatMoveFee ?? DEFAULT_SEAT_MOVE_FEE;
   const [selectedSeats, setSelectedSeats] = useState<SelectedSeat[]>([]);
-  const [bookingNumber, setBookingNumber] = useState('');
+  const [completed, setCompleted] = useState<CompletedBooking | null>(null);
+  const [waitlistBusyId, setWaitlistBusyId] = useState<string | null>(null);
+  const [waitlistMessage, setWaitlistMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [seatMessage, setSeatMessage] = useState<string | null>(null);
   const [guestName, setGuestName] = useState('');
@@ -508,8 +511,16 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
         throw new Error(paymentData.error ?? '決済確定に失敗しました。');
       }
 
-      const num = paymentData.booking.bookingNumber;
-      setBookingNumber(num);
+      const paid = paymentData.booking;
+      setCompleted({
+        bookingNumber: paid.bookingNumber,
+        ticketCode: paymentData.ticketCode ?? '',
+        seatLabels: paid.bookingSeats?.length
+          ? paid.bookingSeats.map((bs) => `${bs.seat.rowLabel}${bs.seat.seatNumber}`)
+          : selectedSeats.map((item) => item.seat.id),
+        startTime: paid.screening?.startTime ?? '',
+        endTime: paid.screening?.endTime ?? '',
+      });
       setStep('complete');
     } catch (error) {
       setSeatMessage(error instanceof Error ? error.message : '予約処理に失敗しました。');
@@ -537,6 +548,32 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
   };
 
   /** 上映回を選んで座席の選択へ進む */
+  /** 満席の上映回の空き待ちを登録・取り消しする */
+  const toggleWaitlist = async (option: ReserveShowOption) => {
+    if (!option.screeningId) return;
+    const screeningId = option.screeningId;
+    const joining = !option.waitlisted;
+    setWaitlistBusyId(screeningId);
+    setWaitlistMessage(null);
+    try {
+      const res = await fetch(`/api/screenings/${screeningId}/waitlist`, { method: joining ? 'POST' : 'DELETE' });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(data.error ?? '空き待ちの操作に失敗しました');
+      setShowOptions((options) =>
+        options.map((item) => (item.screeningId === screeningId ? { ...item, waitlisted: joining } : item)),
+      );
+      setWaitlistMessage(
+        joining
+          ? `${option.time} の回の空き待ちに登録しました。空席が出たら通知とメールでお知らせします。`
+          : `${option.time} の回の空き待ちを取り消しました。`,
+      );
+    } catch (error) {
+      setWaitlistMessage(error instanceof Error ? error.message : '空き待ちの操作に失敗しました');
+    } finally {
+      setWaitlistBusyId(null);
+    }
+  };
+
   const selectShow = (option: ReserveShowOption) => {
     setSelection(option);
     setTicketTypes(option.ticketTypes ?? TICKET_TYPES);
@@ -598,6 +635,10 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
           isLoading={isLoadingOptions}
           showOptions={showOptions}
           onSelectShow={selectShow}
+          isAuthenticated={isAuthenticated}
+          waitlistBusyId={waitlistBusyId}
+          waitlistMessage={waitlistMessage}
+          onToggleWaitlist={toggleWaitlist}
         />
       )}
 
@@ -672,11 +713,10 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
         />
       )}
 
-      {step === 'complete' && selection && (
+      {step === 'complete' && selection && completed && (
         <CompleteStep
           selection={selection}
-          seatLabels={selectedSeats.map((item) => item.seat.id)}
-          bookingNumber={bookingNumber}
+          completed={completed}
           isAuthenticated={isAuthenticated}
         />
       )}

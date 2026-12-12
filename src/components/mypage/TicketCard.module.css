@@ -146,9 +146,21 @@
   display: block;
 }
 
+.qrUnavailable {
+  padding: 40px 12px;
+  font-size: 13px;
+  color: var(--ink-500);
+}
+
+.calendarRow {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+}
+
 .actions {
   max-width: 400px;
-  margin: 24px auto 0;
+  margin: 14px auto 0;
   display: flex;
   gap: 10px;
 }

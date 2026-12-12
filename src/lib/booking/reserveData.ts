@@ -53,6 +53,8 @@ export interface ScreeningSelection {
 export interface ReserveShowOption extends ScreeningSelection {
   screeningKey: string;
   seatMoveFee?: number;
+  /** ログイン中の会員が空き待ち中か */
+  waitlisted?: boolean;
 }
 
 /** 日付を「YYYY年M月D日（曜）」にする */

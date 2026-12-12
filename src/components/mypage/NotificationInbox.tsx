@@ -21,6 +21,8 @@ type Filter = 'all' | 'unread';
 const KIND_LABEL: Record<string, string> = {
   AFTER_MOVIE: '鑑賞後のご案内',
   SECOND_MOVIE: '2本目割引',
+  REMINDER: '上映前日のご案内',
+  WAITLIST: '空席のお知らせ',
   GENERAL: 'お知らせ',
 };
 
@@ -59,6 +61,22 @@ function KindIcon({ kind }: { kind: string }) {
       <svg {...common}>
         <rect x="3" y="4" width="18" height="16" rx="2" />
         <path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4" />
+      </svg>
+    );
+  }
+  if (kind === 'REMINDER') {
+    return (
+      <svg {...common}>
+        <rect x="3" y="5" width="18" height="16" rx="2" />
+        <path d="M3 10h18M8 3v4M16 3v4M12 14v3l2 1" />
+      </svg>
+    );
+  }
+  if (kind === 'WAITLIST') {
+    return (
+      <svg {...common}>
+        <path d="M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3" />
+        <path d="M4 11h16v5H4zM6 16v3M18 16v3" />
       </svg>
     );
   }
