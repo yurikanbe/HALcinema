@@ -2,6 +2,8 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { toDateInputValue } from '@/lib/admin/dates';
 import { addDays, jstDateTime } from './time';
+import { occupancyRate, recentOccupancyByMovie } from '@/lib/movies/occupancy';
+import { demandFactors } from '@/lib/movies/scheduleBuilder';
 
 /** まだ有効な座席の確保（確定済み、または期限内の仮押さえ） */
 export function activeLockWhere(now: Date): Prisma.ScreeningSeatLockWhereInput {
@@ -127,12 +129,16 @@ export interface BoardMovie {
   id: string;
   title: string;
   duration: number;
+  /** 直近の埋まり具合（0〜1。実績がなければ null） */
+  recentRate: number | null;
+  /** 自動編成で使う上映の多さの倍率 */
+  demand: number;
 }
 
 /** 並べ替えモード：シアターのスクリーン、その日の上映、その日に組める映画 */
 export async function getBoardData(theaterName: string, theaterType: string, date: string) {
   const dayStart = jstDateTime(date, '00:00');
-  const [screens, screenings, movies] = await Promise.all([
+  const [screens, screenings, movies, occupancy] = await Promise.all([
     prisma.screen.findMany({
       where: { status: 'ACTIVE', theater: { name: theaterName } },
       orderBy: { screenNumber: 'asc' },
@@ -166,7 +172,9 @@ export async function getBoardData(theaterName: string, theaterType: string, dat
       orderBy: { releaseDate: 'desc' },
       select: { id: true, titleJa: true, durationMinutes: true },
     }),
+    recentOccupancyByMovie(),
   ]);
+  const demand = demandFactors(occupancy);
 
   return {
     screens: screens.map((s) => ({ id: s.id.toString(), name: s.conceptName, seatCount: s.seatCount })),
@@ -183,6 +191,14 @@ export async function getBoardData(theaterName: string, theaterType: string, dat
         locked: r._count.bookingSeats > 0 || r._count.screeningSeatLocks > 0,
       }),
     ),
-    movies: movies.map((m): BoardMovie => ({ id: m.id.toString(), title: m.titleJa, duration: m.durationMinutes })),
+    movies: movies.map(
+      (m): BoardMovie => ({
+        id: m.id.toString(),
+        title: m.titleJa,
+        duration: m.durationMinutes,
+        recentRate: occupancyRate(occupancy.get(m.id.toString())),
+        demand: demand.get(m.id.toString()) ?? 1,
+      }),
+    ),
   };
 }

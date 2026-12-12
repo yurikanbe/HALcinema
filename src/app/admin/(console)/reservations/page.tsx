@@ -15,6 +15,8 @@ import MovieCombobox from './MovieCombobox';
 import {
   BOOKING_STATUS_BADGE,
   BOOKING_STATUS_LABEL,
+  PAYMENT_METHOD,
+  PAYMENT_STATUS,
   getReservationDetail,
   parseReservationSearch,
   reservationQuery,
@@ -25,8 +27,6 @@ import {
 export const metadata: Metadata = { title: '予約一覧' };
 
 const yen = new Intl.NumberFormat('ja-JP');
-const PAYMENT_METHOD: Record<string, string> = { CREDIT_CARD: 'クレジットカード', QR: 'QR決済' };
-const PAYMENT_STATUS: Record<string, string> = { UNPAID: '未払い', PROCESSING: '処理中', COMPLETED: '支払い済み', FAILED: '失敗', REFUNDED: '返金済み' };
 
 /** 20 予約一覧（運営管理者のみ。行を押すと右に詳細を出す） */
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -105,7 +105,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
   return (
     <>
-      <PageHeader title="予約一覧" crumbs={[{ label: '売上', href: adminRoutes.sales() }, { label: '予約一覧' }]} />
+      <PageHeader
+        title="予約一覧"
+        crumbs={[{ label: '売上', href: adminRoutes.sales() }, { label: '予約一覧' }]}
+        actions={
+          result &&
+          result.total > 0 && (
+            // 今の検索条件のまま、ページに関係なく全件を出す
+            <a className="adm-btn" href={`${adminRoutes.reservations()}/csv${reservationQuery({ ...search, page: 1 })}`}>
+              CSV出力
+            </a>
+          )
+        }
+      />
 
       <form method="get" action={adminRoutes.reservations()} className="adm-search">
         <div className="adm-field" style={{ flex: '1 1 220px' }}>

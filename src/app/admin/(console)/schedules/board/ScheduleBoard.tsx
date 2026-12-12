@@ -8,6 +8,7 @@ import { adminRoutes } from '@/lib/admin/routes';
 import { saveScheduleBoard } from '../actions';
 import { BOARD_END, BOARD_START, BOARD_STEP, clampStart, findConflicts, minuteLabel, snapMinute } from '../board';
 import type { BoardMovie, BoardScreening } from '../queries';
+import { OCCUPANCY_DAYS } from '@/lib/movies/scheduleBuilder';
 import styles from './board.module.css';
 
 /** 1分あたりの横幅（px） */
@@ -26,6 +27,8 @@ interface Item {
   locked: boolean;
   isNew: boolean;
   rate: string;
+  /** 埋まり具合（0〜1）。追加した上映は null */
+  fill: number | null;
 }
 
 interface Drag {
@@ -42,6 +45,19 @@ interface PaletteDrag {
   moved: boolean;
 }
 
+/** 割合を % の表記にする（10%未満は小数1桁まで） */
+function percent(value: number): string {
+  const p = value * 100;
+  return `${p > 0 && p < 10 ? Math.round(p * 10) / 10 : Math.round(p)}%`;
+}
+
+/** 埋まり具合の段階（色分け用） */
+function fillLevel(value: number): 'low' | 'mid' | 'high' {
+  if (value >= 0.7) return 'high';
+  if (value >= 0.3) return 'mid';
+  return 'low';
+}
+
 /** 既存の上映を画面の項目にする */
 function toItem(s: BoardScreening): Item {
   return {
@@ -54,6 +70,7 @@ function toItem(s: BoardScreening): Item {
     locked: s.locked,
     isNew: false,
     rate: `${s.reservedSeats}/${s.capacity}席`,
+    fill: s.capacity > 0 ? s.reservedSeats / s.capacity : null,
   };
 }
 
@@ -170,7 +187,7 @@ export default function ScheduleBoard({
     const key = `new-${nextKey.current++}`;
     setItems((list) => [
       ...list,
-      { key, movieId: movie.id, title: movie.title, screenId, start, duration: movie.duration, locked: false, isNew: true, rate: '' },
+      { key, movieId: movie.id, title: movie.title, screenId, start, duration: movie.duration, locked: false, isNew: true, rate: '', fill: null },
     ]);
     setSelected(key);
     setDirty(true);
@@ -322,7 +339,7 @@ export default function ScheduleBoard({
                             type="button"
                             className={className}
                             style={{ left, width }}
-                            title={`${item.title}　${range}${item.rate ? `　予約 ${item.rate}` : ''}${item.locked ? '（予約ありのため移動不可）' : ''}`}
+                            title={`${item.title}　${range}${item.rate ? `　予約 ${item.rate}` : ''}${item.fill !== null ? `（${percent(item.fill)}）` : ''}${item.locked ? '（予約ありのため移動不可）' : ''}`}
                             aria-label={`${item.title} ${range}${item.locked ? ' 予約あり' : ''}`}
                             onPointerDown={(e) => onPointerDown(e, item)}
                             onPointerMove={(e) => onPointerMove(e, item)}
@@ -332,6 +349,14 @@ export default function ScheduleBoard({
                           >
                             <span className={styles.blockTime}>{range}</span>
                             <span className={styles.blockTitle}>{item.title}</span>
+                            {item.fill !== null && (
+                              <>
+                                <span className={styles.blockRate}>{percent(item.fill)}</span>
+                                <span className={styles.fillTrack} aria-hidden="true">
+                                  <span className={`${styles.fillBar} ${styles[`fill_${fillLevel(item.fill)}`]}`} style={{ width: percent(item.fill) }} />
+                                </span>
+                              </>
+                            )}
                           </button>
                           {item.isNew && editable && (
                             <button
@@ -380,6 +405,13 @@ export default function ScheduleBoard({
                   >
                     <span className={styles.paletteName}>{m.title}</span>
                     <span className={styles.paletteMeta}>{m.duration}分</span>
+                    <span
+                      className={styles.paletteDemand}
+                      title={m.recentRate === null ? '直近の上映実績なし' : `直近${OCCUPANCY_DAYS}日の埋まり具合 ${percent(m.recentRate)}・自動編成の回数 ×${m.demand}`}
+                    >
+                      {m.recentRate === null ? '実績なし' : `直近 ${percent(m.recentRate)}`}
+                      {m.demand !== 1 && <span className={m.demand > 1 ? styles.demandUp : styles.demandDown}>×{m.demand}</span>}
+                    </span>
                   </button>
                 </li>
               ))}

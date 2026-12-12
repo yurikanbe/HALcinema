@@ -203,6 +203,7 @@ model User {
   createdAnnouncements MemberAnnouncement[] @relation("AnnouncementCreator")
   priceSettingUpdates  PriceSetting[]
   waitlistEntries      ScreeningWaitlist[]
+  adminAuditLogs       AdminAuditLog[]
 
   @@map("users")
 }
@@ -780,6 +781,35 @@ model PriceSetting {
   updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
 
   @@map("price_settings")
+}
+
+// 管理画面の操作履歴（誰がいつ上映を登録・変更・中止したか）。操作した人が消えても名前は残す
+model AdminAuditLog {
+  id         BigInt           @id @default(autoincrement())
+  actorId    String?          @map("actor_id")
+  actorName  String           @map("actor_name") @db.VarChar(100)
+  action     AdminAuditAction
+  targetType String           @map("target_type") @db.VarChar(30)
+  targetId   String?          @map("target_id") @db.VarChar(40)
+  summary    String
+  createdAt  DateTime         @default(now()) @map("created_at")
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([action, createdAt])
+  @@map("admin_audit_logs")
+}
+
+enum AdminAuditAction {
+  SCREENING_CREATE
+  SCREENING_UPDATE
+  SCREENING_CANCEL
+  SCHEDULE_AUTO_FILL
+  SCHEDULE_BOARD_SAVE
+  SCHEDULE_DAY_COPY
+
+  @@map("admin_audit_action")
 }
 
 // 回数制限（ログイン・会員登録・ゲスト予約などの総当たり対策）。key は「用途:接続元」

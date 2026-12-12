@@ -3,6 +3,7 @@ import {
   CLOSE_MINUTE,
   OPEN_MINUTE,
   TURNOVER_MINUTES,
+  demandFactors,
   isShowable,
   planDay,
   releaseWeight,
@@ -95,6 +96,47 @@ describe('planDay', () => {
 });
 
 // 上映形式と上映状態
+// 埋まり具合による上映の多さの倍率
+describe('demandFactors', () => {
+  it('平均との差を倍率にし、0.5〜2 に収める', () => {
+    const factors = demandFactors(
+      new Map([
+        ['hot', { reserved: 160, capacity: 200 }],
+        ['mid', { reserved: 60, capacity: 200 }],
+        ['cold', { reserved: 0, capacity: 200 }],
+      ]),
+    );
+    // 平均は 220 / 600（約37%）
+    expect(factors.get('hot')).toBe(2);
+    expect(factors.get('mid')).toBe(0.8);
+    expect(factors.get('cold')).toBe(0.5);
+  });
+
+  it('全体の埋まり具合が低いときの小さな差では倍率を付けない', () => {
+    const factors = demandFactors(
+      new Map([
+        ['a', { reserved: 4, capacity: 1000 }],
+        ['b', { reserved: 0, capacity: 1000 }],
+      ]),
+    );
+    expect(factors.size).toBe(0);
+  });
+
+  it('座席数の実績が少ない作品と、予約がまったくない期間は倍率を付けない', () => {
+    expect(demandFactors(new Map([['few', { reserved: 50, capacity: 60 }], ['a', { reserved: 10, capacity: 200 }]])).has('few')).toBe(false);
+    expect(demandFactors(new Map([['a', { reserved: 0, capacity: 300 }]])).size).toBe(0);
+  });
+});
+
+// 埋まり具合を反映した自動編成
+describe('planDay（埋まり具合）', () => {
+  it('倍率の高い作品ほど多く上映する', () => {
+    const shows = planDay('2026-12-20', STARRY, [movie('hot', { demand: 2 }), movie('cold', { demand: 0.5 })]);
+    const count = (key: string) => shows.filter((s) => s.movieKey === key).length;
+    expect(count('hot')).toBeGreaterThan(count('cold'));
+  });
+});
+
 describe('toFormats / movieStatus', () => {
   it('字幕・吹替の表記がなければオリジナル', () => {
     expect(toFormats(['字幕', '吹替'])).toEqual(['SUBTITLED', 'DUBBED']);

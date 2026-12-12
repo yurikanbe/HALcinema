@@ -2,7 +2,8 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import moviesData from '@/data/movies.json';
 import { THEATER_ID_BY_NAME } from '@/lib/booking/pricing';
-import { planDay, toFormats, type PlanMovie, type PlanScreen } from '@/lib/movies/scheduleBuilder';
+import { demandFactors, planDay, toFormats, type PlanMovie, type PlanScreen } from '@/lib/movies/scheduleBuilder';
+import { recentOccupancyByMovie } from '@/lib/movies/occupancy';
 
 /** 自動で組む日数（今日を含む） */
 export const AUTO_FILL_DAYS = 7;
@@ -80,8 +81,8 @@ async function loadScreens(db: Prisma.TransactionClient) {
   });
 }
 
-/** 公開中で上映シアターが決まっている作品 */
-async function loadMovies(db: Prisma.TransactionClient): Promise<PlanMovie[]> {
+/** 公開中で上映シアターが決まっている作品（demand は直近の埋まり具合の倍率） */
+async function loadMovies(db: Prisma.TransactionClient, demand: Map<string, number>): Promise<PlanMovie[]> {
   const movies = await db.movie.findMany({
     where: { isActive: true, releaseDate: { not: null } },
     select: { id: true, slug: true, durationMinutes: true, releaseDate: true, screeningEndDate: true, theaterTypes: true },
@@ -93,6 +94,7 @@ async function loadMovies(db: Prisma.TransactionClient): Promise<PlanMovie[]> {
     endDate: m.screeningEndDate ? m.screeningEndDate.toISOString().slice(0, 10) : null,
     theaterTypes: m.theaterTypes,
     formats: formatsForSlug(m.slug),
+    demand: demand.get(m.id.toString()) ?? 1,
   }));
 }
 
@@ -106,13 +108,16 @@ export async function ensureUpcomingScreenings(days: number = AUTO_FILL_DAYS): P
   const screenIds = screens.map((s) => s.id);
   if (findEmptyScreens(existingNow, dates, screenIds).size === 0) return 0;
 
+  // 直近の埋まり具合（よく埋まる作品は回を多めにする）。トランザクションを短くするため先に集める
+  const demand = demandFactors(await recentOccupancyByMovie());
+
   // 同時に呼ばれても二重に作らないよう、ロックを取ってから確かめ直して作る
   return prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(${AUTO_FILL_LOCK_KEY})`;
     const existing = await loadExisting(tx, dates);
     const empty = findEmptyScreens(existing, dates, screenIds);
     if (empty.size === 0) return 0;
-    const movies = await loadMovies(tx);
+    const movies = await loadMovies(tx, demand);
 
     const data: Prisma.ScreeningCreateManyInput[] = [];
     for (const [date, ids] of empty) {

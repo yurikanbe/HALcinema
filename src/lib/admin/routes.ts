@@ -49,6 +49,8 @@ export const adminRoutes = {
   accounts: () => '/admin/accounts', // 22 アカウント一覧
   accountNew: () => '/admin/accounts/new', // 23 アカウント登録・編集（新規）
   accountEdit: (id: string) => `/admin/accounts/${id}/edit`, // 23 アカウント登録・編集（編集）
+
+  auditLogs: () => '/admin/audit-logs', // 操作履歴（設計書にない追加）
 };
 
 /** パスにクエリ文字列を付ける（空の値は除く） */
@@ -98,4 +100,5 @@ export const ADMIN_MENU: MenuItem[] = [
   { label: '館内フード', href: adminRoutes.concessions(), match: ['/admin/concessions'] },
   { label: '料金設定', href: adminRoutes.pricing(), match: ['/admin/pricing'], adminOnly: true },
   { label: 'アカウント', href: adminRoutes.accounts(), match: ['/admin/accounts'], adminOnly: true },
+  { label: '操作履歴', href: adminRoutes.auditLogs(), match: ['/admin/audit-logs'], adminOnly: true },
 ];
