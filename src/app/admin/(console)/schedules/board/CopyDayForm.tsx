@@ -4,6 +4,8 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { useConfirm } from '@/components/admin/ConfirmDialog';
 import { Message } from '@/components/admin/Message';
+import { useIsDirty } from '@/components/admin/UnsavedGuard';
+import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
 import { copyScheduleDay } from '../actions';
 import { shortDate } from '../time';
@@ -24,6 +26,7 @@ export default function CopyDayForm({
 }) {
   const router = useRouter();
   const confirm = useConfirm();
+  const isDirty = useIsDirty();
   const [pending, startTransition] = useTransition();
   const [target, setTarget] = useState('');
   const [scope, setScope] = useState<'theater' | 'all'>('theater');
@@ -32,6 +35,11 @@ export default function CopyDayForm({
   /** 確認してからコピーし、コピー先の日を開く */
   const submit = async () => {
     setError('');
+    // コピーするのは保存済みの並びなので、保存前の変更があれば止める
+    if (isDirty()) {
+      setError(msg('E0047'));
+      return;
+    }
     if (!target) {
       setError('コピー先の日付を選んでください。');
       return;

@@ -1,5 +1,6 @@
 'use server';
 
+import type { Prisma } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
@@ -26,7 +27,7 @@ import {
   weekdayOf,
 } from './time';
 import { validateScreening, type ScreeningInput } from './validation';
-import { lockingCounts } from './queries';
+import { activeLockWhere, lockingCounts } from './queries';
 import { THEATER_ID_BY_NAME } from '@/lib/booking/pricing';
 
 /** 入れ替えの余裕時間（前後15分）。この間隔を含めて重ならないこと */
@@ -265,6 +266,118 @@ export async function updateScreening(idText: string, rawInput: ScreeningInput):
   redirect(`${adminRoutes.schedules()}?screen=${screen!.id}&week=${mondayOf(input.date)}&msg=I0001`);
 }
 
+// 中止した上映の後片付けに使う、上映の内容
+interface CancelTarget {
+  id: bigint;
+  title: string;
+  startTime: Date;
+  screenName: string;
+}
+
+// 中止で返金した予約（メールの宛先）
+interface RefundedBooking {
+  userId: string | null;
+  email: string | null;
+  name: string | null;
+  bookingNumber: string;
+  target: CancelTarget;
+}
+
+/** 中止にした上映の後片付け（予約の返金・座席の確保の解除・座席交換と館内注文と空き待ちの取り消し・会員への通知） */
+async function cleanUpCancelledScreenings(tx: Prisma.TransactionClient, targets: CancelTarget[], now: Date): Promise<RefundedBooking[]> {
+  if (targets.length === 0) return [];
+  const ids = targets.map((t) => t.id);
+  const targetById = new Map(targets.map((t) => [t.id.toString(), t]));
+  const bookings = await tx.booking.findMany({
+    where: { screeningId: { in: ids }, status: { in: ['CONFIRMED', 'PENDING'] } },
+    select: {
+      id: true,
+      screeningId: true,
+      status: true,
+      paymentStatus: true,
+      userId: true,
+      bookingNumber: true,
+      guestName: true,
+      guestEmail: true,
+      user: { select: { email: true, name: true } },
+    },
+  });
+  const bookingIds = bookings.map((b) => b.id);
+
+  // 座席の確保は、この上映のぶんをすべて解除する
+  await tx.screeningSeatLock.deleteMany({ where: { screeningId: { in: ids } } });
+  for (const b of bookings) {
+    await tx.booking.update({
+      where: { id: b.id },
+      data: {
+        status: 'CANCELLED',
+        cancelledAt: now,
+        paymentStatus: b.paymentStatus === 'COMPLETED' ? 'REFUNDED' : 'FAILED',
+      },
+    });
+  }
+  await tx.seatMoveRequest.updateMany({ where: { screeningId: { in: ids }, status: 'PENDING' }, data: { status: 'CANCELLED', respondedAt: now } });
+  await tx.screeningWaitlist.deleteMany({ where: { screeningId: { in: ids } } });
+  if (bookingIds.length > 0) {
+    await tx.concessionOrder.updateMany({ where: { bookingId: { in: bookingIds }, status: 'PENDING' }, data: { status: 'CANCELLED' } });
+  }
+
+  // 会員への通知（アプリ内）。返金した（有効だった）予約だけに知らせる
+  const confirmed = bookings.filter((b) => b.status === 'CONFIRMED');
+  for (const b of confirmed) {
+    if (!b.userId) continue;
+    const target = targetById.get(b.screeningId.toString())!;
+    await tx.userNotification.create({
+      data: {
+        userId: b.userId,
+        bookingId: b.id,
+        kind: 'GENERAL',
+        title: '上映中止のお知らせ',
+        body: `ご予約の『${target.title}』（${formatDateTime(target.startTime)}・${target.screenName}）は、都合により上映が中止となりました。ご予約は全額返金いたします。`,
+        href: '/mypage/history',
+      },
+    });
+  }
+  return confirmed.map((b) => ({
+    userId: b.userId,
+    email: b.user?.email ?? b.guestEmail,
+    name: b.user?.name ?? b.guestName,
+    bookingNumber: b.bookingNumber,
+    target: targetById.get(b.screeningId.toString())!,
+  }));
+}
+
+/** 上映中止のメールを送り、送れなかった予約の予約番号を返す（会員でメールのない予約はアプリ内通知で足りる） */
+async function sendCancelMails(refunded: RefundedBooking[]): Promise<string[]> {
+  const results = await Promise.all(
+    refunded.map(async (b) => {
+      if (!b.email) return b.userId ? null : b.bookingNumber;
+      try {
+        await sendMail({
+          to: b.email,
+          subject: '【HAL CINEMA】上映中止のお知らせ',
+          text: [
+            `${b.name ?? 'お客様'} 様`,
+            '',
+            `ご予約いただいていた下記の上映は、都合により中止となりました。`,
+            `ご予約は全額返金いたします。ご迷惑をおかけし申し訳ありません。`,
+            '',
+            `予約番号：${b.bookingNumber}`,
+            `作品：${b.target.title}`,
+            `日時：${formatDateTime(b.target.startTime)}`,
+            `スクリーン：${b.target.screenName}`,
+          ].join('\n'),
+        });
+        return null;
+      } catch (e) {
+        console.error('[cancelScreening] メール送信に失敗しました', b.bookingNumber, e);
+        return b.bookingNumber;
+      }
+    }),
+  );
+  return results.filter((n): n is string => n !== null);
+}
+
 /** 上映を中止する（予約の全額返金・通知、座席交換と館内注文の取り消し） */
 export async function cancelScreening(idText: string): Promise<ActionResult> {
   const actor = await requireAdminAction();
@@ -278,7 +391,8 @@ export async function cancelScreening(idText: string): Promise<ActionResult> {
   if (!screening || screening.status === 'CANCELLED') return { errors: { [FORM_ERROR]: msg('E0006') } };
 
   const now = new Date();
-  let refunded: { id: bigint; userId: string | null; email: string | null; name: string | null; bookingNumber: string }[];
+  const target: CancelTarget = { id, title: screening.movie.titleJa, startTime: screening.startTime, screenName: screening.screen.conceptName };
+  let refunded: RefundedBooking[];
   try {
     refunded = await prisma.$transaction(
       async (tx) => {
@@ -288,62 +402,7 @@ export async function cancelScreening(idText: string): Promise<ActionResult> {
           data: { status: 'CANCELLED', cancelledAt: now },
         });
         if (claimed.count === 0) throw new Error('ALREADY_CANCELLED');
-
-        const bookings = await tx.booking.findMany({
-          where: { screeningId: id, status: { in: ['CONFIRMED', 'PENDING'] } },
-          select: {
-            id: true,
-            status: true,
-            paymentStatus: true,
-            userId: true,
-            bookingNumber: true,
-            guestName: true,
-            guestEmail: true,
-            user: { select: { email: true, name: true } },
-          },
-        });
-        const ids = bookings.map((b) => b.id);
-
-        // 座席の確保は、この上映のぶんをすべて解除する
-        await tx.screeningSeatLock.deleteMany({ where: { screeningId: id } });
-        for (const b of bookings) {
-          await tx.booking.update({
-            where: { id: b.id },
-            data: {
-              status: 'CANCELLED',
-              cancelledAt: now,
-              paymentStatus: b.paymentStatus === 'COMPLETED' ? 'REFUNDED' : 'FAILED',
-            },
-          });
-        }
-        await tx.seatMoveRequest.updateMany({ where: { screeningId: id, status: 'PENDING' }, data: { status: 'CANCELLED', respondedAt: now } });
-        if (ids.length > 0) {
-          await tx.concessionOrder.updateMany({ where: { bookingId: { in: ids }, status: 'PENDING' }, data: { status: 'CANCELLED' } });
-        }
-
-        // 会員への通知（アプリ内）。返金した（有効だった）予約だけに知らせる
-        const confirmed = bookings.filter((b) => b.status === 'CONFIRMED');
-        const when = formatDateTime(screening.startTime);
-        for (const b of confirmed) {
-          if (!b.userId) continue;
-          await tx.userNotification.create({
-            data: {
-              userId: b.userId,
-              bookingId: b.id,
-              kind: 'GENERAL',
-              title: '上映中止のお知らせ',
-              body: `ご予約の『${screening.movie.titleJa}』（${when}・${screening.screen.conceptName}）は、都合により上映が中止となりました。ご予約は全額返金いたします。`,
-              href: '/mypage/history',
-            },
-          });
-        }
-        return confirmed.map((b) => ({
-          id: b.id,
-          userId: b.userId,
-          email: b.user?.email ?? b.guestEmail,
-          name: b.user?.name ?? b.guestName,
-          bookingNumber: b.bookingNumber,
-        }));
+        return cleanUpCancelledScreenings(tx, [target], now);
       },
       { timeout: 30000 },
     );
@@ -352,39 +411,12 @@ export async function cancelScreening(idText: string): Promise<ActionResult> {
   }
 
   // メールは中止の処理の後に送る（失敗した予約は W0039 で知らせる）
-  const when = formatDateTime(screening.startTime);
-  const mailResults = await Promise.all(
-    refunded.map(async (b) => {
-      if (!b.email) return b.userId ? null : b.bookingNumber; // 会員はアプリ内通知が届いている
-      try {
-        await sendMail({
-          to: b.email,
-          subject: '【HAL CINEMA】上映中止のお知らせ',
-          text: [
-            `${b.name ?? 'お客様'} 様`,
-            '',
-            `ご予約いただいていた下記の上映は、都合により中止となりました。`,
-            `ご予約は全額返金いたします。ご迷惑をおかけし申し訳ありません。`,
-            '',
-            `予約番号：${b.bookingNumber}`,
-            `作品：${screening.movie.titleJa}`,
-            `日時：${when}`,
-            `スクリーン：${screening.screen.conceptName}`,
-          ].join('\n'),
-        });
-        return null;
-      } catch (e) {
-        console.error('[cancelScreening] メール送信に失敗しました', b.bookingNumber, e);
-        return b.bookingNumber;
-      }
-    }),
-  );
-  const mailFailed = mailResults.filter((n): n is string => n !== null);
+  const mailFailed = await sendCancelMails(refunded);
   await recordAudit(actor, {
     action: 'SCREENING_CANCEL',
     targetType: 'screening',
     targetId: idText,
-    summary: `『${screening.movie.titleJa}』${when}・${screening.screen.conceptName} を中止（返金 ${refunded.length}件）`,
+    summary: `『${target.title}』${formatDateTime(target.startTime)}・${target.screenName} を中止（返金 ${refunded.length}件）`,
   });
 
   const query = new URLSearchParams({
@@ -607,6 +639,9 @@ export interface DayCopyInput {
   theater: string;
 }
 
+// 置き換えの途中で予約が入ったときの印
+const COPY_CONFLICT = 'COPY_CONFLICT';
+
 export type DayCopyResult = { ok: true; copied: number; replaced: number; skipped: number } | { ok: false; error: string };
 
 /** 1日分の上映（シアター単位か全シアター）を別の日へコピーする。コピー先の予約のない上映は置き換える */
@@ -629,6 +664,8 @@ export async function copyScheduleDay(raw: DayCopyInput): Promise<DayCopyResult>
   const targetStart = jstDateTime(targetDate, '00:00');
   const scope = theater ? { status: 'ACTIVE' as const, theater: { name: theater.label } } : { status: 'ACTIVE' as const };
   const scopeLabel = theater ? theater.label : '全シアター';
+  // 置き換えで中止した上映の、返金した予約（ふつうは0件。読んだ後に入った予約だけ）
+  let refunded: RefundedBooking[] = [];
 
   try {
     const result = await prisma.$transaction(
@@ -643,13 +680,17 @@ export async function copyScheduleDay(raw: DayCopyInput): Promise<DayCopyResult>
               startTime: true,
               endTime: true,
               format: true,
-              movie: { select: { id: true, isActive: true, releaseDate: true, screeningEndDate: true } },
+              screen: { select: { theater: { select: { name: true } } } },
+              movie: { select: { id: true, isActive: true, releaseDate: true, screeningEndDate: true, theaterTypes: true } },
             },
           }),
           tx.screening.findMany({
             where: { status: 'SCHEDULED', screen: scope, startTime: dayRange(targetDate) },
             select: {
               id: true,
+              startTime: true,
+              movie: { select: { titleJa: true } },
+              screen: { select: { conceptName: true } },
               _count: { select: { ...lockingCounts(now), bookings: true, seatMoveRequests: true } },
             },
           }),
@@ -658,22 +699,16 @@ export async function copyScheduleDay(raw: DayCopyInput): Promise<DayCopyResult>
         const locked = existing.filter((s) => s._count.bookingSeats > 0 || s._count.screeningSeatLocks > 0);
         if (locked.length > 0) return fail(msg('E0039', locked.length));
 
-        // 置き換える上映：予約の記録が1件もなければ消し、あれば中止にする
-        const removable = existing.filter((s) => s._count.bookings === 0 && s._count.seatMoveRequests === 0).map((s) => s.id);
-        const cancellable = existing.filter((s) => !removable.includes(s.id)).map((s) => s.id);
-        if (removable.length > 0) await tx.screening.deleteMany({ where: { id: { in: removable } } });
-        if (cancellable.length > 0) {
-          await tx.screening.updateMany({ where: { id: { in: cancellable } }, data: { status: 'CANCELLED', cancelledAt: now } });
-        }
-
-        // コピー先の日に上映できない作品は写さない
-        const data: { movieId: bigint; screenId: bigint; startTime: Date; endTime: Date; format: (typeof source)[number]['format']; status: 'SCHEDULED' }[] = [];
+        // コピー先の日に上映できない作品と、上映しない設定のシアターの回は写さない（何も変える前に決める）
+        const data: Prisma.ScreeningCreateManyInput[] = [];
         for (const s of source) {
-          const startTime = new Date(targetStart.getTime() + (s.startTime.getTime() - sourceStart.getTime()));
           const release = s.movie.releaseDate?.toISOString().slice(0, 10);
           const end = s.movie.screeningEndDate?.toISOString().slice(0, 10);
+          const theaterType = THEATER_ID_BY_NAME[s.screen.theater?.name ?? ''];
+          const theaterOk = !theaterType || s.movie.theaterTypes.length === 0 || s.movie.theaterTypes.includes(theaterType);
           const showable = s.movie.isActive && !!release && release <= targetDate && (!end || end >= targetDate);
-          if (!showable) continue;
+          if (!showable || !theaterOk) continue;
+          const startTime = new Date(targetStart.getTime() + (s.startTime.getTime() - sourceStart.getTime()));
           data.push({
             movieId: s.movie.id,
             screenId: s.screenId,
@@ -683,12 +718,44 @@ export async function copyScheduleDay(raw: DayCopyInput): Promise<DayCopyResult>
             status: 'SCHEDULED',
           });
         }
-        if (data.length > 0) await tx.screening.createMany({ data });
+        if (data.length === 0) return fail(msg('E0045'));
+
+        // 置き換える上映：予約の記録が1件もなければ消し、あれば中止にする。
+        // 読んだ後に予約が入っていたら、条件に合わず件数が減るので、全部やめる
+        const removable = existing.filter((s) => s._count.bookings === 0 && s._count.seatMoveRequests === 0);
+        const cancellable = existing.filter((s) => !removable.includes(s));
+        if (removable.length > 0) {
+          const deleted = await tx.screening.deleteMany({
+            where: { id: { in: removable.map((s) => s.id) }, bookings: { none: {} }, seatMoveRequests: { none: {} } },
+          });
+          if (deleted.count !== removable.length) throw new Error(COPY_CONFLICT);
+        }
+        if (cancellable.length > 0) {
+          const cancelled = await tx.screening.updateMany({
+            where: {
+              id: { in: cancellable.map((s) => s.id) },
+              status: 'SCHEDULED',
+              bookingSeats: { none: { booking: { status: 'CONFIRMED' } } },
+              screeningSeatLocks: { none: activeLockWhere(now) },
+            },
+            data: { status: 'CANCELLED', cancelledAt: now },
+          });
+          if (cancelled.count !== cancellable.length) throw new Error(COPY_CONFLICT);
+          // 上映の中止と同じ後片付け（支払い待ちの予約・座席の確保・空き待ちなど）
+          refunded = await cleanUpCancelledScreenings(
+            tx,
+            cancellable.map((s) => ({ id: s.id, title: s.movie.titleJa, startTime: s.startTime, screenName: s.screen.conceptName })),
+            now,
+          );
+        }
+
+        await tx.screening.createMany({ data });
         return { ok: true as const, copied: data.length, replaced: existing.length, skipped: source.length - data.length };
       },
-      { timeout: 20000 },
+      { timeout: 30000 },
     );
     if (result.ok) {
+      await sendCancelMails(refunded);
       await recordAudit(actor, {
         action: 'SCHEDULE_DAY_COPY',
         targetType: 'schedule',
@@ -696,8 +763,8 @@ export async function copyScheduleDay(raw: DayCopyInput): Promise<DayCopyResult>
       });
     }
     return result;
-  } catch {
-    return fail(msg('E0006'));
+  } catch (error) {
+    return fail(error instanceof Error && error.message === COPY_CONFLICT ? msg('E0046') : msg('E0006'));
   } finally {
     revalidatePath(adminRoutes.schedules());
   }
