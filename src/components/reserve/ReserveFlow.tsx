@@ -209,6 +209,8 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
       setBlockedBuyoutSeatIds(new Set());
       return;
     }
+    // 予約確定の処理中は読み直さない（作りかけの予約が承諾済みの席に見えるため）
+    if (isSubmitting) return;
     refreshBuyoutRequests(selection.screeningId);
     if (step !== 'confirm' && step !== 'buyoutNotice') return;
 
@@ -216,7 +218,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
       refreshBuyoutRequests(selection.screeningId!);
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [selection?.screeningId, sessionStatus, step, refreshBuyoutRequests]);
+  }, [selection?.screeningId, sessionStatus, step, isSubmitting, refreshBuyoutRequests]);
 
   const selectedScreeningId = selection?.screeningId;
   useEffect(() => {

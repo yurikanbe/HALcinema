@@ -12,12 +12,7 @@ export default function Loading() {
       <PageHeroSk
         hint="Seat Transfer"
         title="座席交換リクエスト"
-        lead={
-          <>
-            先約者として届いた交換リクエストに応答できます。承諾すると依頼者の仮予約に席が紐づきます。
-            拒否または承諾時、依頼者の同じ上映回への他の承認待ちリクエストは<strong>連鎖キャンセル</strong>されます。送信は予約フロー（/reserve）から行います。
-          </>
-        }
+        lead="あなたの席に届いた交換のお願いを確認できます。上映開始30分前まで応答できます。"
       />
       <section className={`${shared.section} ${s.section}`}>
         <BackSk className={s.back} />

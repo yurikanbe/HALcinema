@@ -5,6 +5,7 @@ import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { formatJstMonthDay, formatJstTime } from '@/lib/jstDate';
 import { formatYen } from '@/lib/booking/reserveData';
+import { backLinkFor, withFrom } from '@/lib/site/backLink';
 import shared from '@/styles/shared.module.css';
 import s from './page.module.css';
 
@@ -21,9 +22,15 @@ const ORDER_STATUS_LABEL = {
 } as const;
 
 /** 館内フードの注文履歴ページ */
-export default async function OrderHistoryPage() {
+export default async function OrderHistoryPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ from?: string; bookingId?: string }>;
+}) {
   const session = await auth();
   if (!session?.user) redirect('/mypage');
+  const { from, bookingId } = await searchParams;
+  const back = backLinkFor(from, 'mypage', bookingId);
 
   const orders = await prisma.concessionOrder.findMany({
     where: { userId: session.user.id },
@@ -64,8 +71,8 @@ export default async function OrderHistoryPage() {
       </section>
 
       <section className={`${shared.section} ${s.section}`}>
-        <Link href="/mypage" className={s.back}>
-          ← マイページに戻る
+        <Link href={back.href} className={s.back}>
+          ← {back.label}
         </Link>
 
         {orders.length === 0 ? (
@@ -129,7 +136,7 @@ export default async function OrderHistoryPage() {
 
                   {order.bookingId && (
                     <div className={s.actions}>
-                      <Link href={`/mypage/history/${order.bookingId.toString()}/ticket`} className={s.actionLink}>
+                      <Link href={withFrom(`/mypage/history/${order.bookingId.toString()}/ticket`, 'orders')} className={s.actionLink}>
                         電子チケットを見る
                       </Link>
                     </div>

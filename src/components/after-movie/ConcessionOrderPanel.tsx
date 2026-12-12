@@ -6,6 +6,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import shared from '@/styles/shared.module.css';
 import s from './ConcessionOrderPanel.module.css';
 import { formatYen } from '@/lib/booking/reserveData';
+import { withFrom } from '@/lib/site/backLink';
 import { buildOptionLabel, type MenuItemDef, type OptionSelections } from '@/lib/concession/menu';
 import type { PickupCounterView } from '@/lib/concession/catalog';
 import ConcessionMenu, { type MenuProduct } from './ConcessionMenu';
@@ -27,6 +28,8 @@ interface ConcessionOrderPanelProps {
   products: MenuProduct[];
   /** 受け取りカウンター（サーバーで読んだもの） */
   counters: PickupCounterView[];
+  /** 注文履歴からの戻り先（上映前の注文か鑑賞後か） */
+  from: 'food' | 'after';
   /** 開発用：上映終了デモ */
   simulateEnd?: boolean;
   /** 見出し下の説明（省略時は鑑賞後向けの文） */
@@ -37,7 +40,7 @@ interface ConcessionOrderPanelProps {
 const MAX_QTY = 10;
 
 /** 館内フードの注文パネル */
-export default function ConcessionOrderPanel({ bookingId, products, counters, simulateEnd, lead }: ConcessionOrderPanelProps) {
+export default function ConcessionOrderPanel({ bookingId, products, counters, from, simulateEnd, lead }: ConcessionOrderPanelProps) {
   const router = useRouter();
   const [cart, setCart] = useState<CartLine[]>([]);
   const [pickupCounterId, setPickupCounterId] = useState(counters[0]?.id ?? '');
@@ -151,7 +154,7 @@ export default function ConcessionOrderPanel({ bookingId, products, counters, si
           <button type="button" className={shared.btn} onClick={() => setResult(null)}>
             追加で注文する
           </button>
-          <Link href="/mypage/orders" className={shared.btn}>
+          <Link href={withFrom('/mypage/orders', from, bookingId)} className={shared.btn}>
             注文履歴を見る
           </Link>
         </div>

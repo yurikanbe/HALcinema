@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import s from './NotificationInbox.module.css';
 import type { NotificationView } from '@/lib/account/notifications';
+import { withFrom } from '@/lib/site/backLink';
 
 type NotificationItem = NotificationView;
 
@@ -22,6 +23,11 @@ const KIND_LABEL: Record<string, string> = {
   SECOND_MOVIE: '2本目割引',
   GENERAL: 'お知らせ',
 };
+
+/** 通知のリンク先（マイページ内なら通知に戻れるようにする） */
+function inboxLinkHref(href: string): string {
+  return href.startsWith('/mypage/') && !href.includes('from=') ? withFrom(href, 'notifications') : href;
+}
 
 /** 通知の日時を「たった今」「3時間前」「12/9」のように短くする */
 function formatWhen(iso: string, now: number): string {
@@ -202,7 +208,7 @@ export default function NotificationInbox({ initial, simulateBookingId }: Notifi
             return (
               <li key={item.id}>
                 {item.href ? (
-                  <Link href={item.href} className={cls} onClick={() => markRead(item.id)}>
+                  <Link href={inboxLinkHref(item.href)} className={cls} onClick={() => markRead(item.id)}>
                     {unread && <span className={s.srOnly}>未読</span>}
                     {content}
                   </Link>

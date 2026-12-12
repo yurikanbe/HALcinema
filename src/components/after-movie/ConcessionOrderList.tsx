@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { formatJstTime } from '@/lib/jstDate';
 import { formatYen } from '@/lib/booking/reserveData';
+import { withFrom } from '@/lib/site/backLink';
 import s from './ConcessionOrderPanel.module.css';
 
 // 注文の状態の表示名
@@ -12,8 +13,16 @@ const ORDER_STATUS_LABEL = {
   CANCELLED: '取り消し',
 } as const;
 
-/** この予約で注文したフードの一覧（受け取り番号つき） */
-export default async function ConcessionOrderList({ bookingId, userId }: { bookingId: bigint; userId: string }) {
+/** この予約で注文したフードの一覧（受け取り番号つき。from は注文履歴からの戻り先） */
+export default async function ConcessionOrderList({
+  bookingId,
+  userId,
+  from,
+}: {
+  bookingId: bigint;
+  userId: string;
+  from: 'food' | 'after';
+}) {
   const orders = await prisma.concessionOrder.findMany({
     where: { bookingId, userId },
     orderBy: { createdAt: 'desc' },
@@ -33,7 +42,7 @@ export default async function ConcessionOrderList({ bookingId, userId }: { booki
     <section className={s.history}>
       <div className={s.historyHeadRow}>
         <h2 className={s.historyTitle}>この予約の注文</h2>
-        <Link href="/mypage/orders" className={s.historyAllLink}>
+        <Link href={withFrom('/mypage/orders', from, bookingId.toString())} className={s.historyAllLink}>
           すべての注文履歴 →
         </Link>
       </div>

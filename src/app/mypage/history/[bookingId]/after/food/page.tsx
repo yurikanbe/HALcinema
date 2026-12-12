@@ -42,8 +42,8 @@ export default async function AfterFoodPage({
         movieTitle={ctx.movie.title}
         movieMeta={`${ctx.movie.screen}・${ctx.movie.timeLabel}`}
       />
-      <ConcessionOrderPanel bookingId={bookingId} products={products} counters={counters} simulateEnd={ctx.demo} />
-      <ConcessionOrderList bookingId={ctx.bookingId} userId={ctx.userId} />
+      <ConcessionOrderPanel bookingId={bookingId} products={products} counters={counters} from="after" simulateEnd={ctx.demo} />
+      <ConcessionOrderList bookingId={ctx.bookingId} userId={ctx.userId} from="after" />
       <div className={s.footerLinks}>
         <Link href={hubHref} className={s.subtleLink}>
           鑑賞後のご案内に戻る

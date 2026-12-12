@@ -9,8 +9,8 @@ import { formatJstFullDate, formatJstTime } from '@/lib/jstDate';
 import TicketQr from '@/components/ui/TicketQr';
 
 
-/** 電子チケット */
-export default function TicketCard({ booking }: { booking: BookingView }) {
+/** 電子チケット（foodHref があれば館内フードの注文ボタンを出す） */
+export default function TicketCard({ booking, foodHref }: { booking: BookingView; foodHref?: string }) {
   const [isQrExpanded, setIsQrExpanded] = useState(false);
 
   return (
@@ -64,11 +64,13 @@ export default function TicketCard({ booking }: { booking: BookingView }) {
       </div>
 
       <div className={s.actions}>
-        <button type="button" className={`${shared.btn} ${shared.btnSolid}`} onClick={() => setIsQrExpanded(true)}>
-          チケットを拡大
-        </button>
-        <Link href="/mypage/history" className={shared.btn}>
-          予約履歴を見る
+        {foodHref && (
+          <Link href={foodHref} className={`${shared.btn} ${shared.btnSolid} ${s.actionBtn}`}>
+            館内フードを注文する
+          </Link>
+        )}
+        <Link href="/mypage/history" className={`${shared.btn} ${s.actionBtn}`}>
+          予約履歴
         </Link>
       </div>
 

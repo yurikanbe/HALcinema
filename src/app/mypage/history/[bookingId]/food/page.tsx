@@ -9,6 +9,7 @@ import { FOOD_ORDER_AFTER_START_MINUTES, foodOrderPhase } from '@/lib/concession
 import ConcessionOrderPanel from '@/components/after-movie/ConcessionOrderPanel';
 import ConcessionOrderList from '@/components/after-movie/ConcessionOrderList';
 import { loadConcessionProducts, loadPickupCounters } from '@/lib/concession/catalog';
+import { backLinkFor } from '@/lib/site/backLink';
 import shared from '@/styles/shared.module.css';
 import s from './page.module.css';
 
@@ -16,12 +17,19 @@ export const metadata: Metadata = {
   title: 'HAL CINEMA | 館内フード注文',
 };
 
-/** 上映前・上映直後の館内フード注文ページ（電子チケットから開く） */
-export default async function FoodOrderPage({ params }: { params: Promise<{ bookingId: string }> }) {
+/** 上映前・上映直後の館内フード注文ページ（電子チケットや予約履歴から開く） */
+export default async function FoodOrderPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ bookingId: string }>;
+  searchParams: Promise<{ from?: string }>;
+}) {
   const session = await auth();
   if (!session?.user) redirect('/mypage');
 
   const { bookingId } = await params;
+  const { from } = await searchParams;
   let id: bigint;
   try {
     id = asBigIntId(bookingId, 'bookingId');
@@ -53,10 +61,12 @@ export default async function FoodOrderPage({ params }: { params: Promise<{ book
     ? await Promise.all([loadConcessionProducts(), loadPickupCounters(screening.screenId)])
     : [[], []];
 
+  const back = backLinkFor(from, 'ticket', bookingId);
+
   return (
     <section className={`${shared.section} ${s.section}`}>
-      <Link href={`/mypage/history/${bookingId}/ticket`} className={s.back}>
-        ← 電子チケットに戻る
+      <Link href={back.href} className={s.back}>
+        ← {back.label}
       </Link>
 
       <div className={s.summary}>
@@ -73,6 +83,7 @@ export default async function FoodOrderPage({ params }: { params: Promise<{ book
           bookingId={bookingId}
           products={products}
           counters={counters}
+          from="food"
           lead={
             <>
               上映前に注文して、入場前にスクリーン入り口前の<strong>受取カウンター</strong>で受け取れます。
@@ -97,7 +108,7 @@ export default async function FoodOrderPage({ params }: { params: Promise<{ book
         </p>
       )}
 
-      <ConcessionOrderList bookingId={id} userId={session.user.id} />
+      <ConcessionOrderList bookingId={id} userId={session.user.id} from="food" />
     </section>
   );
 }

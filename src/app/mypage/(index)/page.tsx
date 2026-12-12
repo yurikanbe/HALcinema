@@ -90,8 +90,8 @@ export default async function MyPage() {
                   <path d="M21 13v2a4 4 0 0 1-4 4H3" />
                 </svg>
               </div>
-              <div className={s.mpMenuCardTitle}>席交換リクエスト</div>
-              <div className={s.mpMenuCardDesc}>先約席への交換をリクエスト</div>
+              <div className={s.mpMenuCardTitle}>座席交換リクエスト</div>
+              <div className={s.mpMenuCardDesc}>届いた交換リクエストへの応答</div>
             </Link>
             <Link href="/mypage/notifications" className={s.mpMenuCard}>
               <div className={s.mpMenuCardIcon}>

@@ -78,7 +78,9 @@ export const GET = withInvalidId(async (request: Request) => {
       paymentStatus: 'UNPAID',
     },
     include: {
+      // 交換の承諾で受け取った席だけ（予約確定の処理中に入る、自分で選んだ席は含めない）
       bookingSeats: {
+        where: { requesterSeatMoveRequests: { some: { status: 'APPROVED' } } },
         include: { seat: true, ticketType: true },
       },
     },

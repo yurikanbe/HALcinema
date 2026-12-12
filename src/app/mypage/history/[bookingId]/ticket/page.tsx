@@ -7,6 +7,7 @@ import { toJsonSafe } from '@/lib/api/response';
 import { asBigIntId } from '@/lib/api/bookingPayload';
 import type { BookingView } from '@/lib/booking/bookingTypes';
 import TicketCard from '@/components/mypage/TicketCard';
+import { backLinkFor, withFrom } from '@/lib/site/backLink';
 import { canOrderFoodForScreening, FOOD_ORDER_AFTER_START_MINUTES } from '@/lib/concession/window';
 import shared from '@/styles/shared.module.css';
 import s from './page.module.css';
@@ -18,10 +19,13 @@ export const metadata: Metadata = {
 /** 電子チケットページ */
 export default async function TicketPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ bookingId: string }>;
+  searchParams: Promise<{ from?: string; bookingId?: string }>;
 }) {
   const { bookingId } = await params;
+  const { from, bookingId: fromBookingId } = await searchParams;
   const session = await auth();
   if (!session?.user) {
     redirect('/mypage');
@@ -52,11 +56,15 @@ export default async function TicketPage({
     notFound();
   }
 
+  const back = backLinkFor(from, 'history', fromBookingId);
+  const canOrderFood =
+    booking.status === 'CONFIRMED' && canOrderFoodForScreening(booking.screening.startTime, booking.screening.endTime);
+
   return (
     <section className={`${shared.section} ${s.section}`}>
       <div className={s.back}>
-        <Link href="/mypage/history" className={s.backLink}>
-          ← 予約履歴に戻る
+        <Link href={back.href} className={s.backLink}>
+          ← {back.label}
         </Link>
       </div>
       <div className={s.heading}>
@@ -64,15 +72,13 @@ export default async function TicketPage({
         <h1 className={s.headingTitle}>電子チケット</h1>
       </div>
 
-      <TicketCard booking={toJsonSafe(booking) as unknown as BookingView} />
+      <TicketCard
+        booking={toJsonSafe(booking) as unknown as BookingView}
+        foodHref={canOrderFood ? withFrom(`/mypage/history/${bookingId}/food`, 'ticket', bookingId) : undefined}
+      />
 
-      {booking.status === 'CONFIRMED' && canOrderFoodForScreening(booking.screening.startTime, booking.screening.endTime) && (
-        <div className={s.food}>
-          <Link href={`/mypage/history/${bookingId}/food`} className={s.foodLink}>
-            館内フードを注文する
-          </Link>
-          <p className={s.foodNote}>上映開始{FOOD_ORDER_AFTER_START_MINUTES}分後まで注文でき、スクリーン入り口前で受け取れます。</p>
-        </div>
+      {canOrderFood && (
+        <p className={s.foodNote}>館内フードは上映開始{FOOD_ORDER_AFTER_START_MINUTES}分後まで注文でき、スクリーン入り口前で受け取れます。</p>
       )}
     </section>
   );

@@ -6,6 +6,7 @@ import type { BookingView } from '@/lib/booking/bookingTypes';
 import s from './HistoryList.module.css';
 import { formatJstMonthDay, formatJstTime } from '@/lib/jstDate';
 import { canOrderFoodForScreening } from '@/lib/concession/window';
+import { withFrom } from '@/lib/site/backLink';
 
 type Filter = 'all' | 'upcoming' | 'used';
 
@@ -117,12 +118,12 @@ function BookingActions({ booking, isUpcoming }: { booking: BookingView; isUpcom
   return (
     <div className={s.actions}>
       {canSeatMove && (
-        <Link href={`/mypage/seat-move?bookingId=${booking.id}`} className={s.actionBtn}>
+        <Link href={withFrom(`/mypage/seat-move?bookingId=${booking.id}`, 'history')} className={s.actionBtn}>
           座席交換リクエスト
         </Link>
       )}
       {canFood && (
-        <Link href={`/mypage/history/${booking.id}/food`} className={`${s.actionBtn} ${s.actionBtnPrimary}`}>
+        <Link href={withFrom(`/mypage/history/${booking.id}/food`, 'history')} className={`${s.actionBtn} ${s.actionBtnPrimary}`}>
           館内フードを注文
         </Link>
       )}
