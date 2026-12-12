@@ -4,26 +4,29 @@ import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { toJsonSafe } from '@/lib/api/response';
-import type { BookingView } from '@/lib/api/bookingTypes';
+import type { BookingView } from '@/lib/booking/bookingTypes';
 import SeatMoveFlow from '@/components/seat-move/SeatMoveFlow';
+import { backLinkFor } from '@/lib/site/backLink';
 import shared from '@/styles/shared.module.css';
 import s from './page.module.css';
 
 export const metadata: Metadata = {
-  title: 'HAL CINEMA | 席交換リクエスト',
+  title: 'HAL CINEMA | 座席交換リクエスト',
 };
 
+/** 座席交換リクエストのページ */
 export default async function SeatMovePage({
   searchParams,
 }: {
-  searchParams: Promise<{ bookingId?: string }>;
+  searchParams: Promise<{ bookingId?: string; from?: string }>;
 }) {
   const session = await auth();
   if (!session?.user) {
     redirect('/mypage');
   }
 
-  const { bookingId } = await searchParams;
+  const { bookingId, from } = await searchParams;
+  const back = backLinkFor(from, 'mypage', bookingId);
 
   const bookings = await prisma.booking.findMany({
     where: {
@@ -41,14 +44,8 @@ export default async function SeatMovePage({
       },
       bookingSeats: { include: { seat: true, ticketType: true } },
       payments: { orderBy: { createdAt: 'desc' } },
-      requestedSeatMoves: {
-        include: {
-          targetBookingSeat: { include: { seat: true } },
-          requesterBookingSeat: { include: { seat: true } },
-        },
-        orderBy: { requestedAt: 'desc' },
-      },
       targetedSeatMoves: {
+        where: { status: 'PENDING' },
         include: {
           targetBookingSeat: { include: { seat: true } },
           requesterBookingSeat: { include: { seat: true } },
@@ -62,17 +59,13 @@ export default async function SeatMovePage({
     <>
       <section className={shared.pageHero}>
         <div className={shared.sectionHint}>Seat Transfer</div>
-        <h1 className={shared.pageHeroTitle}>座席譲渡リクエスト</h1>
-        <p className={shared.pageHeroLead}>
-          先約者として届いた譲渡リクエストに応答できます。承諾すると依頼者の仮予約に席が紐づきます。
-          拒否または承諾時、依頼者の同じ上映回への他の承認待ちリクエストは
-          <strong>連鎖キャンセル</strong>されます。送信は予約フロー（/reserve）から行います。
-        </p>
+        <h1 className={shared.pageHeroTitle}>座席交換リクエスト</h1>
+        <p className={shared.pageHeroLead}>あなたの席に届いた交換のお願いを確認できます。上映開始30分前まで応答できます。</p>
       </section>
 
       <section className={`${shared.section} ${s.section}`}>
-        <Link href="/mypage/history" className={s.back}>
-          ← 予約履歴に戻る
+        <Link href={back.href} className={s.back}>
+          ← {back.label}
         </Link>
         <SeatMoveFlow
           bookings={toJsonSafe(bookings) as unknown as BookingView[]}

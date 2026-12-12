@@ -1,33 +1,37 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import newsData from '@/data/news.json';
-import type { NewsItem } from '@/types';
-import { CATEGORY_LABEL, BADGE_CLASS } from '@/lib/newsCategories';
+import { getPublicNews } from '@/lib/site/news';
+import { CATEGORY_LABEL, BADGE_CLASS } from '@/lib/site/newsCategories';
 import shared from '@/styles/shared.module.css';
 import s from './page.module.css';
 
-const news = newsData as NewsItem[];
+// 管理画面で直したお知らせが出るように、5分ごとに作り直す
+export const revalidate = 300;
 
-export function generateStaticParams() {
-  return news.map(n => ({ id: n.id }));
+/** 事前には作らず、初めて開かれたときに作ってキャッシュする */
+export async function generateStaticParams() {
+  return [];
 }
 
+/** お知らせ詳細ページのタイトルと説明 */
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  const item = news.find(n => n.id === id);
+  const item = (await getPublicNews()).find(n => n.id === id);
   return { title: item ? `HAL CINEMA | ${item.title}` : 'HAL CINEMA' };
 }
 
+/** お知らせ詳細ページ */
 export default async function NewsDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const news = await getPublicNews();
   const idx  = news.findIndex(n => n.id === id);
   if (idx === -1) notFound();
   const item = news[idx];
   const prev = idx < news.length - 1 ? news[idx + 1] : null;
   const next = idx > 0               ? news[idx - 1] : null;
 
-  const paragraphs = item.body.split('\n\n').filter(Boolean);
+  const paragraphs = item.body.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
   const dateStr = new Date(item.date).toLocaleDateString('ja-JP', {
     year: 'numeric', month: 'long', day: 'numeric',
   });

@@ -10,6 +10,7 @@ import { adminRoutes } from '@/lib/admin/routes';
 import { isEmail, isStrongPassword } from '@/lib/admin/validation';
 import { sendResetMailAction, setPasswordAction, type ResetState } from './actions';
 
+/** ログイン画面へ戻るリンク */
 function BackLink() {
   return (
     <div className="adm-auth__foot">
@@ -25,7 +26,8 @@ export function SendMailForm({ initialError }: { initialError?: string }) {
   const [state, action, pending] = useActionState<ResetState, FormData>(sendResetMailAction, {});
   const [clientError, setClientError] = useState<string>();
   const emailError = clientError ?? state.fieldErrors?.email;
-  const top = state.info ? <Message kind="info" text={state.info} /> : initialError ? <Message kind="error" text={initialError} /> : null;
+  const topError = state.error ?? initialError;
+  const top = state.info ? <Message kind="info" text={state.info} /> : topError ? <Message kind="error" text={topError} /> : null;
 
   return (
     <form

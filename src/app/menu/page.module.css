@@ -28,7 +28,7 @@
   letter-spacing: 0.15em;
   color: #1a4080;
   margin: 0;
-  font-family: "Zen Old Mincho", serif;
+  font-family: var(--font-mincho), serif;
   font-weight: bold;
 }
 
@@ -194,7 +194,7 @@
 }
 
 .localNavItemActive {
-  color: var(--gold-600);
+  color: var(--gold-700);
   border-bottom-color: var(--gold-500);
   font-weight: 600;
 }
@@ -210,7 +210,7 @@
 
 .localNavItemActive svg {
   opacity: 1;
-  color: var(--gold-600);
+  color: var(--gold-700);
 }
 
 .localNavSep {
@@ -417,7 +417,7 @@
   top: 30px;
   left: 50%;
   transform: translateX(-50%);
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 13px;
   letter-spacing: 0.22em;
   color: rgba(255, 255, 255, 0.45);

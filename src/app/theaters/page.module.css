@@ -67,7 +67,7 @@
 }
 
 .theaterNavBtnActive {
-  color: var(--gold-600);
+  color: var(--gold-700);
   border-bottom-color: var(--gold-500);
 }
 
@@ -133,15 +133,15 @@
 }
 
 .theaterChapterHeroStarry {
-  background-image: url('/images/starry/starry1.png');
+  background-image: url('/images/starry/starry1.webp');
 }
 
 .theaterChapterHeroAbyss {
-  background-image: url('/images/abyss/abyss1.png');
+  background-image: url('/images/abyss/abyss1.webp');
 }
 
 .theaterChapterHeroCyber {
-  background-image: url('/images/cyber/cyber1.png');
+  background-image: url('/images/cyber/cyber1.webp');
 }
 
 .theaterChapterHero::before {
@@ -230,7 +230,7 @@
   width: fit-content;
   padding: 12px 24px;
   font-size: 13px;
-  font-family: "Zen Old Mincho", serif;
+  font-family: var(--font-mincho), serif;
   letter-spacing: 0.1em;
   color: #ffffff;
   background: rgba(255, 255, 255, 0.1);
@@ -339,6 +339,12 @@
   padding: 14px 16px;
   display: grid;
   gap: 8px;
+}
+
+.theaterSchedEmpty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-500);
 }
 
 .theaterSchedCardFooter {
@@ -556,7 +562,7 @@
 }
 
 .seatLayoutStatValue {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 28px;
   font-weight: 700;
   letter-spacing: 0.02em;

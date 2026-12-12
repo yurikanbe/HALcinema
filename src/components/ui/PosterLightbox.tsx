@@ -11,6 +11,7 @@ interface PosterLightboxProps {
   style?: React.CSSProperties;
 }
 
+/** ポスターを拡大表示する */
 export default function PosterLightbox({ posterUrl, title, posterClassName, style }: PosterLightboxProps) {
   const [open, setOpen] = useState(false);
   useLightboxKeyboard({ isOpen: open, onClose: () => setOpen(false) });

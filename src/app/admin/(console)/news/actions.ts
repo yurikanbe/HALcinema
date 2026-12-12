@@ -18,10 +18,12 @@ import {
 } from './validation';
 
 const TARGETS: AnnouncementTargetValue[] = ['ALL_MEMBERS', 'CREATOR_FANS', 'MOVIE_BOOKERS'];
+/** 数字の文字列を ID にする（不正なら null） */
 const idOrNull = (v: unknown) => (typeof v === 'string' && /^\d+$/.test(v) ? BigInt(v) : null);
 
 /** クライアントから届いた入力を、型の面で信用できる形にする */
 function sanitize(input: AnnouncementInput): AnnouncementInput {
+  /** 文字列以外を空文字にする */
   const str = (v: unknown) => (typeof v === 'string' ? v : '');
   return {
     title: str(input?.title),
@@ -46,13 +48,7 @@ export async function countRecipientsAction(target: AnnouncementTargetValue, cre
 
 export type SubmitResult = { errors: FieldErrors } | { id: string };
 
-/**
- * 下書き保存・配信する・予約する。
- *  - 下書き保存：必須が空でも保存できる。保存したお知らせの id を返す（画面に留まる）
- *  - 配信する：保存してすぐ配信し、一覧へ
- *  - 予約する：配信日時を記録して保存し（status = SCHEDULED）、一覧へ
- * 配信済み、または配信時刻を過ぎた予約配信は、保存を拒否する。
- */
+/** お知らせを下書き保存・配信・予約する（配信済みは保存しない） */
 export async function submitAnnouncement(idText: string | null, rawInput: AnnouncementInput, mode: SubmitMode): Promise<SubmitResult> {
   const user = await requireAdminAction();
   const input = sanitize(rawInput);

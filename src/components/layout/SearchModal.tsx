@@ -3,22 +3,13 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import Link from 'next/link';
 import Fuse from 'fuse.js';
-import moviesData from '@/data/movies.json';
-import newsData   from '@/data/news.json';
-import { MENU_ITEMS } from '@/lib/menuData';
-import { FAQ_SEARCH_ITEMS } from '@/lib/faqData';
+import { MENU_ITEMS } from '@/lib/site/menuData';
+import { FAQ_SEARCH_ITEMS } from '@/lib/site/faqData';
 import type { Movie, NewsItem } from '@/types';
 import s from './SearchModal.module.css';
 
-const movies = moviesData as Movie[];
-const news   = newsData   as NewsItem[];
 
-type MovieDoc = Movie & { directorArr: string[] };
-
-const movieDocs: MovieDoc[] = movies.map(m => ({
-  ...m,
-  directorArr: Array.isArray(m.director) ? m.director : m.director ? [m.director] : [],
-}));
+type MovieDoc = Pick<Movie, 'id' | 'title' | 'category' | 'poster' | 'description' | 'cast' | 'director' | 'status'>;
 
 const NEWS_CATEGORY_LABEL: Record<string, string> = {
   campaign: 'キャンペーン',
@@ -28,28 +19,46 @@ const NEWS_CATEGORY_LABEL: Record<string, string> = {
 
 /* ── Fuse indexes (built once at module load) ── */
 
-const movieFuse = new Fuse(movieDocs, {
-  keys: [
-    { name: 'title',       weight: 3 },
-    { name: 'cast',        weight: 2 },
-    { name: 'directorArr', weight: 2 },
-    { name: 'category',    weight: 1 },
-    { name: 'description', weight: 0.5 },
-  ],
-  threshold: 0.4,
-  ignoreLocation: true,
-  includeMatches: true,
-});
+// 作品とお知らせは DB にあるので、初めて検索を開いたときに1回だけ読む
+interface SiteIndex {
+  movies: Fuse<MovieDoc>;
+  news: Fuse<NewsItem>;
+}
+let siteIndex: Promise<SiteIndex> | null = null;
 
-const newsFuse = new Fuse(news, {
-  keys: [
-    { name: 'title',   weight: 3 },
-    { name: 'excerpt', weight: 2 },
-    { name: 'body',    weight: 1 },
-  ],
-  threshold: 0.4,
-  ignoreLocation: true,
-});
+/** 作品とお知らせの検索インデックスを読み込む（失敗したら次に開いたときに読み直す） */
+function loadSiteIndex(): Promise<SiteIndex> {
+  siteIndex ??= fetch('/api/search')
+    .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
+    .then((data: { movies: MovieDoc[]; news: NewsItem[] }) => ({
+      movies: new Fuse(data.movies, {
+        keys: [
+          { name: 'title',       weight: 3 },
+          { name: 'cast',        weight: 2 },
+          { name: 'director',    weight: 2 },
+          { name: 'category',    weight: 1 },
+          { name: 'description', weight: 0.5 },
+        ],
+        threshold: 0.4,
+        ignoreLocation: true,
+        includeMatches: true,
+      }),
+      news: new Fuse(data.news, {
+        keys: [
+          { name: 'title',   weight: 3 },
+          { name: 'excerpt', weight: 2 },
+          { name: 'body',    weight: 1 },
+        ],
+        threshold: 0.4,
+        ignoreLocation: true,
+      }),
+    }))
+    .catch((error) => {
+      siteIndex = null;
+      throw error;
+    });
+  return siteIndex;
+}
 
 const faqFuse = new Fuse(FAQ_SEARCH_ITEMS, {
   keys: [
@@ -75,9 +84,16 @@ interface Props {
   onClose: () => void;
 }
 
+/** サイト内検索のモーダル */
 export default function SearchModal({ open, onClose }: Props) {
   const [query, setQuery] = useState('');
+  const [index, setIndex] = useState<SiteIndex | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!open || index) return;
+    loadSiteIndex().then(setIndex, () => {});
+  }, [open, index]);
 
   useEffect(() => {
     if (!open) { document.body.style.overflow = ''; return; }
@@ -89,6 +105,7 @@ export default function SearchModal({ open, onClose }: Props) {
 
   useEffect(() => {
     if (!open) return;
+    /** Esc で閉じる */
     const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
@@ -96,8 +113,8 @@ export default function SearchModal({ open, onClose }: Props) {
 
   const q = query.trim();
 
-  const movieResults = useMemo(() => (q ? movieFuse.search(q, { limit: 5 }) : []), [q]);
-  const newsResults  = useMemo(() => (q ? newsFuse.search(q,  { limit: 3 }) : []), [q]);
+  const movieResults = useMemo(() => (q && index ? index.movies.search(q, { limit: 5 }) : []), [q, index]);
+  const newsResults  = useMemo(() => (q && index ? index.news.search(q, { limit: 3 }) : []), [q, index]);
   const faqResults   = useMemo(() => (q ? faqFuse.search(q,   { limit: 3 }) : []), [q]);
   const menuResults  = useMemo(() => (q ? menuFuse.search(q,  { limit: 3 }) : []), [q]);
 
@@ -153,7 +170,7 @@ export default function SearchModal({ open, onClose }: Props) {
               <div className={s.groupHead}>映画</div>
               {movieResults.map(({ item, matches }) => {
                 const castMatch = matches?.find(m => m.key === 'cast');
-                const dirMatch  = matches?.find(m => m.key === 'directorArr');
+                const dirMatch  = matches?.find(m => m.key === 'director');
                 const hint = castMatch?.value
                   ? `出演: ${castMatch.value}`
                   : dirMatch?.value

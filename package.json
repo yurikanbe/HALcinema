@@ -2,35 +2,58 @@
   "name": "hal-cinema",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "npm@11.6.2",
+  "engines": {
+    "node": ">=20.9.0"
+  },
   "scripts": {
-    "dev": "next dev --turbopack",
-    "dev:webpack": "next dev",
+    "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
-    "db:seed": "prisma db seed"
+    "lint": "eslint .",
+    "db:seed": "prisma db seed",
+    "db:sync-movies": "node prisma/sync-movies.js",
+    "db:sync-menu": "node prisma/sync-concession-menu.js",
+    "db:sync-news": "node prisma/sync-news.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "node --env-file=.env scripts/e2e/booking-flow.mjs && node --env-file=.env scripts/e2e/seat-move-and-suspend.mjs"
   },
   "prisma": {
     "seed": "node prisma/seed.js"
   },
   "dependencies": {
-    "@auth/prisma-adapter": "^2.7.2",
+    "@auth/prisma-adapter": "^2.11.3",
     "@prisma/client": "^5.22.0",
     "bcryptjs": "^3.0.3",
     "fuse.js": "^7.3.0",
-    "next": "15.3.2",
-    "next-auth": "^5.0.0-beta.28",
+    "next": "15.5.29",
+    "next-auth": "5.0.0-beta.32",
+    "nodemailer": "^10.6.5",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "resend": "^6.14.0"
   },
   "devDependencies": {
-    "@types/node": "^20",
+    "@types/node": "^24.19.4",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "15.3.2",
+    "eslint-config-next": "15.5.29",
     "prisma": "^5.22.0",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "next-auth": {
+      "nodemailer": "$nodemailer"
+    },
+    "@auth/core": {
+      "nodemailer": "$nodemailer"
+    },
+    "next": {
+      "postcss": "^8.5.34"
+    }
   }
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import PageHeader from '@/components/admin/PageHeader';
 import { prisma } from '@/lib/prisma';
+import { DEFAULT_PRICES } from '@/lib/booking/pricing';
 import { requireAdminPage } from '@/lib/admin/session';
 import PricingForm from './PricingForm';
 
@@ -21,6 +22,7 @@ export default async function Page() {
       <PricingForm
         updatedAt={row.updatedAt.toISOString()}
         updatedBy={row.updatedBy?.name ?? null}
+        defaults={DEFAULT_PRICES}
         initial={{
           starryBasePrice: String(row.starryBasePrice),
           abyssBasePrice: String(row.abyssBasePrice),

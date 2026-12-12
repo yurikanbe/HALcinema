@@ -71,7 +71,7 @@ export function TicketCardSkeleton() {
   );
 }
 
-/** 会員情報（プロフィール・登録カード・入力フォーム）の骨組み。項目名は本物と同じ */
+/** 会員情報（プロフィール・氏名とパスワードの変更）の骨組み。項目名は本物と同じ */
 export function AccountPanelSkeleton() {
   /** ラベルつき入力欄の骨組み */
   const field = (label: string) => (
@@ -86,30 +86,17 @@ export function AccountPanelSkeleton() {
         <div className={account.badge}>Member Profile</div>
         <Bone w="56%" h={28} style={{ margin: '12px 0 10px' }} />
         <Bone w="72%" h={12} />
-        <div className={account.pills}>
-          <Bone w={96} h={26} shape="pill" />
-          <Bone w={120} h={26} shape="pill" />
-        </div>
-        <div className={account.card}>
-          <div className={account.cardLabel}>Registered Card</div>
-          <Bone w="80%" h={22} dark style={{ margin: '12px 0' }} />
-          <div className={account.cardMeta}>
-            <Bone w={96} h={12} dark />
-            <Bone w={48} h={12} dark />
-          </div>
-        </div>
+        <Bone w="40%" h={11} style={{ marginTop: 22 }} />
+        <Bone w="64%" h={14} style={{ marginTop: 6 }} />
       </div>
       <div className={account.column}>
         <div className={account.panel}>
-          <div className={account.sectionTitle}>会員情報</div>
-          <div className={account.form}>{['氏名', 'メールアドレス', '電話番号'].map(field)}</div>
+          <div className={account.sectionTitle}>氏名の変更</div>
+          <div className={account.form}>{['氏名'].map(field)}</div>
         </div>
         <div className={account.panel}>
-          <div className={account.sectionTitle}>クレジットカード登録</div>
-          <div className={account.form}>
-            {['カード名義', 'カード番号'].map(field)}
-            <div className={account.split}>{['有効期限', 'セキュリティコード'].map(field)}</div>
-          </div>
+          <div className={account.sectionTitle}>パスワードの変更</div>
+          <div className={account.form}>{['今のパスワード', '新しいパスワード', '新しいパスワード（確認）'].map(field)}</div>
         </div>
       </div>
     </div>
@@ -121,19 +108,17 @@ export function NotificationInboxSkeleton({ count = 3 }: { count?: number }) {
   return (
     <div className={inbox.wrap} aria-hidden="true">
       <div className={inbox.toolbar}>
-        <Bone w={220} h={14} />
-        <div className={inbox.toolbarActions}>
-          <Bone w={72} h={40} r={2} />
-          <Bone w={104} h={40} r={2} />
-        </div>
+        <Bone w={150} h={38} shape="pill" />
       </div>
       <div className={inbox.list}>
         {repeat(count, (i) => (
           <div key={i} className={inbox.item}>
-            <Bone w={120} h={11} />
-            <Bone w={['54%', '68%', '46%'][i % 3]} h={17} style={{ margin: '10px 0 8px' }} />
-            <BoneText widths={['100%', '78%']} fontSize={14} />
-            <Bone w={84} h={38} r={2} style={{ marginTop: 10 }} />
+            <Bone w={42} h={42} shape="circle" />
+            <div>
+              <Bone w={110} h={11} />
+              <Bone w={['54%', '68%', '46%'][i % 3]} h={16} style={{ margin: '8px 0' }} />
+              <BoneText widths={['100%', '72%']} fontSize={13} />
+            </div>
           </div>
         ))}
       </div>
@@ -142,7 +127,7 @@ export function NotificationInboxSkeleton({ count = 3 }: { count?: number }) {
 }
 
 /** 通知設定（種類ごとのオン・オフ）の骨組み */
-export function NotificationTogglesSkeleton({ count = 3 }: { count?: number }) {
+export function NotificationTogglesSkeleton({ count = 2 }: { count?: number }) {
   return (
     <div className={toggles.panel} aria-hidden="true">
       <div className={toggles.grid}>

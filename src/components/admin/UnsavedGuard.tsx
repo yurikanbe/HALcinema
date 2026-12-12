@@ -4,17 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, typ
 import { msg } from '@/lib/admin/messages';
 import { useConfirm } from './ConfirmDialog';
 
-/**
- * 入力途中の画面から離れるときの確認（W0007）の共通の仕組み。
- *
- * 画面（フォーム）側：
- *   const { setDirty } = useUnsavedGuard();
- *   <form onChange={() => setDirty(true)} onSubmit={() => setDirty(false)}> …
- *   <CancelLink href={adminRoutes.movies()}>キャンセル</CancelLink>
- *
- * サイドメニュー・ログアウト・キャンセルは useLeaveConfirm() の confirmLeave() を通す。
- * 無操作タイムアウトの自動ログアウトは確認を出さない（IdleTimeout は変えない）。
- */
+/** 入力途中の画面から離れるときの確認（W0007）の共通の仕組み */
 
 interface GuardValue {
   setDirty: (dirty: boolean) => void;
@@ -24,15 +14,18 @@ interface GuardValue {
 
 const GuardContext = createContext<GuardValue | null>(null);
 
+/** 入力途中の離脱確認の状態を配る */
 export function UnsavedGuardProvider({ children }: { children: ReactNode }) {
   const confirm = useConfirm();
   // 再描画は要らないので ref で持つ
   const dirtyRef = useRef(false);
 
+  /** 入力途中かどうかを記録する */
   const setDirty = useCallback((dirty: boolean) => {
     dirtyRef.current = dirty;
   }, []);
 
+  /** 入力途中なら、離れてよいかを確かめる */
   const confirmLeave = useCallback(async () => {
     if (!dirtyRef.current) return true;
     const ok = await confirm(msg('W0007'));
@@ -45,16 +38,14 @@ export function UnsavedGuardProvider({ children }: { children: ReactNode }) {
   return <GuardContext.Provider value={value}>{children}</GuardContext.Provider>;
 }
 
+/** 離脱確認の状態を取り出す */
 function useGuardContext(): GuardValue {
   const value = useContext(GuardContext);
   if (!value) throw new Error('UnsavedGuardProvider の中で使う');
   return value;
 }
 
-/**
- * フォームのある画面で使う。入力したら setDirty(true)、保存・送信の前に setDirty(false)。
- * 画面を離れたら（コンポーネントが消えたら）状態は自動で元に戻る。
- */
+/** 入力途中かどうかを登録する（フォームのある画面で使う） */
 export function useUnsavedGuard(): { setDirty: (dirty: boolean) => void } {
   const { setDirty } = useGuardContext();
   useEffect(() => () => setDirty(false), [setDirty]);

@@ -2,26 +2,15 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import type { BookingView } from '@/lib/api/bookingTypes';
+import type { BookingView } from '@/lib/booking/bookingTypes';
 import s from './HistoryList.module.css';
+import { formatJstMonthDay, formatJstTime } from '@/lib/jstDate';
+import { canOrderFoodForScreening } from '@/lib/concession/window';
+import { withFrom } from '@/lib/site/backLink';
 
 type Filter = 'all' | 'upcoming' | 'used';
 
-function formatDateLabel(iso: string): string {
-  const days = ['日', '月', '火', '水', '木', '金', '土'];
-  const date = new Date(iso);
-  return `${date.getMonth() + 1}月${date.getDate()}日（${days[date.getDay()]}）`;
-}
-
-function formatTime(iso: string): string {
-  return new Intl.DateTimeFormat('ja-JP', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-    timeZone: 'Asia/Tokyo',
-  }).format(new Date(iso));
-}
-
+/** 予約履歴の一覧（絞り込みつき） */
 export default function HistoryList({ bookings }: { bookings: BookingView[] }) {
   const [filter, setFilter] = useState<Filter>('all');
 
@@ -95,7 +84,7 @@ export default function HistoryList({ bookings }: { bookings: BookingView[] }) {
                 <div>
                   <div className={s.movie}>{booking.screening.movie.titleJa}</div>
                   <div className={s.meta}>
-                    {formatDateLabel(booking.screening.startTime)} {formatTime(booking.screening.startTime)}
+                    {formatJstMonthDay(booking.screening.startTime)} {formatJstTime(booking.screening.startTime)}
                   </div>
                   <div className={s.meta}>
                     {booking.screening.screen.theater?.name} {booking.screening.screen.conceptName}（Screen{' '}
@@ -109,19 +98,34 @@ export default function HistoryList({ bookings }: { bookings: BookingView[] }) {
                   {isUpcoming ? '予約済み' : '使用済み'}
                 </span>
               </Link>
-              {isUpcoming && booking.status === 'CONFIRMED' && (
-                <Link href={`/mypage/seat-move?bookingId=${booking.id}`} className={s.seatMoveLink}>
-                  席交換リクエスト
-                </Link>
-              )}
-              {booking.status === 'CONFIRMED' && !booking.isSecondMovie && (
-                <Link href={`/mypage/history/${booking.id}/after?simulateEnd=1`} className={s.seatMoveLink}>
-                  上映終了デモ（通知＋アンケート）
-                </Link>
-              )}
+              <BookingActions booking={booking} isUpcoming={isUpcoming} />
             </div>
           ))}
         </div>
+      )}
+    </div>
+  );
+}
+
+/** 予約カード下部の操作ボタン（座席交換・フード注文）を横並びで出す */
+function BookingActions({ booking, isUpcoming }: { booking: BookingView; isUpcoming: boolean }) {
+  const confirmed = booking.status === 'CONFIRMED';
+  const canSeatMove = isUpcoming && confirmed;
+  const { startTime, endTime } = booking.screening;
+  const canFood = confirmed && !!endTime && canOrderFoodForScreening(new Date(startTime), new Date(endTime));
+  if (!canSeatMove && !canFood) return null;
+
+  return (
+    <div className={s.actions}>
+      {canSeatMove && (
+        <Link href={withFrom(`/mypage/seat-move?bookingId=${booking.id}`, 'history')} className={s.actionBtn}>
+          座席交換リクエスト
+        </Link>
+      )}
+      {canFood && (
+        <Link href={withFrom(`/mypage/history/${booking.id}/food`, 'history')} className={`${s.actionBtn} ${s.actionBtnPrimary}`}>
+          館内フードを注文
+        </Link>
       )}
     </div>
   );

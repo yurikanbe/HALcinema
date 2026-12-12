@@ -8,11 +8,11 @@
     "seats": 80,
     "screens": 3,
     "features": ["80席 × 3スクリーン", "全天周 上方投影", "Dolby Atmos", "リクライニング"],
-    "heroImage": "/images/starry/starry1.png",
+    "heroImage": "/images/starry/starry1.webp",
     "gallery": [
-      { "src": "/images/starry/starry4.png", "caption": "Starry Theater — 全景" },
-      { "src": "/images/starry/starry2.png", "caption": "Starry Theater — シート" },
-      { "src": "/images/starry/starry3.png", "caption": "Starry Theater — 中央通路" }
+      { "src": "/images/starry/starry4.webp", "caption": "Starry Theater — 全景" },
+      { "src": "/images/starry/starry2.webp", "caption": "Starry Theater — シート" },
+      { "src": "/images/starry/starry3.webp", "caption": "Starry Theater — 中央通路" }
     ],
     "stats": [
       { "label": "座席", "value": "200" },
@@ -29,11 +29,11 @@
     "seats": 60,
     "screens": 2,
     "features": ["60席 × 2スクリーン", "深海コンセプト", "没入型音響", "4K レーザー"],
-    "heroImage": "/images/abyss/abyss1.png",
+    "heroImage": "/images/abyss/abyss1.webp",
     "gallery": [
-      { "src": "/images/abyss/abyss3.png", "caption": "Abyss Theater — 全景" },
-      { "src": "/images/abyss/abyss2.png", "caption": "Abyss Theater — シート" },
-      { "src": "/images/abyss/abyss4.png", "caption": "Abyss Theater — 深海演出" }
+      { "src": "/images/abyss/abyss3.webp", "caption": "Abyss Theater — 全景" },
+      { "src": "/images/abyss/abyss2.webp", "caption": "Abyss Theater — シート" },
+      { "src": "/images/abyss/abyss4.webp", "caption": "Abyss Theater — 深海演出" }
     ],
     "stats": [
       { "label": "座席", "value": "120" },
@@ -50,11 +50,11 @@
     "seats": 40,
     "screens": 3,
     "features": ["40席 × 3スクリーン", "高輝度 LEDスクリーン", "立体音響システム", "最新映像技術"],
-    "heroImage": "/images/cyber/cyber1.png",
+    "heroImage": "/images/cyber/cyber1.webp",
     "gallery": [
-      { "src": "/images/cyber/cyber2.png", "caption": "Cyber Theater — スクリーン" },
-      { "src": "/images/cyber/cyber3.png", "caption": "Cyber Theater — シート" },
-      { "src": "/images/cyber/cyber4.png", "caption": "Cyber Theater — エントランス" }
+      { "src": "/images/cyber/cyber2.webp", "caption": "Cyber Theater — スクリーン" },
+      { "src": "/images/cyber/cyber3.webp", "caption": "Cyber Theater — シート" },
+      { "src": "/images/cyber/cyber4.webp", "caption": "Cyber Theater — エントランス" }
     ],
     "stats": [
       { "label": "座席", "value": "70" },

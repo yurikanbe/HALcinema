@@ -4,6 +4,7 @@ import { signOut } from 'next-auth/react';
 import { adminRoutes } from '@/lib/admin/routes';
 import { useLeaveConfirm } from './UnsavedGuard';
 
+/** 管理画面のログアウトボタン */
 export default function LogoutButton() {
   const confirmLeave = useLeaveConfirm();
   return (

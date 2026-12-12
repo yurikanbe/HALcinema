@@ -4,7 +4,7 @@ import { Fragment, useRef, useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useLightboxKeyboard } from '@/hooks/useLightboxKeyboard';
 import BackToTop from '@/components/ui/BackToTop';
-import { MENU_ITEMS } from '@/lib/menuData';
+import { MENU_ITEMS } from '@/lib/site/menuData';
 import shared from '@/styles/shared.module.css';
 import s from './page.module.css';
 
@@ -44,6 +44,7 @@ const LOCAL_NAV = [
 
 const SCROLL_IDS = ['section-ticket', 'popcorn', 'drink', 'food', 'sweets', 'set'];
 
+/** 料金・メニューページ */
 export default function MenuPage() {
   const [lbIndex, setLbIndex] = useState<number | null>(null);
   const [activeNav, setActiveNav] = useState('section-ticket');
@@ -63,6 +64,7 @@ export default function MenuPage() {
     return () => io.disconnect();
   }, []);
 
+  /** 拡大表示中の画像を前後に切り替える */
   const navigate = useCallback((dir: number) => {
     if (animating.current) return;
     const img = lbImgRef.current;
@@ -85,7 +87,8 @@ export default function MenuPage() {
           el.style.transition = 'none';
           el.style.transform  = `translateX(${inX})`;
           el.style.opacity    = '0';
-          el.offsetHeight;
+          // 一度描画を確定させてからアニメーションを始める
+          void el.offsetHeight;
           el.style.transition = 'transform 0.22s ease, opacity 0.22s ease';
           el.style.transform  = 'translateX(0)';
           el.style.opacity    = '1';

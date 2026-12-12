@@ -8,7 +8,7 @@ import Field from '@/components/admin/Field';
 import ImagePicker from '@/components/admin/ImagePicker';
 import { Message } from '@/components/admin/Message';
 import { useUnsavedGuard } from '@/components/admin/UnsavedGuard';
-import { AGE_RATINGS, GENRES, genreLabel } from '@/lib/admin/constants';
+import { AGE_RATINGS, GENRES, THEATER_TYPES, genreLabel } from '@/lib/admin/constants';
 import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
 import { POSTER_MAX_BYTES, validateMovie, type FieldErrors } from '@/lib/admin/validation';
@@ -27,6 +27,8 @@ export interface MovieFormInitial {
   synopsis: string;
   trailerUrl: string;
   isPublic: boolean;
+  theaterTypes: string[];
+  screeningEndDate: string;
   posterUrl: string | null;
 }
 
@@ -48,6 +50,8 @@ export default function MovieForm({ mode, movieId, initial }: { mode: 'create' |
   const [synopsis, setSynopsis] = useState(initial.synopsis);
   const [trailerUrl, setTrailerUrl] = useState(initial.trailerUrl);
   const [isPublic, setIsPublic] = useState(initial.isPublic ? 'true' : 'false');
+  const [theaterTypes, setTheaterTypes] = useState(initial.theaterTypes);
+  const [screeningEndDate, setScreeningEndDate] = useState(initial.screeningEndDate);
   const [poster, setPoster] = useState<File | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
 
@@ -56,6 +60,7 @@ export default function MovieForm({ mode, movieId, initial }: { mode: 'create' |
 
   const cancelHref = mode === 'edit' && movieId ? adminRoutes.movieDetail(movieId) : adminRoutes.movies();
 
+  /** 入力値を送信用の FormData にする */
   const buildFormData = () => {
     const fd = new FormData();
     fd.set('title', title);
@@ -68,10 +73,13 @@ export default function MovieForm({ mode, movieId, initial }: { mode: 'create' |
     fd.set('synopsis', synopsis);
     fd.set('trailerUrl', trailerUrl);
     fd.set('isPublic', isPublic);
+    theaterTypes.forEach((t) => fd.append('theaterTypes', t));
+    fd.set('screeningEndDate', screeningEndDate);
     if (poster) fd.set('poster', poster);
     return fd;
   };
 
+  /** 入力チェックのうえ確認して保存する */
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     const found = validateMovie({
@@ -85,6 +93,8 @@ export default function MovieForm({ mode, movieId, initial }: { mode: 'create' |
       synopsis,
       trailerUrl,
       isPublic,
+      theaterTypes,
+      screeningEndDate,
       hasPoster: !!poster || !!initial.posterUrl,
     });
     setErrors(found);
@@ -100,6 +110,7 @@ export default function MovieForm({ mode, movieId, initial }: { mode: 'create' |
     });
   };
 
+  /** 確認のうえ映画を削除する */
   const onDelete = async () => {
     if (!(await confirm(msg('W0009', '映画'), { danger: true, okLabel: '削除' }))) return;
     setDirty(false);
@@ -109,6 +120,13 @@ export default function MovieForm({ mode, movieId, initial }: { mode: 'create' |
     });
   };
 
+  /** 上映シアターの選択を切り替える */
+  const toggleTheater = (t: string, checked: boolean) => {
+    setTheaterTypes(checked ? [...theaterTypes, t] : theaterTypes.filter((x) => x !== t));
+    touch();
+  };
+
+  /** ジャンルの選択を切り替える */
   const toggleGenre = (g: string, checked: boolean) => {
     setGenres(checked ? [...genres, g] : genres.filter((x) => x !== g));
     touch();
@@ -196,6 +214,41 @@ export default function MovieForm({ mode, movieId, initial }: { mode: 'create' |
               touch();
             }}
           />
+        </Field>
+
+        <Field
+          label="上映終了日"
+          htmlFor="screeningEndDate"
+          error={errors.screeningEndDate}
+          hint="空欄なら終了日なし。自動編成はこの日まで上映回を組みます。"
+        >
+          <input
+            id="screeningEndDate"
+            type="date"
+            className="adm-input"
+            value={screeningEndDate}
+            aria-invalid={!!errors.screeningEndDate}
+            onChange={(e) => {
+              setScreeningEndDate(e.target.value);
+              touch();
+            }}
+          />
+        </Field>
+
+        <Field
+          label="上映シアター"
+          error={errors.theaterTypes}
+          hint="選んだシアターのスクリーンに、公開日から自動で上映回が組まれます。選ばなければ自動編成しません。"
+          className="adm-span-all"
+        >
+          <div className="adm-choices">
+            {THEATER_TYPES.map((t) => (
+              <label key={t.value} className="adm-choice">
+                <input type="checkbox" checked={theaterTypes.includes(t.value)} onChange={(e) => toggleTheater(t.value, e.target.checked)} />
+                {t.label}
+              </label>
+            ))}
+          </div>
         </Field>
 
         <Field label="公開状態" required error={errors.isPublic}>

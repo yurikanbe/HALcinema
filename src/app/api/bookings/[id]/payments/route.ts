@@ -1,13 +1,18 @@
 import { Prisma } from '@prisma/client';
+import { after } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { canAccessBooking } from '@/lib/booking/bookingAccess';
 import { asBigIntId } from '@/lib/api/bookingPayload';
-import { jsonError, jsonOk } from '@/lib/api/response';
+import { jsonError, jsonOk, withInvalidId, userMessage } from '@/lib/api/response';
+import { appBaseUrl } from '@/lib/appBaseUrl';
+import { sendBookingConfirmation } from '@/lib/booking/bookingMail';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
 }
 
-export async function POST(request: Request, context: RouteContext) {
+/** 予約の決済を確定する（本人のみ） */
+export const POST = withInvalidId(async (request: Request, context: RouteContext) => {
   const { id } = await context.params;
   const bookingId = asBigIntId(id, 'id');
   const body = await request.json().catch(() => ({}));
@@ -28,9 +33,12 @@ export async function POST(request: Request, context: RouteContext) {
         },
       });
 
-      if (!existing) throw new Error('Booking not found');
+      if (!existing || !(await canAccessBooking(existing, body))) throw new Error('予約が見つかりません');
       if (existing.status === 'CANCELLED' || existing.status === 'EXPIRED') {
-        throw new Error('Booking is not payable');
+        throw new Error('この予約は決済できません');
+      }
+      if (existing.paymentStatus === 'COMPLETED') {
+        throw new Error('この予約はすでに決済済みです。');
       }
       if (existing.screening.startTime <= new Date()) {
         throw new Error('上映開始後は決済できません。');
@@ -43,8 +51,16 @@ export async function POST(request: Request, context: RouteContext) {
         await tx.screeningSeatLock.deleteMany({
           where: { bookingId, status: 'HELD' },
         });
-        throw new Error('Booking hold has expired');
+        // throw すると期限切れの更新も取り消されるので、確定させてから断る
+        return null;
       }
+
+      // 二重に決済しないよう、未決済のときだけ確定へ進める（同時の2回目はここで止まる）
+      const claimed = await tx.booking.updateMany({
+        where: { id: bookingId, paymentStatus: { not: 'COMPLETED' }, status: { notIn: ['CANCELLED', 'EXPIRED'] } },
+        data: { paymentStatus: 'COMPLETED' },
+      });
+      if (claimed.count === 0) throw new Error('この予約はすでに決済済みです。');
 
       await tx.payment.create({
         data: {
@@ -79,11 +95,15 @@ export async function POST(request: Request, context: RouteContext) {
       });
     }, { timeout: 15000 });
 
+    if (!booking) return jsonError('座席の確保期限が切れました。もう一度お選びください', 400);
+    // 確定メールは応答を返したあとに送る
+    const baseUrl = await appBaseUrl();
+    after(() => sendBookingConfirmation(bookingId, baseUrl));
     return jsonOk({ booking });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-      return jsonError('Payment transaction already exists', 409);
+      return jsonError('この決済はすでに処理されています', 409);
     }
-    return jsonError(error instanceof Error ? error.message : 'Failed to complete payment', 400);
+    return jsonError(userMessage(error, '決済に失敗しました'), 400);
   }
-}
+});

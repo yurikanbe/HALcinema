@@ -5,6 +5,7 @@ export interface SessionUser {
   role: string;
 }
 
+/** ログイン中の会員（未ログインなら null） */
 export async function getSessionUser(): Promise<SessionUser | null> {
   const session = await auth();
   if (!session?.user?.id) return null;

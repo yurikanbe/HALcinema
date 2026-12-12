@@ -25,6 +25,8 @@ export default async function Page() {
           synopsis: '',
           trailerUrl: '',
           isPublic: false, // 新規の初期値は非公開
+          theaterTypes: [],
+          screeningEndDate: '',
           posterUrl: null,
         }}
       />

@@ -37,6 +37,7 @@
 .navLinks a {
   position: relative;
   padding-bottom: 6px;
+  white-space: nowrap;
 }
 .navLinks a::after {
   content: "";
@@ -56,7 +57,7 @@
   font-size: 13px;
 }
 .logo {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   letter-spacing: 0.28em;
   font-size: 22px;
   color: var(--ink-700);
@@ -123,23 +124,111 @@
   gap: 10px;
 }
 
-.authLink {
-  background: none;
-  border: none;
-  color: var(--ink-700);
+/* ログイン・ログアウトボタン */
+.authBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 96px;
+  padding: 8px 18px;
+  border-radius: 999px;
   font-size: 13px;
   font-family: inherit;
-  cursor: pointer;
-  padding: 0;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
   text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s;
 }
 
-.authLink:hover {
-  color: var(--gold-500);
+.authBtnLogin {
+  border: 1px solid var(--ink-700);
+  background: linear-gradient(135deg, var(--ink-700), var(--ink-900));
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(10, 22, 40, 0.18);
+}
+
+.authBtnLogin:hover {
+  border-color: var(--gold-500);
+  box-shadow: 0 8px 20px rgba(200, 164, 91, 0.3);
+}
+
+.authBtnLogout {
+  border: 1px solid var(--ink-700);
+  background: #fff;
+  color: var(--ink-700);
+}
+
+.authBtnLogout:hover {
+  background: var(--ink-700);
+  color: #fff;
+}
+
+/* ── 小さい画面用のメニュー ── */
+.menuBtn {
+  order: 99;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid rgba(200, 164, 91, 0.5);
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+/* 三本線（開いているときは ×） */
+.menuIcon,
+.menuIcon::before,
+.menuIcon::after {
+  display: block;
+  width: 16px;
+  height: 1.5px;
+  background: var(--ink-700);
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+.menuIcon { position: relative; }
+.menuIcon::before,
+.menuIcon::after {
+  content: "";
+  position: absolute;
+  left: 0;
+}
+.menuIcon::before { top: -5px; }
+.menuIcon::after { top: 5px; }
+.menuIconOpen { background: transparent; }
+.menuIconOpen::before { transform: translateY(5px) rotate(45deg); }
+.menuIconOpen::after { transform: translateY(-5px) rotate(-45deg); }
+
+.mobileMenu {
+  display: none;
+  flex-direction: column;
+  padding: 6px 20px 14px;
+  border-top: 1px solid rgba(200, 164, 91, 0.18);
+  background: #fff;
+}
+.mobileMenu a {
+  padding: 12px 4px;
+  font-size: 15px;
+  color: var(--ink-700);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(16, 45, 92, 0.06);
+}
+.mobileMenu a:last-child { border-bottom: none; }
+
+@media (max-width: 1100px) {
+  .navLinks { display: none; }
+  .menuBtn { display: inline-flex; }
+  .mobileMenu { display: flex; }
 }
 
 @media (max-width: 640px) {
-  .navLinks { display: none; }
+  .navInner { gap: 10px; padding-left: 14px; padding-right: 14px; }
+  .logoImage { height: 38px; }
+  .searchBtn { gap: 0; }
   .searchBtnLabel { display: none; }
   .searchKbd { display: none; }
+  .authBtn { min-width: 0; padding: 8px 14px; }
 }

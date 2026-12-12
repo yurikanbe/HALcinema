@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import styles from './Footer.module.css';
-import { NAV_LINKS } from '@/lib/navLinks';
-import { THEATER_IDS, THEATER_CONFIG } from '@/lib/theaterConfig';
+import { NAV_LINKS } from '@/lib/site/navLinks';
+import { THEATER_IDS, THEATER_CONFIG } from '@/lib/site/theaterConfig';
 
 const DOT_CLASS: Record<string, string> = {
   starry: styles.dotStarry,
@@ -9,6 +9,7 @@ const DOT_CLASS: Record<string, string> = {
   cyber:  styles.dotCyber,
 };
 
+/** サイト共通のフッター */
 export default function Footer() {
   return (
     <footer className={styles.footer}>
@@ -18,7 +19,7 @@ export default function Footer() {
         <div className={styles.brand}>
           <div className={styles.brandHead}>
             <Link href="/" className={styles.logoLink}>
-              <img src="/images/logo_dark.png" alt="HAL CINEMA" className={styles.logo} />
+              <img src="/images/logo_dark.webp" alt="HAL CINEMA" className={styles.logo} />
             </Link>
             <p className={styles.tagline}>Dive into Cinema</p>
             <p className={styles.desc}>

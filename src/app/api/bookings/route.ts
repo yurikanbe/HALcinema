@@ -1,21 +1,28 @@
 import { Prisma, type BookingStatus, type PaymentStatus } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { assertCreateBookingPayload, asBigIntId, createBookingNumber } from '@/lib/api/bookingPayload';
-import { jsonError, jsonOk } from '@/lib/api/response';
+import { jsonError, jsonOk, withInvalidId, userMessage } from '@/lib/api/response';
+import { loadPrices, seatPrice, ticketPricer } from '@/lib/booking/pricing';
 import { getSessionUser } from '@/lib/api/session';
-import { linkPendingMovesToBooking, recalculateBookingTotalAmount } from '@/lib/api/seatMoveService';
+import { allowRequest, clientIp, TOO_MANY_REQUESTS } from '@/lib/api/rateLimit';
+import {
+  addMinutes,
+  HOLD_MINUTES,
+  linkPendingMovesToBooking,
+  recalculateBookingTotalAmount,
+} from '@/lib/booking/seatMoveService';
 
-const HOLD_MINUTES = 15;
+// 席の押さえすぎを防ぐ回数制限（10分あたり。ゲストは接続元ごと、会員は会員ごと）
+const HOLD_WINDOW_MS = 10 * 60 * 1000;
+const GUEST_HOLDS_PER_WINDOW = 5;
+const MEMBER_HOLDS_PER_WINDOW = 20;
 
-function addMinutes(date: Date, minutes: number): Date {
-  return new Date(date.getTime() + minutes * 60 * 1000);
-}
-
-export async function GET() {
+/** ログイン中の会員の予約一覧を返す */
+export const GET = withInvalidId(async () => {
   const sessionUser = await getSessionUser();
 
   if (!sessionUser) {
-    return jsonError('Sign in to view your bookings. Guests can look up a booking via /api/guest-bookings/lookup', 401);
+    return jsonError('予約を確認するにはログインしてください', 401);
   }
 
   const bookings = await prisma.booking.findMany({
@@ -43,15 +50,16 @@ export async function GET() {
   });
 
   return jsonOk({ bookings });
-}
+});
 
-export async function POST(request: Request) {
+/** 座席を押さえて仮予約を作る */
+export const POST = withInvalidId(async (request: Request) => {
   let payload;
 
   try {
     payload = assertCreateBookingPayload(await request.json());
   } catch (error) {
-    return jsonError(error instanceof Error ? error.message : 'Invalid request body', 400);
+    return jsonError(userMessage(error, 'リクエストの形式が正しくありません'), 400);
   }
 
   const now = new Date();
@@ -59,9 +67,16 @@ export async function POST(request: Request) {
   const sessionUser = await getSessionUser();
   const userId = sessionUser?.id ?? null;
 
+  // 仮押さえを繰り返して空席をなくされないよう、作れる回数を絞る
+  const holdKey = userId ? `hold:user:${userId}` : `hold:guest:${await clientIp(request.headers)}`;
+  const holdLimit = userId ? MEMBER_HOLDS_PER_WINDOW : GUEST_HOLDS_PER_WINDOW;
+  if (!(await allowRequest(holdKey, holdLimit, HOLD_WINDOW_MS))) {
+    return jsonError(TOO_MANY_REQUESTS, 429);
+  }
+
   if (!userId) {
-    if (!payload.guestName?.trim()) return jsonError('guestName is required for guest booking', 400);
-    if (!payload.guestEmail?.trim()) return jsonError('guestEmail is required for guest booking', 400);
+    if (!payload.guestName?.trim()) return jsonError('ご予約者様のお名前を入力してください', 400);
+    if (!payload.guestEmail?.trim()) return jsonError('ご予約者様のメールアドレスを入力してください', 400);
   }
 
   const seatMoveRequestIds = (payload.seatMoveRequestIds ?? []).map((id) =>
@@ -73,7 +88,7 @@ export async function POST(request: Request) {
   }));
 
   if (seatMoveRequestIds.length > 0 && !userId) {
-    return jsonError('譲渡リクエストの決済にはログインが必要です', 401);
+    return jsonError('交換リクエストの決済にはログインが必要です', 401);
   }
 
   const requestedSeats = (payload.seats ?? []).map((seat) => ({
@@ -83,7 +98,7 @@ export async function POST(request: Request) {
   const seatIds = [...new Set(requestedSeats.map((seat) => seat.seatId.toString()))].map(BigInt);
 
   if (seatIds.length !== requestedSeats.length) {
-    return jsonError('Duplicate seats are not allowed in one booking', 400);
+    return jsonError('同じ席を重複して選ぶことはできません', 400);
   }
 
   await prisma.screeningSeatLock.deleteMany({
@@ -97,14 +112,40 @@ export async function POST(request: Request) {
     const booking = await prisma.$transaction(async (tx) => {
       const screening = await tx.screening.findUnique({
         where: { id: screeningId },
-        include: { screen: true },
+        include: {
+          screen: { include: { theater: { select: { name: true } } } },
+          movie: { select: { isActive: true } },
+        },
       });
-      if (!screening || screening.status !== 'SCHEDULED') {
-        throw new Error('Screening is not available for booking');
+      // 中止した上映や、非公開にした作品の上映は予約できない
+      if (!screening || screening.status !== 'SCHEDULED' || !screening.movie.isActive) {
+        throw new Error('この上映回は予約できません');
       }
       if (screening.startTime <= now) {
         throw new Error('この上映回はすでに開始しているため、予約できません。');
       }
+
+      // 料金は管理画面の料金設定（劇場の基本料金）に合わせる
+      const [prices, activeTicketTypes] = await Promise.all([
+        loadPrices(tx),
+        tx.ticketType.findMany({ where: { isActive: true } }),
+      ]);
+      const priceOf = ticketPricer(prices, activeTicketTypes, screening.screen.theater?.name);
+
+      // 新しく作る予約の共通項目（ゲストはお客様情報も保存する）
+      const newBookingFields = {
+        userId,
+        screeningId,
+        bookingNumber: createBookingNumber(),
+        bookingType: userId ? ('MEMBER' as const) : ('GUEST' as const),
+        guestName: userId ? null : payload.guestName?.trim(),
+        guestEmail: userId ? null : payload.guestEmail?.trim(),
+        guestPhone: userId ? null : payload.guestPhone?.trim() || null,
+        totalAmount: 0,
+        paymentMethod: payload.paymentMethod ?? null,
+        paymentStatus: 'UNPAID' as PaymentStatus,
+        status: 'PENDING' as BookingStatus,
+      };
 
       let existingPending = userId
         ? await tx.booking.findFirst({
@@ -118,6 +159,38 @@ export async function POST(request: Request) {
           })
         : null;
 
+      // 仮予約に残すのは、押さえが有効な交換で受け取った席だけ（今回選んだ席は券種ごと入れ直す）
+      if (existingPending) {
+        const [locks, approvedMoves] = await Promise.all([
+          tx.screeningSeatLock.findMany({
+            where: { bookingId: existingPending.id },
+            select: { seatId: true },
+          }),
+          tx.seatMoveRequest.findMany({
+            where: { requesterBookingId: existingPending.id, status: 'APPROVED' },
+            select: { requesterBookingSeatId: true, targetBookingSeat: { select: { seatId: true } } },
+          }),
+        ]);
+        const lockedSeatIds = new Set(locks.map((lock) => lock.seatId.toString()));
+        const receivedSeatIds = new Set(
+          approvedMoves.flatMap((move) => (move.requesterBookingSeatId ? [move.requesterBookingSeatId.toString()] : [])),
+        );
+        // 受け取った席が記録される前に承認された交換は、元の席で見分ける
+        const receivedSeatNumbers = new Set(approvedMoves.map((move) => move.targetBookingSeat.seatId.toString()));
+        /** 仮予約に残す席か */
+        const keep = (seat: { id: bigint; seatId: bigint }) =>
+          lockedSeatIds.has(seat.seatId.toString()) &&
+          (receivedSeatIds.has(seat.id.toString()) || receivedSeatNumbers.has(seat.seatId.toString()));
+        const removedSeats = existingPending.bookingSeats.filter((seat) => !keep(seat));
+        if (removedSeats.length > 0) {
+          await tx.screeningSeatLock.deleteMany({
+            where: { bookingId: existingPending.id, seatId: { in: removedSeats.map((seat) => seat.seatId) } },
+          });
+          await tx.bookingSeat.deleteMany({ where: { id: { in: removedSeats.map((seat) => seat.id) } } });
+          existingPending = { ...existingPending, bookingSeats: existingPending.bookingSeats.filter(keep) };
+        }
+      }
+
       if (seatMoveRequestIds.length > 0) {
         const moves = await tx.seatMoveRequest.findMany({
           where: {
@@ -128,7 +201,7 @@ export async function POST(request: Request) {
           },
         });
         if (moves.length !== seatMoveRequestIds.length) {
-          throw new Error('譲渡リクエストが見つからないか、すでに無効です');
+          throw new Error('交換リクエストが見つからないか、すでに無効です');
         }
       }
 
@@ -140,18 +213,17 @@ export async function POST(request: Request) {
           },
         });
         if (seats.length !== seatIds.length) {
-          throw new Error('One or more seats do not belong to this screening');
+          throw new Error('選択した席がこの上映回にありません');
         }
 
-        const ticketTypes = await tx.ticketType.findMany({
-          where: {
-            id: { in: requestedSeats.map((seat) => seat.ticketTypeId) },
-            isActive: true,
-          },
-        });
-        const ticketTypeById = new Map(ticketTypes.map((ticket) => [ticket.id.toString(), ticket]));
-        if (ticketTypeById.size !== new Set(requestedSeats.map((seat) => seat.ticketTypeId.toString())).size) {
-          throw new Error('One or more ticket types are not available');
+        const requestedTicketIds = new Set(requestedSeats.map((seat) => seat.ticketTypeId.toString()));
+        const ticketTypeById = new Map(
+          activeTicketTypes
+            .filter((ticket) => requestedTicketIds.has(ticket.id.toString()))
+            .map((ticket) => [ticket.id.toString(), ticket]),
+        );
+        if (ticketTypeById.size !== requestedTicketIds.size) {
+          throw new Error('選択した券種の一部が利用できません');
         }
 
         const existingSeatIds = new Set(
@@ -175,7 +247,7 @@ export async function POST(request: Request) {
             (lock) => !(lock.userId === userId && lock.bookingId === existingPending?.id),
           );
           if (conflicts.length > 0) {
-            throw new Error('One or more seats are already held or booked');
+            throw new Error('選択した席の一部は、すでに他のお客様が確保しています');
           }
         }
 
@@ -185,12 +257,11 @@ export async function POST(request: Request) {
           .map((seat) => {
             const ticketType = ticketTypeById.get(seat.ticketTypeId.toString())!;
             const seatRecord = seatById.get(seat.seatId.toString())!;
-            const premiumSurcharge = seatRecord.isPremium ? 500 : 0;
             return {
               screeningId,
               seatId: seat.seatId,
               ticketTypeId: seat.ticketTypeId,
-              unitPrice: ticketType.basePrice + premiumSurcharge,
+              unitPrice: seatPrice(priceOf(ticketType.basePrice), seatRecord.isPremium),
             };
           });
 
@@ -222,13 +293,7 @@ export async function POST(request: Request) {
         } else {
           existingPending = await tx.booking.create({
             data: {
-              userId,
-              screeningId,
-              bookingNumber: createBookingNumber(),
-              bookingType: 'MEMBER',
-              totalAmount: 0,
-              paymentStatus: 'UNPAID' as PaymentStatus,
-              status: 'PENDING' as BookingStatus,
+              ...newBookingFields,
               expiresAt,
               bookingSeats: {
                 createMany: { data: newBookingSeats },
@@ -265,24 +330,13 @@ export async function POST(request: Request) {
       }
 
       if (!existingPending && seatIds.length === 0) {
-        throw new Error('譲渡の承認をお待ちください。空席を選択するか、承認後に再度お試しください。');
+        throw new Error('交換の承認をお待ちください。空席を選択するか、承認後に再度お試しください。');
       }
 
       if (!existingPending) {
-        const bookingType = userId ? 'MEMBER' : 'GUEST';
         existingPending = await tx.booking.create({
           data: {
-            userId,
-            screeningId,
-            bookingNumber: createBookingNumber(),
-            bookingType,
-            guestName: userId ? null : payload.guestName?.trim(),
-            guestEmail: userId ? null : payload.guestEmail?.trim(),
-            guestPhone: userId ? null : payload.guestPhone?.trim() || null,
-            totalAmount: 0,
-            paymentMethod: payload.paymentMethod ?? null,
-            paymentStatus: 'UNPAID' as PaymentStatus,
-            status: 'PENDING' as BookingStatus,
+            ...newBookingFields,
             expiresAt: addMinutes(now, HOLD_MINUTES),
           },
           include: { bookingSeats: true },
@@ -311,12 +365,13 @@ export async function POST(request: Request) {
         const ticketTypeIds = [...new Set(buyoutTickets.map((item) => item.ticketTypeId.toString()))].map(
           BigInt,
         );
-        const ticketTypes = await tx.ticketType.findMany({
-          where: { id: { in: ticketTypeIds }, isActive: true },
-        });
-        const ticketTypeById = new Map(ticketTypes.map((ticket) => [ticket.id.toString(), ticket]));
+        const ticketTypeById = new Map(
+          activeTicketTypes
+            .filter((ticket) => ticketTypeIds.some((id) => id === ticket.id))
+            .map((ticket) => [ticket.id.toString(), ticket]),
+        );
         if (ticketTypeById.size !== ticketTypeIds.length) {
-          throw new Error('One or more ticket types are not available');
+          throw new Error('選択した券種の一部が利用できません');
         }
 
         for (const item of buyoutTickets) {
@@ -333,16 +388,15 @@ export async function POST(request: Request) {
             },
           });
           if (!move) {
-            throw new Error('承認待ちの譲渡リクエストが見つかりません');
+            throw new Error('承認待ちの交換リクエストが見つかりません');
           }
 
           const ticketType = ticketTypeById.get(item.ticketTypeId.toString())!;
-          const premiumSurcharge = move.targetBookingSeat.seat.isPremium ? 500 : 0;
           await tx.seatMoveRequest.update({
             where: { id: move.id },
             data: {
               prepaidTicketTypeId: item.ticketTypeId,
-              prepaidUnitPrice: ticketType.basePrice + premiumSurcharge,
+              prepaidUnitPrice: seatPrice(priceOf(ticketType.basePrice), move.targetBookingSeat.seat.isPremium),
             },
           });
         }
@@ -355,7 +409,7 @@ export async function POST(request: Request) {
         },
       });
       if (pendingMoveCount > 0 && buyoutTickets.length < pendingMoveCount) {
-        throw new Error('承認待ちの譲渡席の券種を選択してください');
+        throw new Error('承認待ちの交換席の券種を選択してください');
       }
 
       const seatCount = await tx.bookingSeat.count({ where: { bookingId } });
@@ -366,7 +420,7 @@ export async function POST(request: Request) {
         },
       });
       if (seatCount === 0 && linkedMoveCount === 0) {
-        throw new Error('決済できる内容がありません。座席を選択するか、譲渡リクエストを送信してください。');
+        throw new Error('決済できる内容がありません。座席を選択するか、交換リクエストを送信してください。');
       }
 
       await recalculateBookingTotalAmount(tx, bookingId);
@@ -385,8 +439,8 @@ export async function POST(request: Request) {
     return jsonOk({ booking }, { status: 201 });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-      return jsonError('One or more seats are already held or booked', 409);
+      return jsonError('選択した席の一部は、すでに他のお客様が確保しています', 409);
     }
-    return jsonError(error instanceof Error ? error.message : 'Failed to create booking', 400);
+    return jsonError(userMessage(error, '予約の作成に失敗しました'), 400);
   }
-}
+});

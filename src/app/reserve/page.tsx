@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   title: 'HAL CINEMA | オンライン予約',
 };
 
+/** オンライン予約ページ */
 export default async function ReservePage({
   searchParams,
 }: {

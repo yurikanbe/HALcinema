@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   description: 'よくあるご質問とサポート窓口のご案内です。',
 };
 
+/** よくある質問ページ */
 export default function FaqPage() {
   return (
     <>

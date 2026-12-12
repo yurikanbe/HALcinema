@@ -7,6 +7,8 @@
 - **来場中の客**向けに、上映終了後の通知 → アンケート → **2本目限定価格** で別スクリーン上映を追加販売
 - 映画終了後に **館内フード** をスマホ注文 → スクリーン入口前の受取カウンターで受け取り
 
+館内フードは **上映前〜上映開始20分後** にも、電子チケットの「館内フードを注文する」（`/mypage/history/[id]/food`）から注文できます。上映開始20分後から終了までは受け付けません。
+
 通常予約（`/reserve`）では2本目価格は適用されません。**アンケート未回答では割引購入不可**です。
 
 ---
@@ -32,10 +34,15 @@
 
 | パス | 内容 |
 |---|---|
-| `/now-showing` | API 上映一覧 |
 | `/mypage/notifications` | 上映終了・割引解放の受信箱 |
-| `/mypage/history/[bookingId]/after?simulateEnd=1` | アンケート → 2本目 + フード |
+| `/mypage/history/[bookingId]/after` | 鑑賞後のハブ（もう1本観る / フード / 帰る を選ぶ） |
+| `/mypage/history/[bookingId]/after/survey` | アンケート（1問ずつ） |
+| `/mypage/history/[bookingId]/after/second` | 2本目に間に合う上映の一覧 |
+| `/mypage/history/[bookingId]/after/second/[screeningId]` | 座席表 → 購入確認 |
+| `/mypage/history/[bookingId]/after/food` | 鑑賞後のフード注文 |
 | `/reserve` | 通常予約（2本目価格なし） |
+
+どの画面も `?simulateEnd=1` を付けると上映終了のデモになり、画面間で引き継がれる。
 
 ---
 

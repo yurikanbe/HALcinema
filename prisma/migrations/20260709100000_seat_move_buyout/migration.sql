@@ -1,4 +1,4 @@
--- 座席譲渡リクエスト: 予約確定前の依頼者対応
+-- 座席交換リクエスト: 予約確定前の依頼者対応
 ALTER TABLE "seat_move_requests" ADD COLUMN "requester_user_id" TEXT;
 ALTER TABLE "seat_move_requests" ADD COLUMN "screening_id" BIGINT;
 

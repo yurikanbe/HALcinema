@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   title: 'HAL CINEMA | お問い合わせ・FAQ',
 };
 
+/** マイページのよくある質問ページ */
 export default function FaqPage() {
   return (
     <>

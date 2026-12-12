@@ -1,15 +1,19 @@
 'use server';
 
 import bcrypt from 'bcryptjs';
-import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
+import { appBaseUrl } from '@/lib/appBaseUrl';
 import { ADMIN_ROLES } from '@/lib/admin/constants';
 import { sendMail } from '@/lib/admin/mailer';
 import { msg } from '@/lib/admin/messages';
 import { findValidResetToken, issueResetToken } from '@/lib/admin/passwordReset';
 import { adminRoutes } from '@/lib/admin/routes';
 import { isEmail, isStrongPassword } from '@/lib/admin/validation';
+import { allowRequest, clientIp } from '@/lib/api/rateLimit';
+
+// 同じアカウントへ続けて送らない間隔
+const RESEND_INTERVAL_MS = 60 * 1000;
 
 export interface ResetState {
   error?: string;
@@ -17,29 +21,38 @@ export interface ResetState {
   fieldErrors?: Record<string, string>;
 }
 
-async function baseUrl() {
-  if (process.env.NEXTAUTH_URL) return process.env.NEXTAUTH_URL.replace(/\/$/, '');
-  const h = await headers();
-  const host = h.get('x-forwarded-host') ?? h.get('host') ?? 'localhost:3000';
-  const proto = h.get('x-forwarded-proto') ?? 'http';
-  return `${proto}://${host}`;
-}
-
 /** 送信ボタン押下(onClickSend)：登録の有無にかかわらず I0101 を表示する */
 export async function sendResetMailAction(_prev: ResetState, formData: FormData): Promise<ResetState> {
   const email = String(formData.get('email') ?? '').trim();
   if (!email) return { fieldErrors: { email: msg('E0001', 'メールアドレス') } };
   if (!isEmail(email)) return { fieldErrors: { email: msg('E0003', 'メールアドレス') } };
+  // 同じ接続元からの大量送信を防ぐ（10分に5回まで）
+  if (!(await allowRequest(`admin-reset-mail:${await clientIp()}`, 5, 10 * 60 * 1000))) return { error: msg('E0105') };
 
-  const user = await prisma.user.findUnique({ where: { email } });
-  if (user && ADMIN_ROLES.includes(user.role) && user.status === 'ACTIVE') {
+  const user = await prisma.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' } } });
+  const recent =
+    user &&
+    (await prisma.passwordResetToken.findFirst({
+      where: { userId: user.id, createdAt: { gt: new Date(Date.now() - RESEND_INTERVAL_MS) } },
+      select: { id: true },
+    }));
+  if (user && !recent && ADMIN_ROLES.includes(user.role) && user.status === 'ACTIVE') {
+    const base = await appBaseUrl();
+    if (!base) {
+      console.error('[password-reset] NEXTAUTH_URL が未設定のため、再設定メールを送れません');
+      return { info: msg('I0101') };
+    }
     const token = await issueResetToken(user.id);
-    const url = `${await baseUrl()}${adminRoutes.passwordReset()}?token=${token}`;
-    await sendMail({
-      to: user.email,
-      subject: '【HAL CINEMA 管理】パスワード再設定のご案内',
-      text: `${user.name} 様\n\n次のリンクから新しいパスワードを設定してください。\nリンクの有効期限は1時間です。\n\n${url}\n\nお心当たりがない場合は、このメールを破棄してください。`,
-    });
+    const url = `${base}${adminRoutes.passwordReset()}?token=${token}`;
+    try {
+      await sendMail({
+        to: user.email,
+        subject: '【HAL CINEMA 管理】パスワード再設定のご案内',
+        text: `${user.name} 様\n\n次のリンクから新しいパスワードを設定してください。\nリンクの有効期限は1時間です。\n\n${url}\n\nお心当たりがない場合は、このメールを破棄してください。`,
+      });
+    } catch (e) {
+      console.error('[password-reset] 再設定メールの送信に失敗しました', e);
+    }
   }
   return { info: msg('I0101') };
 }

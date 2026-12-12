@@ -16,12 +16,14 @@ const IconParking = () => (
     <path d="M9 18V7h5a3 3 0 010 6H9"/>
   </svg>
 );
+/** チケットのアイコン */
 const IconTicket = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <path d="M2 9a2 2 0 000 6v4a1 1 0 001 1h18a1 1 0 001-1v-4a2 2 0 000-6V5a1 1 0 00-1-1H3a1 1 0 00-1 1v4z"/>
     <line x1="15" y1="4" x2="15" y2="20" strokeDasharray="2 3"/>
   </svg>
 );
+/** ラウンジのアイコン */
 const IconLounge = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <path d="M20 9V7a2 2 0 00-2-2H6a2 2 0 00-2 2v2"/>
@@ -29,6 +31,7 @@ const IconLounge = () => (
     <path d="M4 15v4M20 15v4"/>
   </svg>
 );
+/** フードのアイコン */
 const IconFood = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <path d="M18 8h1a4 4 0 010 8h-1"/>
@@ -38,6 +41,7 @@ const IconFood = () => (
     <line x1="14" y1="2" x2="14" y2="8"/>
   </svg>
 );
+/** ドリンクのアイコン */
 const IconDrink = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <path d="M5 3h14l-2 9H7L5 3z"/>
@@ -46,6 +50,7 @@ const IconDrink = () => (
     <line x1="8" y1="21" x2="16" y2="21"/>
   </svg>
 );
+/** カフェのアイコン */
 const IconCafe = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <path d="M17 8h1a4 4 0 010 8h-1"/>
@@ -55,6 +60,7 @@ const IconCafe = () => (
     <line x1="14" y1="2" x2="14" y2="5"/>
   </svg>
 );
+/** ショップのアイコン */
 const IconShop = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/>
@@ -62,12 +68,14 @@ const IconShop = () => (
     <path d="M16 10a4 4 0 01-8 0"/>
   </svg>
 );
+/** 展望のアイコン */
 const IconView = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <path d="M3 20l4.5-8 3.5 4.5 3-5L19 20H3z"/>
     <circle cx="17.5" cy="7.5" r="2.5"/>
   </svg>
 );
+/** スクリーンのアイコン */
 const IconScreen = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <rect x="2" y="3" width="20" height="14" rx="2"/>
@@ -120,6 +128,7 @@ const AMENITIES = [
   { badge: 'Lounge',       title: 'ロビーラウンジ', desc: '上映前後に寛げるソファー席を1Fにご用意。映画の余韻をゆっくりとお楽しみください。' },
 ];
 
+/** 館内施設ページ */
 export default function FacilityPage() {
   return (
     <>
@@ -131,7 +140,7 @@ export default function FacilityPage() {
 
       {/* ── Lobby visual ── */}
       <div className={s.lobbyBanner}>
-        <ZoomableImage src="/images/lobby.png" alt="HAL CINEMA ロビー" className={s.lobbyBannerImg}>
+        <ZoomableImage src="/images/lobby.webp" alt="HAL CINEMA ロビー" className={s.lobbyBannerImg} eager>
           <div className={s.lobbyBannerOverlay} aria-hidden="true">
             <p className={s.lobbyBannerLead}>上映前の静けさと高揚が交差するロビー</p>
           </div>
@@ -149,7 +158,7 @@ export default function FacilityPage() {
         <div className={s.floorContent}>
           <div className={s.floorMapWrap}>
             <ZoomableImage
-              src="/images/facility/floormap.png"
+              src="/images/facility/floormap.webp"
               alt="HAL CINEMA フロアマップ"
               className={s.floorMapImg}
             />

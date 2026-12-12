@@ -53,20 +53,45 @@
   transform: translateY(-2px);
 }
 
-.seatMoveLink {
-  display: block;
-  text-align: center;
-  padding: 10px 16px;
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  color: var(--ink-700);
-  background: rgba(200, 164, 91, 0.08);
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 16px;
   border-top: 1px solid rgba(200, 164, 91, 0.14);
-  text-decoration: none;
+  background: rgba(200, 164, 91, 0.04);
 }
 
-.seatMoveLink:hover {
-  background: rgba(200, 164, 91, 0.16);
+.actionBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(200, 164, 91, 0.45);
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--ink-700);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.actionBtn:hover {
+  background: rgba(200, 164, 91, 0.12);
+  border-color: rgba(200, 164, 91, 0.8);
+}
+
+.actionBtnPrimary {
+  background: linear-gradient(135deg, #0b2a57, #133f7f);
+  border-color: rgba(200, 164, 91, 0.6);
+  color: white;
+}
+
+.actionBtnPrimary:hover {
+  background: linear-gradient(135deg, #0b2249, #1a4080);
 }
 
 .poster {
@@ -154,5 +179,13 @@
   .badge {
     grid-column: 1 / -1;
     justify-self: start;
+  }
+
+  .actions {
+    justify-content: stretch;
+  }
+
+  .actionBtn {
+    flex: 1 1 0;
   }
 }

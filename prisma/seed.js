@@ -3,6 +3,7 @@ const { PrismaClient } = require('@prisma/client');
 const movies = require('../src/data/movies.json');
 const theaters = require('../src/data/theaters.json');
 const schedules = require('../src/data/schedules.json');
+const concessionMenu = require('../src/data/concessionMenu.json');
 
 const prisma = new PrismaClient();
 
@@ -25,6 +26,7 @@ const THEATER_CONCEPT_NAMES = {
   cyber: 'Cyber',
 };
 
+/** 日付を YYYY-MM-DD にする */
 function toIsoDate(date) {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -32,6 +34,7 @@ function toIsoDate(date) {
   return `${y}-${m}-${d}`;
 }
 
+/** YYYY-MM-DD の日付に日数を足す */
 function addDays(dateString, days) {
   const date = new Date(`${dateString}T00:00:00`);
   date.setDate(date.getDate() + days);
@@ -68,40 +71,48 @@ const DIRECTOR_KANA = {
   是枝裕和: 'これえだひろかず',
 };
 
+/** 監督名を1つの文字列にする */
 function toDirectors(value) {
   if (!value) return '';
   return Array.isArray(value) ? value.join(', ') : value;
 }
 
-function toReleaseDate(year) {
-  if (!year) return null;
-  return new Date(`${year}-01-01T00:00:00.000Z`);
+/** 公開日（YYYY-MM-DD）を日付にする */
+function toReleaseDate(isoDate) {
+  if (!isoDate) return null;
+  return new Date(`${isoDate}T00:00:00.000Z`);
 }
 
+/** 上映形式の表記を列挙値にする */
 function toScreeningFormat(format) {
   if (format.includes('吹替')) return 'DUBBED';
   if (format.includes('字幕')) return 'SUBTITLED';
   return 'ORIGINAL';
 }
 
+/** 日本時間の日付と時刻を Date にする */
 function toDateTime(date, time) {
   return new Date(`${date}T${time}:00+09:00`);
 }
 
+/** 日時に分を足す */
 function addMinutes(date, minutes) {
   return new Date(date.getTime() + minutes * 60 * 1000);
 }
 
+/** 「Screen 3」からスクリーン番号を取り出す */
 function parseScreenLabel(screen) {
   const match = screen.match(/(\d+)/);
   return match ? Number(match[1]) : 1;
 }
 
+/** 劇場の座席数 */
 function seatCountForTheater(theaterId) {
   const layout = SEAT_LAYOUTS[theaterId];
   return layout.rows.length * layout.seatsPerRow;
 }
 
+/** 予約関連のデータを消す */
 async function clearReservationData() {
   await prisma.$transaction([
     prisma.userNotification.deleteMany(),
@@ -128,6 +139,23 @@ async function clearReservationData() {
   ]);
 }
 
+/** 館内フードのメニュー（concessionMenu.json）を商品の行にする */
+function concessionProductRows() {
+  let sortOrder = 0;
+  return concessionMenu.categories.flatMap((category) =>
+    category.groups.flatMap((group) =>
+      group.items.map((item) => ({
+        slug: item.slug,
+        nameJa: item.name,
+        category: category.name,
+        price: item.price,
+        sortOrder: (sortOrder += 1),
+      })),
+    ),
+  );
+}
+
+/** 券種を登録する */
 async function seedTicketTypes() {
   await prisma.ticketType.createMany({
     data: TICKET_TYPES.map((ticketType) => ({
@@ -138,6 +166,7 @@ async function seedTicketTypes() {
   });
 }
 
+/** 映画を登録する */
 async function seedMovies() {
   const movieIdBySlug = new Map();
 
@@ -151,8 +180,9 @@ async function seedMovies() {
         durationMinutes: movie.duration,
         description: movie.description,
         posterImageUrl: movie.poster,
-        isActive: movie.status === 'now_showing',
-        releaseDate: toReleaseDate(movie.year),
+        isActive: true,
+        releaseDate: toReleaseDate(movie.releaseDate),
+        theaterTypes: movie.theaters,
         normalPrice: 2000,
         secondMoviePrice: 1200,
       },
@@ -183,6 +213,7 @@ async function seedMovies() {
   return movieIdBySlug;
 }
 
+/** 劇場・スクリーン・座席を登録する */
 async function seedTheatersScreensAndSeats() {
   const theaterIdBySlug = new Map();
   const screenIdByKey = new Map();
@@ -239,6 +270,7 @@ async function seedTheatersScreensAndSeats() {
   return screenIdByKey;
 }
 
+/** 上映回を登録する */
 async function seedScreenings(movieIdBySlug, screenIdByKey) {
   const screenings = [];
 
@@ -271,7 +303,8 @@ async function seedScreenings(movieIdBySlug, screenIdByKey) {
   await prisma.screening.createMany({ data: screenings });
 }
 
-async function seedSecondMovieAndConcession(screenIdByKey) {
+/** 2本目割引と館内フードのデータを登録する */
+async function seedSecondMovieAndConcession() {
   const screens = await prisma.screen.findMany({ orderBy: { screenNumber: 'asc' } });
   const walkPairs = [];
   for (const from of screens) {
@@ -310,20 +343,10 @@ async function seedSecondMovieAndConcession(screenIdByKey) {
     });
   }
 
-  await prisma.concessionProduct.createMany({
-    data: [
-      { slug: 'cola-m', nameJa: 'コーラ M', category: 'ドリンク', price: 450, sortOrder: 1 },
-      { slug: 'lemon-s', nameJa: 'レモンスカッシュ', category: 'ドリンク', price: 480, sortOrder: 2 },
-      { slug: 'coffee-hot', nameJa: 'ホットコーヒー', category: 'ドリンク', price: 420, sortOrder: 3 },
-      { slug: 'popcorn-s', nameJa: 'ポップコーン S', category: 'スナック', price: 520, sortOrder: 4 },
-      { slug: 'popcorn-l', nameJa: 'ポップコーン L', category: 'スナック', price: 680, sortOrder: 5 },
-      { slug: 'nachos', nameJa: 'ナチョス', category: 'フード', price: 780, sortOrder: 6 },
-      { slug: 'hotdog', nameJa: 'ホットドッグ', category: 'フード', price: 650, sortOrder: 7 },
-      { slug: 'churro', nameJa: 'チュロス', category: 'スイーツ', price: 480, sortOrder: 8 },
-    ],
-  });
+  await prisma.concessionProduct.createMany({ data: concessionProductRows() });
 }
 
+/** デモ用の会員を登録する */
 async function seedDemoUsers() {
   const bcrypt = require('bcryptjs');
   const passwordHash = await bcrypt.hash('demo1234', 10);
@@ -375,6 +398,7 @@ async function seedDemoUsers() {
  * 利用停止中の会員は seedDemoUsers で作る。
  */
 async function seedAdminDemoData() {
+  /** メールアドレスから会員を読む */
   const user = async (email) => prisma.user.findUniqueOrThrow({ where: { email } });
   const [a, b, c, admin] = await Promise.all([
     user('demo-a@halcinema.test'),
@@ -401,6 +425,7 @@ async function seedAdminDemoData() {
     include: { screen: true },
     orderBy: { startTime: 'asc' },
   });
+  /** 今日の上映回からシアターの種類ごとに2件選ぶ */
   const pick = (type) => todays.filter((s) => s.screen.conceptName.startsWith(type)).slice(0, 2);
   const [st1, st2] = pick('Starry');
   const [ab1, ab2] = pick('Abyss');
@@ -409,6 +434,7 @@ async function seedAdminDemoData() {
     console.warn('今日の上映が足りないため、予約のデモデータは作りません');
   } else {
     const ticketTypes = await prisma.ticketType.findMany({ orderBy: { id: 'asc' } });
+    /** 券種の基本料金 */
     const price = (i) => ticketTypes[i].basePrice;
     let seq = 0;
 
@@ -510,11 +536,12 @@ async function seedAdminDemoData() {
   });
 }
 
-// 料金設定（映画情報管理システム）は1行だけ持つ
+/** 料金設定を登録する（1行だけ持つ） */
 async function seedPriceSetting() {
   await prisma.priceSetting.upsert({ where: { id: 1 }, create: { id: 1 }, update: {} });
 }
 
+/** シード全体を実行する */
 async function main() {
   await clearReservationData();
   await seedTicketTypes();
@@ -522,7 +549,7 @@ async function main() {
   const movieIdBySlug = await seedMovies();
   const screenIdByKey = await seedTheatersScreensAndSeats();
   await seedScreenings(movieIdBySlug, screenIdByKey);
-  await seedSecondMovieAndConcession(screenIdByKey);
+  await seedSecondMovieAndConcession();
   await seedDemoUsers();
   await seedAdminDemoData();
 

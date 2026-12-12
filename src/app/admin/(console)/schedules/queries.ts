@@ -1,6 +1,20 @@
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { toDateInputValue } from '@/lib/admin/dates';
 import { addDays, jstDateTime } from './time';
+
+/** まだ有効な座席の確保（確定済み、または期限内の仮押さえ） */
+export function activeLockWhere(now: Date): Prisma.ScreeningSeatLockWhereInput {
+  return { OR: [{ status: 'CONFIRMED' }, { status: 'HELD', OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] }] };
+}
+
+/** 上映を動かせなくする予約の数え方（確定した予約の席と、有効な座席の確保） */
+export function lockingCounts(now: Date) {
+  return {
+    bookingSeats: { where: { booking: { status: 'CONFIRMED' as const } } },
+    screeningSeatLocks: { where: activeLockWhere(now) },
+  };
+}
 
 export interface ScreenOption {
   id: string;
@@ -58,10 +72,7 @@ export interface WeekSlot {
   capacity: number;
 }
 
-/**
- * 週・スクリーンごとの上映枠（月曜 9:00 〜 翌週月曜 9:00）。
- * 予約済み座席数は有効な予約（CONFIRMED）の座席数。予約率＝予約済み座席数÷座席数。
- */
+/** 週・スクリーンごとの上映枠と予約率 */
 export async function getWeekSchedule(screenId: bigint, monday: string): Promise<WeekSlot[]> {
   const weekStart = jstDateTime(monday, '09:00');
   const weekEnd = jstDateTime(addDays(monday, 7), '09:00');
@@ -96,4 +107,82 @@ export async function getWeekSchedule(screenId: bigint, monday: string): Promise
       capacity: r.screen.seatCount,
     };
   });
+}
+
+export interface BoardScreening {
+  id: string;
+  movieId: string;
+  title: string;
+  screenId: string;
+  /** 営業日の 0:00 からの開始（分） */
+  start: number;
+  duration: number;
+  reservedSeats: number;
+  capacity: number;
+  /** 予約・仮押さえがあり動かせない */
+  locked: boolean;
+}
+
+export interface BoardMovie {
+  id: string;
+  title: string;
+  duration: number;
+}
+
+/** 並べ替えモード：シアターのスクリーン、その日の上映、その日に組める映画 */
+export async function getBoardData(theaterName: string, theaterType: string, date: string) {
+  const dayStart = jstDateTime(date, '00:00');
+  const [screens, screenings, movies] = await Promise.all([
+    prisma.screen.findMany({
+      where: { status: 'ACTIVE', theater: { name: theaterName } },
+      orderBy: { screenNumber: 'asc' },
+      select: { id: true, conceptName: true, seatCount: true },
+    }),
+    prisma.screening.findMany({
+      where: {
+        status: 'SCHEDULED',
+        screen: { status: 'ACTIVE', theater: { name: theaterName } },
+        startTime: { gte: jstDateTime(date, '09:00'), lt: jstDateTime(addDays(date, 1), '09:00') },
+      },
+      orderBy: { startTime: 'asc' },
+      select: {
+        id: true,
+        movieId: true,
+        screenId: true,
+        startTime: true,
+        endTime: true,
+        movie: { select: { titleJa: true } },
+        screen: { select: { seatCount: true } },
+        _count: { select: lockingCounts(new Date()) },
+      },
+    }),
+    prisma.movie.findMany({
+      where: {
+        isActive: true,
+        theaterTypes: { has: theaterType },
+        releaseDate: { lte: new Date(`${date}T00:00:00Z`) },
+        OR: [{ screeningEndDate: null }, { screeningEndDate: { gte: new Date(`${date}T00:00:00Z`) } }],
+      },
+      orderBy: { releaseDate: 'desc' },
+      select: { id: true, titleJa: true, durationMinutes: true },
+    }),
+  ]);
+
+  return {
+    screens: screens.map((s) => ({ id: s.id.toString(), name: s.conceptName, seatCount: s.seatCount })),
+    screenings: screenings.map(
+      (r): BoardScreening => ({
+        id: r.id.toString(),
+        movieId: r.movieId.toString(),
+        title: r.movie.titleJa,
+        screenId: r.screenId.toString(),
+        start: Math.round((r.startTime.getTime() - dayStart.getTime()) / 60000),
+        duration: Math.round((r.endTime.getTime() - r.startTime.getTime()) / 60000),
+        reservedSeats: r._count.bookingSeats,
+        capacity: r.screen.seatCount,
+        locked: r._count.bookingSeats > 0 || r._count.screeningSeatLocks > 0,
+      }),
+    ),
+    movies: movies.map((m): BoardMovie => ({ id: m.id.toString(), title: m.titleJa, duration: m.durationMinutes })),
+  };
 }

@@ -3,10 +3,7 @@
 import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 
-/**
- * 行全体がクリックできる表の行。行の中のリンク・ボタンは、押してもこの行の移動は起きない。
- * 映画一覧・映画詳細・人物一覧などで使う。keepScroll を付けると、移動してもスクロール位置を保つ（予約一覧の詳細パネル）。
- */
+/** 行全体を押せる表の行（keepScroll でスクロール位置を保つ） */
 export default function RowLink({
   href,
   children,

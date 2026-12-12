@@ -1,12 +1,15 @@
+import { isStrongPassword } from '@/lib/admin/validation';
+
 export interface SignupPayload {
   name?: string;
   email?: string;
   password?: string;
 }
 
+/** 会員登録の入力を確かめる */
 export function assertSignupPayload(value: unknown): Required<SignupPayload> {
   if (!value || typeof value !== 'object') {
-    throw new Error('Request body must be a JSON object');
+    throw new Error('リクエストの形式が正しくありません');
   }
 
   const payload = value as SignupPayload;
@@ -14,17 +17,18 @@ export function assertSignupPayload(value: unknown): Required<SignupPayload> {
   const email = payload.email?.trim().toLowerCase();
   const password = payload.password;
 
-  if (!name) throw new Error('name is required');
+  if (!name) throw new Error('お名前を入力してください');
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    throw new Error('a valid email is required');
+    throw new Error('正しいメールアドレスを入力してください');
   }
-  if (!password || password.length < 8) {
-    throw new Error('password must be at least 8 characters');
+  if (!password || !isStrongPassword(password)) {
+    throw new Error('パスワードは英字と数字を含む8文字以上で入力してください');
   }
 
   return { name, email, password };
 }
 
+/** 会員番号を作る */
 export function createMemberId(): string {
   const timestamp = Date.now().toString(36).toUpperCase();
   const random = crypto.randomUUID().replaceAll('-', '').slice(0, 4).toUpperCase();

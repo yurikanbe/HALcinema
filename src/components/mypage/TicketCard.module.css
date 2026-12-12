@@ -99,7 +99,7 @@
 }
 
 .detailValue {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 17px;
   letter-spacing: 0.08em;
 }
@@ -134,7 +134,7 @@
 }
 
 .ref {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 13px;
   letter-spacing: 0.2em;
   color: var(--ink-700);
@@ -150,8 +150,22 @@
   max-width: 400px;
   margin: 24px auto 0;
   display: flex;
-  flex-direction: column;
   gap: 10px;
+}
+
+.actionBtn {
+  flex: 1;
+  justify-content: center;
+  text-align: center;
+  white-space: nowrap;
+}
+
+@media (max-width: 420px) {
+  .actionBtn {
+    padding: 10px 14px;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+  }
 }
 
 @media print {

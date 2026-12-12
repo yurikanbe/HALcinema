@@ -12,10 +12,7 @@ export interface AccountRow {
   lastLoginAt: Date | null;
 }
 
-/**
- * アカウント（users.role が ADMIN / STAFF）の検索。
- * 並び順は名前順（日本語の照合順）。users にふりがなの列がなく、漢字の名前は五十音順にできないため。
- */
+/** アカウント（運営管理者・運営スタッフ）を名前順で検索する */
 export async function searchAccounts(q: { keyword: string; role: '' | 'ADMIN' | 'STAFF'; status: '' | AccountStatus }): Promise<AccountRow[]> {
   const roles: UserRole[] = q.role ? [q.role] : ['ADMIN', 'STAFF'];
   const rows = await prisma.user.findMany({
@@ -33,6 +30,7 @@ export async function searchAccounts(q: { keyword: string; role: '' | 'ADMIN' | 
     .sort((a, b) => a.name.localeCompare(b.name, 'ja'));
 }
 
+/** 編集するアカウントを取得する */
 export async function getAccount(id: string) {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return null;
   return prisma.user.findFirst({

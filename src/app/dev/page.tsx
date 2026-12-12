@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import DevLabPanel from '@/components/dev/DevLabPanel';
-import { isDevToolsEnabled } from '@/lib/devTools';
+import { canUseDevTools } from '@/lib/dev/demoUsers';
 import shared from '@/styles/shared.module.css';
 
 export const metadata: Metadata = {
@@ -9,8 +9,9 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function DevLabPage() {
-  if (!isDevToolsEnabled()) {
+/** 開発用ページ */
+export default async function DevLabPage() {
+  if (!(await canUseDevTools())) {
     notFound();
   }
 
@@ -20,7 +21,7 @@ export default function DevLabPage() {
         <div className={shared.sectionHint}>Development</div>
         <h1 className={shared.pageHeroTitle}>開発ラボ</h1>
         <p className={shared.pageHeroLead}>
-          複数アカウントの切り替えと、座席譲渡機能の動作確認用ページです。`npm run dev` 実行時のみ利用できます。
+          複数アカウントの切り替えと、座席交換機能の動作確認用ページです。`npm run dev` 実行時に、デモアカウントでログインしているときだけ利用できます。
         </p>
       </section>
 

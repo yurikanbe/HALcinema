@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { prisma } from '@/lib/prisma';
 import { PASSWORD_RESET_TTL_MS } from './constants';
 
+/** トークンを保存用にハッシュ化する */
 export function hashToken(token: string) {
   return createHash('sha256').update(token).digest('hex');
 }

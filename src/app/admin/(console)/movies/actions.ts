@@ -1,11 +1,12 @@
 'use server';
 
 import { randomBytes } from 'node:crypto';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { Prisma, type AgeRating } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
-import { AGE_RATINGS, GENRES } from '@/lib/admin/constants';
+import { MOVIES_CACHE_TAG } from '@/lib/movies/catalog';
+import { AGE_RATINGS, GENRES, THEATER_TYPES } from '@/lib/admin/constants';
 import { fromDateInputValue } from '@/lib/admin/dates';
 import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
@@ -14,12 +15,13 @@ import { saveImage } from '@/lib/admin/uploads';
 import { FORM_ERROR, type ActionResult } from './shared';
 import { isAcceptedImage, POSTER_MAX_BYTES, validateMovie, type FieldErrors, type MovieInput } from '@/lib/admin/validation';
 
-// ─────────────────────────────────────────
 // 映画の保存（05 登録 / 06 編集）
-// ─────────────────────────────────────────
 
+/** フォームの値を映画の入力値にする */
 function readMovieForm(fd: FormData) {
+  /** 項目の値を文字列で取り出す */
   const text = (key: string) => String(fd.get(key) ?? '');
+  /** 複数選択の項目を配列で取り出す */
   const list = (key: string) => fd.getAll(key).map(String).filter(Boolean);
   const file = fd.get('poster');
   const poster = file instanceof File && file.size > 0 ? file : null;
@@ -36,6 +38,8 @@ function readMovieForm(fd: FormData) {
       synopsis: text('synopsis'),
       trailerUrl: text('trailerUrl'),
       isPublic: text('isPublic'),
+      theaterTypes: [...new Set(list('theaterTypes'))],
+      screeningEndDate: text('screeningEndDate'),
     },
   };
 }
@@ -48,6 +52,10 @@ function checkMovie(values: Omit<MovieInput, 'hasPoster'>, poster: File | null, 
   if (!errors.genres && values.genres.some((g) => !(GENRES as readonly string[]).includes(g))) errors.genres = msg('E0003', 'ジャンル');
   if (!errors.ageRating && !AGE_RATINGS.some((r) => r.value === values.ageRating)) errors.ageRating = msg('E0003', '年齢区分');
   if (!errors.releaseDate && !fromDateInputValue(values.releaseDate)) errors.releaseDate = msg('E0003', '公開日');
+  if (values.theaterTypes.some((t) => !THEATER_TYPES.some((x) => x.value === t))) errors.theaterTypes = msg('E0003', '上映シアター');
+  if (!errors.screeningEndDate && values.screeningEndDate && !fromDateInputValue(values.screeningEndDate)) {
+    errors.screeningEndDate = msg('E0003', '上映終了日');
+  }
   const ids = [...values.directorIds, ...values.castIds];
   if (ids.some((id) => !/^\d+$/.test(id))) errors[FORM_ERROR] = msg('E0003', '人物');
   return errors;
@@ -60,6 +68,7 @@ async function resolveCreators(directorIds: string[], castIds: string[]) {
   return found === all.length;
 }
 
+/** 監督・出演者のひも付けの行を作る */
 function creatorRows(directorIds: string[], castIds: string[]) {
   return [
     ...directorIds.map((id) => ({ creatorId: BigInt(id), role: 'DIRECTOR' as const })),
@@ -72,6 +81,7 @@ function newSlug() {
   return `m-${randomBytes(4).toString('hex')}`;
 }
 
+/** 映画を登録する */
 export async function createMovie(fd: FormData): Promise<ActionResult> {
   await requireAdminAction();
   const { values, poster } = readMovieForm(fd);
@@ -94,6 +104,8 @@ export async function createMovie(fd: FormData): Promise<ActionResult> {
             genre: values.genres[0],
             durationMinutes: Number(values.runtime),
             releaseDate: fromDateInputValue(values.releaseDate),
+            screeningEndDate: values.screeningEndDate ? fromDateInputValue(values.screeningEndDate) : null,
+            theaterTypes: values.theaterTypes,
             ageRating: values.ageRating as AgeRating,
             description: values.synopsis,
             trailerUrl: values.trailerUrl.trim() || null,
@@ -115,9 +127,11 @@ export async function createMovie(fd: FormData): Promise<ActionResult> {
   }
 
   revalidatePath(adminRoutes.movies());
+  revalidateTag(MOVIES_CACHE_TAG);
   redirect(`${adminRoutes.movieDetail(id)}?msg=I0001`);
 }
 
+/** 映画を更新する */
 export async function updateMovie(idText: string, fd: FormData): Promise<ActionResult> {
   await requireAdminAction();
   if (!/^\d+$/.test(idText)) return { errors: { [FORM_ERROR]: msg('E0006') } };
@@ -142,6 +156,8 @@ export async function updateMovie(idText: string, fd: FormData): Promise<ActionR
           genre: values.genres[0],
           durationMinutes: Number(values.runtime),
           releaseDate: fromDateInputValue(values.releaseDate),
+          screeningEndDate: values.screeningEndDate ? fromDateInputValue(values.screeningEndDate) : null,
+          theaterTypes: values.theaterTypes,
           ageRating: values.ageRating as AgeRating,
           description: values.synopsis,
           trailerUrl: values.trailerUrl.trim() || null,
@@ -158,12 +174,11 @@ export async function updateMovie(idText: string, fd: FormData): Promise<ActionR
   }
 
   revalidatePath(adminRoutes.movies());
+  revalidateTag(MOVIES_CACHE_TAG);
   redirect(`${adminRoutes.movieDetail(id)}?msg=I0001`);
 }
 
-// ─────────────────────────────────────────
-// 削除（06 編集 / 07 詳細で共通）
-// ─────────────────────────────────────────
+// 削除（06 編集 / 07 詳細）
 
 /** 上映枠があれば E0022。削除できたら I0002 付きで映画一覧へ */
 export async function deleteMovie(idText: string): Promise<ActionResult> {
@@ -179,13 +194,13 @@ export async function deleteMovie(idText: string): Promise<ActionResult> {
   }
 
   revalidatePath(adminRoutes.movies());
+  revalidateTag(MOVIES_CACHE_TAG);
   redirect(`${adminRoutes.movies()}?msg=I0002`);
 }
 
-// ─────────────────────────────────────────
 // 公開状態の切り替え（07 詳細）
-// ─────────────────────────────────────────
 
+/** 映画の公開・非公開を切り替える */
 export async function setMoviePublic(idText: string, isPublic: boolean): Promise<{ ok: boolean }> {
   await requireAdminAction();
   if (!/^\d+$/.test(idText)) return { ok: false };
@@ -195,13 +210,12 @@ export async function setMoviePublic(idText: string, isPublic: boolean): Promise
     return { ok: false };
   }
   revalidatePath(adminRoutes.movies());
+  revalidateTag(MOVIES_CACHE_TAG);
   revalidatePath(adminRoutes.movieDetail(idText));
   return { ok: true };
 }
 
-// ─────────────────────────────────────────
-// 人物の検索（映画フォームの監督・出演者の選択用）
-// ─────────────────────────────────────────
+// 人物の検索（監督・出演者の選択用）
 
 export interface PersonOption {
   id: string;

@@ -14,7 +14,9 @@ export interface MemberSearch {
   page: number;
 }
 
+/** URL の検索条件を読み取る */
 export function parseMemberSearch(raw: Record<string, string | string[] | undefined>, period: Period): MemberSearch {
+  /** 検索条件の値を1つ取り出す */
   const one = (k: string) => (typeof raw[k] === 'string' ? (raw[k] as string) : '');
   const page = Number(one('page'));
   const status = one('status');
@@ -26,6 +28,7 @@ export function parseMemberSearch(raw: Record<string, string | string[] | undefi
   };
 }
 
+/** 検索条件を URL のクエリ文字列にする */
 export function memberQuery(s: MemberSearch, page = s.page): string {
   const q = new URLSearchParams();
   if (s.keyword) q.set('q', s.keyword);

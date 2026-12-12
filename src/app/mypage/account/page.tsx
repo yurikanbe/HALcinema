@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   title: 'HAL CINEMA | 会員情報',
 };
 
+/** アカウント設定ページ */
 export default async function AccountPage() {
   const session = await auth();
   if (!session?.user) {

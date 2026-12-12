@@ -38,8 +38,10 @@ export default function PersonForm({ mode, personId, initial }: { mode: 'create'
   const [photo, setPhoto] = useState<File | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
 
+  /** 入力途中の印を付ける */
   const touch = () => setDirty(true);
 
+  /** 入力チェックのうえ確認して保存する */
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     const found = validatePerson({ name, kana, isDirector, isActor, profile });
@@ -63,6 +65,7 @@ export default function PersonForm({ mode, personId, initial }: { mode: 'create'
     });
   };
 
+  /** 確認のうえ人物を削除する */
   const onDelete = async () => {
     startTransition(async () => {
       // 映画にひも付いていれば確認せず E0052、推し登録があれば W0053 を足して確認する

@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useEffect } from 'react';
+import Link from 'next/link';
 import shared from '@/styles/shared.module.css';
 
 const ALL_LETTERS = ['a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','r','s','t','u','v'];
@@ -19,6 +20,7 @@ interface Carousel3DProps {
   hasInfoPanel?: boolean;
 }
 
+/** 作品の3D カルーセル */
 export default function Carousel3D({ movies, itemCount = 18, hasInfoPanel = false }: Carousel3DProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const letters = ALL_LETTERS.slice(0, itemCount);
@@ -38,7 +40,10 @@ export default function Carousel3D({ movies, itemCount = 18, hasInfoPanel = fals
     const step = 360 / items.length;
     const movieData = items.map((_, i) => movies[i % movies.length]);
     const infoPanel = hasInfoPanel ? wrapper.querySelector<HTMLElement>('.carousel-info') : null;
+    // ポスターは、カルーセルが画面に近づいてから読み込む
+    let postersReady = false;
 
+    /** 角度を -180〜180 度にそろえる */
     function normalizeAngle(a: number) {
       let v = ((a + 180) % 360) - 180;
       if (v > 180) v -= 360;
@@ -46,10 +51,12 @@ export default function Carousel3D({ movies, itemCount = 18, hasInfoPanel = fals
       return v;
     }
 
+    /** 文字列を n 文字で切り詰める */
     function truncateText(s: string, n: number) {
       return s.length > n ? s.slice(0, n - 1) + '…' : s;
     }
 
+    /** 回転角に合わせて各カードの位置を更新する */
     function updateItems() {
       let centerIndex = 0;
       let smallest = Infinity;
@@ -65,7 +72,7 @@ export default function Carousel3D({ movies, itemCount = 18, hasInfoPanel = fals
         item.style.pointerEvents = shouldShow ? 'auto' : 'none';
 
         const m = movieData[index];
-        if (m?.poster) {
+        if (m?.poster && postersReady) {
           item.style.backgroundImage    = `url('${m.poster}')`;
           item.style.backgroundSize     = 'cover';
           item.style.backgroundPosition = 'center';
@@ -94,18 +101,11 @@ export default function Carousel3D({ movies, itemCount = 18, hasInfoPanel = fals
       item.addEventListener('click', () => {
         const m = movieData[index];
         if (!m) return;
-        try {
-          const booking = JSON.parse(localStorage.getItem('hal_booking') || '{}');
-          booking.movieId    = m.id;
-          booking.movieTitle = m.title;
-          booking.poster     = m.poster || '';
-          booking.category   = m.category || '';
-          localStorage.setItem('hal_booking', JSON.stringify(booking));
-        } catch { /* ignore */ }
         window.location.href = `/movies/${m.id}`;
       });
     });
 
+    /** カルーセルを1つ回す */
     function rotate(dir: 'n' | 'p') {
       currdeg += dir === 'n' ? -step : step;
       carousel!.style.transform = `rotateY(${currdeg}deg)`;
@@ -114,7 +114,20 @@ export default function Carousel3D({ movies, itemCount = 18, hasInfoPanel = fals
 
     updateItems();
 
+    const posterObserver = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        postersReady = true;
+        updateItems();
+        posterObserver.disconnect();
+      },
+      { rootMargin: '300px' },
+    );
+    posterObserver.observe(wrapper);
+
+    /** 次へ回す */
     const nextHandler = () => rotate('n');
+    /** 前へ回す */
     const prevHandler = () => rotate('p');
     nextBtn.addEventListener('click', nextHandler);
     prevBtn.addEventListener('click', prevHandler);
@@ -124,6 +137,7 @@ export default function Carousel3D({ movies, itemCount = 18, hasInfoPanel = fals
       nextBtn.removeEventListener('click', nextHandler);
       prevBtn.removeEventListener('click', prevHandler);
       clearInterval(timer);
+      posterObserver.disconnect();
     };
   }, [movies, hasInfoPanel]);
 
@@ -138,8 +152,8 @@ export default function Carousel3D({ movies, itemCount = 18, hasInfoPanel = fals
             <h3 className="card__title">映画タイトル</h3>
             <p className="card__short">映画の概要がここに表示されます。</p>
             <div style={{ display: 'flex', gap: '10px', marginTop: 'auto', paddingTop: '14px' }}>
-              <a className={`${shared.btn} ${shared.btnSolid}`} href="/reserve" style={{ flex: 1, fontSize: '12px', padding: '10px 14px' }}>チケット購入について</a>
-              <a className={`${shared.btn} ${shared.btnOutline}`} href="/movies" style={{ flex: 1, fontSize: '12px', padding: '10px 14px' }}>詳細を見る</a>
+              <Link className={`${shared.btn} ${shared.btnSolid}`} href="/reserve" style={{ flex: 1, fontSize: '12px', padding: '10px 14px' }}>チケット購入について</Link>
+              <Link className={`${shared.btn} ${shared.btnOutline}`} href="/movies" style={{ flex: 1, fontSize: '12px', padding: '10px 14px' }}>詳細を見る</Link>
             </div>
           </div>
           <div className="container">

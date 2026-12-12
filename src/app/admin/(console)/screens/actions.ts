@@ -13,11 +13,7 @@ import { MAX_PREVIEW_AREAS, validateScreen } from './validation';
 
 const PREVIEW_MAX_BYTES = 5 * 1024 * 1024;
 
-/**
- * 12 スクリーン編集の保存（運営管理者のみ）。
- * 状態と、視点プレビュー（エリア名＋画像、最大10件）を入れ替えて保存する。
- * フォームの項目：status、areaCount、行ごとに name_i・url_i（登録済みの画像）・file_i（新しい画像）
- */
+/** 12 スクリーンの状態と視点プレビューを保存する（運営管理者のみ） */
 export async function updateScreen(idText: string, fd: FormData): Promise<ActionResult> {
   await requireAdminAction({ adminOnly: true });
   if (!/^\d+$/.test(idText)) return { errors: { [FORM_ERROR]: msg('E0006') } };

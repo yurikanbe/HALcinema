@@ -1,38 +1,33 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState, useTransition } from 'react';
+import { updateNotificationSetting, type NotificationSettingKey } from '@/app/mypage/notifications/actions';
 import s from './NotificationToggles.module.css';
 
-interface Settings {
-  remind: boolean;
-  campaign: boolean;
-}
+export type NotificationSettings = Record<NotificationSettingKey, boolean>;
 
-const DEFAULT_SETTINGS: Settings = { remind: true, campaign: true };
-const STORAGE_KEY = 'hal_notify_settings';
-
-const ITEMS: { key: keyof Settings; title: string; desc: string }[] = [
-  { key: 'remind', title: '上映開始リマインド', desc: '当日の開場・上映開始前に通知します' },
-  { key: 'campaign', title: 'キャンペーン情報', desc: '限定特典やキャンペーンのお知らせ' },
+const ITEMS: { key: NotificationSettingKey; title: string; desc: string }[] = [
+  { key: 'campaignNotify', title: 'お知らせ・キャンペーンのメール', desc: '劇場からのお知らせや限定特典をメールでもお届けします' },
+  { key: 'seatMoveNotify', title: '座席交換リクエストのメール', desc: '交換リクエストが届いたときと、その結果をメールでもお知らせします' },
 ];
 
-export default function NotificationToggles() {
-  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+/** 通知メールの受け取り設定（切り替えるとすぐ保存する） */
+export default function NotificationToggles({ initial }: { initial: NotificationSettings }) {
+  const [settings, setSettings] = useState(initial);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
 
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) setSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(stored) });
-    } catch {
-      // ignore malformed local storage data
-    }
-  }, []);
-
-  const toggle = (key: keyof Settings) => {
-    setSettings((prev) => {
-      const next = { ...prev, [key]: !prev[key] };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      return next;
+  /** 設定を1つ切り替えて保存する（失敗したら元に戻す） */
+  const toggle = (key: NotificationSettingKey) => {
+    const next = !settings[key];
+    setSettings((prev) => ({ ...prev, [key]: next }));
+    setError(null);
+    startTransition(async () => {
+      const result = await updateNotificationSetting(key, next).catch(() => ({ ok: false }));
+      if (!result.ok) {
+        setSettings((prev) => ({ ...prev, [key]: !next }));
+        setError('設定を保存できませんでした。時間をおいてもう一度お試しください。');
+      }
     });
   };
 
@@ -50,16 +45,22 @@ export default function NotificationToggles() {
                 type="checkbox"
                 checked={settings[item.key]}
                 onChange={() => toggle(item.key)}
+                disabled={pending}
                 className={s.toggleInput}
               />
               <span className={s.toggleTrack}>
                 <span className={s.toggleThumb} />
               </span>
-              <span className={s.toggleText}>通知を受け取る</span>
+              <span className={s.toggleText}>メールで受け取る</span>
             </label>
           </div>
         ))}
       </div>
+      {error && (
+        <p className={s.error} role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

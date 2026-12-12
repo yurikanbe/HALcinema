@@ -1,10 +1,11 @@
 import { prisma } from '@/lib/prisma';
 import { asBigIntId } from '@/lib/api/bookingPayload';
-import { jsonError, jsonOk } from '@/lib/api/response';
+import { jsonError, jsonOk, withInvalidId } from '@/lib/api/response';
 import { getSessionUser } from '@/lib/api/session';
-import { ensureAfterMovieNotifications } from '@/lib/api/afterMovieNotify';
+import { loadNotifications } from '@/lib/account/notifications';
 
-export async function GET(request: Request) {
+/** 通知の一覧を返す */
+export const GET = withInvalidId(async (request: Request) => {
   const sessionUser = await getSessionUser();
   if (!sessionUser) {
     return jsonError('通知の確認にはログインが必要です', 401);
@@ -13,37 +14,16 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const simulateBookingIdParam = searchParams.get('simulateBookingId');
 
-  await ensureAfterMovieNotifications({
-    userId: sessionUser.id,
-    simulateBookingId: simulateBookingIdParam
-      ? asBigIntId(simulateBookingIdParam, 'simulateBookingId')
-      : undefined,
-  });
+  return jsonOk(
+    await loadNotifications(
+      sessionUser.id,
+      simulateBookingIdParam ? asBigIntId(simulateBookingIdParam, 'simulateBookingId') : undefined,
+    ),
+  );
+});
 
-  const notifications = await prisma.userNotification.findMany({
-    where: { userId: sessionUser.id },
-    orderBy: { createdAt: 'desc' },
-    take: 40,
-  });
-
-  const unreadCount = notifications.filter((item) => !item.readAt).length;
-
-  return jsonOk({
-    unreadCount,
-    notifications: notifications.map((item) => ({
-      id: item.id.toString(),
-      kind: item.kind,
-      title: item.title,
-      body: item.body,
-      href: item.href,
-      readAt: item.readAt?.toISOString() ?? null,
-      createdAt: item.createdAt.toISOString(),
-      bookingId: item.bookingId?.toString() ?? null,
-    })),
-  });
-}
-
-export async function PATCH(request: Request) {
+/** 通知を既読にする */
+export const PATCH = withInvalidId(async (request: Request) => {
   const sessionUser = await getSessionUser();
   if (!sessionUser) {
     return jsonError('ログインが必要です', 401);
@@ -53,7 +33,7 @@ export async function PATCH(request: Request) {
   try {
     payload = await request.json();
   } catch {
-    return jsonError('Request body must be JSON', 400);
+    return jsonError('リクエストの形式が正しくありません', 400);
   }
 
   const now = new Date();
@@ -67,7 +47,7 @@ export async function PATCH(request: Request) {
   }
 
   if (!payload.id) {
-    return jsonError('id or markAllRead is required', 400);
+    return jsonError('通知の指定が正しくありません', 400);
   }
 
   const id = asBigIntId(payload.id, 'id');
@@ -80,4 +60,4 @@ export async function PATCH(request: Request) {
   }
 
   return jsonOk({ ok: true });
-}
+});

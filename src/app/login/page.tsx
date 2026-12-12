@@ -7,12 +7,25 @@ export const metadata: Metadata = {
   title: 'HAL CINEMA | ログイン',
 };
 
+/** ログインページ */
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ callbackUrl?: string }>;
+  searchParams: Promise<{ callbackUrl?: string; reset?: string; verified?: string; changed?: string }>;
 }) {
-  const { callbackUrl } = await searchParams;
+  const { callbackUrl, reset, verified, changed } = await searchParams;
+  const notice =
+    reset === 'done' || changed === '1'
+      ? 'パスワードを変更しました。新しいパスワードでログインしてください。'
+      : verified === 'ok'
+        ? 'メールアドレスの確認が完了しました。ログインしてください。'
+        : undefined;
+  const verifyError =
+    verified === 'expired'
+      ? '確認リンクの有効期限が切れています。ログインすると、確認メールを送り直せます。'
+      : verified === 'invalid'
+        ? '確認リンクが正しくないか、すでに使われています。確認が済んでいればそのままログインできます。'
+        : undefined;
 
   return (
     <>
@@ -23,7 +36,7 @@ export default async function LoginPage({
       </section>
 
       <section className={`${shared.section} ${s.section}`}>
-        <LoginForm callbackUrl={callbackUrl} />
+        <LoginForm callbackUrl={callbackUrl} notice={notice} initialError={verifyError} />
       </section>
     </>
   );

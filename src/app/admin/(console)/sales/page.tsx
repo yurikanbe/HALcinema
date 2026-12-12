@@ -29,6 +29,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const tooLong = !error && daysBetween(period.from, period.to) > MAX_DAYS;
   const summary = !error && !tooLong ? await getSalesSummary(period.from, period.to) : null;
 
+  /** 期間を指定した売上画面のリンク先 */
   const query = (from: string, to: string) => `${adminRoutes.sales()}?from=${from}&to=${to}`;
   const top10 = summary?.byMovie.slice(0, 10) ?? [];
 
@@ -164,6 +165,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   );
 }
 
+/** KPI を1つ表示する */
 function Kpi({ label, value }: { label: string; value: string }) {
   return (
     <div className="adm-kpi">

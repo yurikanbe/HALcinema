@@ -4,11 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import styles from './schedules.module.css';
 
-/**
- * 週カレンダーの上映枠。
- * 今日以降の枠は上映スケジュール編集へ移動する。過去の枠は編集に進まず、押すと
- * ポップアップ（作品名・時間・予約率）を出す（閲覧のみ）。
- */
+/** 週カレンダーの上映枠（過去の枠は閲覧のみ） */
 export default function ScheduleBlock({
   href,
   past,

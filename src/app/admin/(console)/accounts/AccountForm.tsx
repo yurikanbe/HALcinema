@@ -19,11 +19,13 @@ export default function AccountForm({ mode, accountId, initial }: { mode: 'creat
   const [v, setV] = useState<AccountInput>(initial);
   const [errors, setErrors] = useState<FieldErrors>({});
 
+  /** 入力値を1項目更新する */
   const set = (key: keyof AccountInput, value: string) => {
     setV((prev) => ({ ...prev, [key]: value }));
     setDirty(true);
   };
 
+  /** 入力チェックのうえ確認して保存する */
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     const found = validateAccount(v, mode === 'create');

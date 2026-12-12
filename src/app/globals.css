@@ -1,11 +1,6 @@
-/* ═══════════════════════════════════════════════════════════
-   HAL CINEMA – Global Stylesheet
-   Contains: CSS vars, parallax layers, base reset, carousel
-   All other styles live in *.module.css files.
-   ═══════════════════════════════════════════════════════════ */
+/* 全体のスタイル（CSS 変数・背景・リセット） */
 
 /* ── Google Fonts ───────────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@400;600;700&family=Barlow+Condensed:wght@400;500;600&display=swap');
 
 /* ── CSS Variables ──────────────────────────────────────── */
 :root {
@@ -15,6 +10,7 @@
   --ink-700: #12305f;
   --ink-600: #4c5e7f;
   --ink-500: #1b4a8a;
+  --gold-700: #86672a; /* 明るい背景の上の文字用 */
   --gold-600: #a8823a;
   --gold-500: #c8a45b;
   --gold-300: #e3c788;
@@ -108,7 +104,7 @@ html {
 
 body {
   margin: 0;
-  font-family: "Zen Old Mincho", serif;
+  font-family: var(--font-mincho), serif;
   color: var(--ink-900);
   position: relative;
   overflow-x: hidden;
@@ -632,92 +628,74 @@ body::after {
 
 .item.a {
   transform: rotateY(0deg) translateZ(var(--carousel-depth)) scale(0.42);
-  background-image: url("/images/thumbnail/thumb1.jpg");
 }
 
 .item.b {
   transform: rotateY(20deg) translateZ(var(--carousel-depth)) scale(0.42);
-  background-image: url("/images/thumbnail/thumb2.jpg");
 }
 
 .item.c {
   transform: rotateY(40deg) translateZ(var(--carousel-depth)) scale(0.42);
-  background-image: url("/images/thumbnail/thumb3.jpg");
 }
 
 .item.d {
   transform: rotateY(60deg) translateZ(var(--carousel-depth)) scale(0.42);
-  background-image: url("/images/thumbnail/thumb4.jpg");
 }
 
 .item.e {
   transform: rotateY(80deg) translateZ(var(--carousel-depth)) scale(0.42);
-  background-image: url("/images/thumbnail/thumb5.jpg");
 }
 
 .item.f {
   transform: rotateY(100deg) translateZ(var(--carousel-depth)) scale(0.42);
-  background-image: url("/images/thumbnail/thumb1.jpg");
 }
 
 .item.g {
   transform: rotateY(120deg) translateZ(var(--carousel-depth)) scale(0.42);
-  background-image: url("/images/thumbnail/thumb2.jpg");
 }
 
 .item.h {
   transform: rotateY(140deg) translateZ(var(--carousel-depth)) scale(0.42);
-  background-image: url("/images/thumbnail/thumb3.jpg");
 }
 
 .item.i {
   transform: rotateY(160deg) translateZ(var(--carousel-depth)) scale(0.42);
-  background-image: url("/images/thumbnail/thumb4.jpg");
 }
 
 .item.j {
   transform: rotateY(180deg) translateZ(var(--carousel-depth)) scale(0.42);
-  background-image: url("/images/thumbnail/thumb5.jpg");
 }
 
 .item.k {
   transform: rotateY(200deg) translateZ(var(--carousel-depth)) scale(0.42);
-  background-image: url("/images/thumbnail/thumb1.jpg");
 }
 
 .item.l {
   transform: rotateY(220deg) translateZ(var(--carousel-depth)) scale(0.42);
-  background-image: url("/images/thumbnail/thumb2.jpg");
 }
 
 .item.m {
   transform: rotateY(240deg) translateZ(var(--carousel-depth)) scale(0.42);
-  background-image: url("/images/thumbnail/thumb3.jpg");
 }
 
 .item.n {
   transform: rotateY(260deg) translateZ(var(--carousel-depth)) scale(0.42);
-  background-image: url("/images/thumbnail/thumb4.jpg");
 }
 
 .item.o {
   transform: rotateY(280deg) translateZ(var(--carousel-depth)) scale(0.42);
-  background-image: url("/images/thumbnail/thumb5.jpg");
 }
 
 .item.p {
   transform: rotateY(300deg) translateZ(var(--carousel-depth)) scale(0.42);
-  background-image: url("/images/thumbnail/thumb1.jpg");
 }
 
 .item.q {
   transform: rotateY(320deg) translateZ(var(--carousel-depth)) scale(0.42);
-  background-image: url("/images/thumbnail/thumb2.jpg");
 }
 
 .item.r {
   transform: rotateY(340deg) translateZ(var(--carousel-depth)) scale(0.42);
-  background-image: url("/images/thumbnail/thumb3.jpg");
 }
 
 /* Movies page carousel – 22 items */
@@ -740,112 +718,90 @@ body::after {
 
 #top-carousel .item.a {
   transform: rotateY(0deg) translateZ(var(--carousel-depth)) scale(0.419);
-  background-image: url("/images/thumbnail/thumb1.jpg");
 }
 
 #top-carousel .item.b {
   transform: rotateY(16.36deg) translateZ(var(--carousel-depth)) scale(0.419);
-  background-image: url("/images/thumbnail/thumb2.jpg");
 }
 
 #top-carousel .item.c {
   transform: rotateY(32.73deg) translateZ(var(--carousel-depth)) scale(0.419);
-  background-image: url("/images/thumbnail/thumb3.jpg");
 }
 
 #top-carousel .item.d {
   transform: rotateY(49.09deg) translateZ(var(--carousel-depth)) scale(0.419);
-  background-image: url("/images/thumbnail/thumb4.jpg");
 }
 
 #top-carousel .item.e {
   transform: rotateY(65.45deg) translateZ(var(--carousel-depth)) scale(0.419);
-  background-image: url("/images/thumbnail/thumb5.jpg");
 }
 
 #top-carousel .item.f {
   transform: rotateY(81.82deg) translateZ(var(--carousel-depth)) scale(0.419);
-  background-image: url("/images/thumbnail/thumb1.jpg");
 }
 
 #top-carousel .item.g {
   transform: rotateY(98.18deg) translateZ(var(--carousel-depth)) scale(0.419);
-  background-image: url("/images/thumbnail/thumb2.jpg");
 }
 
 #top-carousel .item.h {
   transform: rotateY(114.55deg) translateZ(var(--carousel-depth)) scale(0.419);
-  background-image: url("/images/thumbnail/thumb3.jpg");
 }
 
 #top-carousel .item.i {
   transform: rotateY(130.91deg) translateZ(var(--carousel-depth)) scale(0.419);
-  background-image: url("/images/thumbnail/thumb4.jpg");
 }
 
 #top-carousel .item.j {
   transform: rotateY(147.27deg) translateZ(var(--carousel-depth)) scale(0.419);
-  background-image: url("/images/thumbnail/thumb5.jpg");
 }
 
 #top-carousel .item.k {
   transform: rotateY(163.64deg) translateZ(var(--carousel-depth)) scale(0.419);
-  background-image: url("/images/thumbnail/thumb1.jpg");
 }
 
 #top-carousel .item.l {
   transform: rotateY(180deg) translateZ(var(--carousel-depth)) scale(0.419);
-  background-image: url("/images/thumbnail/thumb2.jpg");
 }
 
 #top-carousel .item.m {
   transform: rotateY(196.36deg) translateZ(var(--carousel-depth)) scale(0.419);
-  background-image: url("/images/thumbnail/thumb3.jpg");
 }
 
 #top-carousel .item.n {
   transform: rotateY(212.73deg) translateZ(var(--carousel-depth)) scale(0.419);
-  background-image: url("/images/thumbnail/thumb4.jpg");
 }
 
 #top-carousel .item.o {
   transform: rotateY(229.09deg) translateZ(var(--carousel-depth)) scale(0.419);
-  background-image: url("/images/thumbnail/thumb5.jpg");
 }
 
 #top-carousel .item.p {
   transform: rotateY(245.45deg) translateZ(var(--carousel-depth)) scale(0.419);
-  background-image: url("/images/thumbnail/thumb1.jpg");
 }
 
 #top-carousel .item.q {
   transform: rotateY(261.82deg) translateZ(var(--carousel-depth)) scale(0.419);
-  background-image: url("/images/thumbnail/thumb2.jpg");
 }
 
 #top-carousel .item.r {
   transform: rotateY(278.18deg) translateZ(var(--carousel-depth)) scale(0.419);
-  background-image: url("/images/thumbnail/thumb3.jpg");
 }
 
 #top-carousel .item.s {
   transform: rotateY(294.55deg) translateZ(var(--carousel-depth)) scale(0.419);
-  background-image: url("/images/thumbnail/thumb4.jpg");
 }
 
 #top-carousel .item.t {
   transform: rotateY(310.91deg) translateZ(var(--carousel-depth)) scale(0.419);
-  background-image: url("/images/thumbnail/thumb5.jpg");
 }
 
 #top-carousel .item.u {
   transform: rotateY(327.27deg) translateZ(var(--carousel-depth)) scale(0.419);
-  background-image: url("/images/thumbnail/thumb1.jpg");
 }
 
 #top-carousel .item.v {
   transform: rotateY(343.64deg) translateZ(var(--carousel-depth)) scale(0.419);
-  background-image: url("/images/thumbnail/thumb2.jpg");
 }
 
 #top-carousel .next {
@@ -888,12 +844,12 @@ body::after {
 
 .next {
   right: -1rem;
-  background-image: url("/images/right.png");
+  background-image: url("/images/right.webp");
 }
 
 .prev {
   left: -1rem;
-  background-image: url("/images/left.png");
+  background-image: url("/images/left.webp");
 }
 
 .carousel__badge {

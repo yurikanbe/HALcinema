@@ -1,26 +1,9 @@
 import { prisma } from '@/lib/prisma';
 import { jsonError, jsonOk } from '@/lib/api/response';
 import { getSessionUser } from '@/lib/api/session';
-import { DEV_DEMO_ACCOUNTS, DEV_DEMO_PASSWORD, isDevToolsEnabled } from '@/lib/devTools';
-import { ensureDemoUsers } from '@/lib/devDemoUsers';
-
-function formatTime(date: Date): string {
-  return new Intl.DateTimeFormat('ja-JP', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-    timeZone: 'Asia/Tokyo',
-  }).format(date);
-}
-
-function formatIsoDate(date: Date): string {
-  return new Intl.DateTimeFormat('sv-SE', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    timeZone: 'Asia/Tokyo',
-  }).format(date);
-}
+import { DEV_DEMO_ACCOUNTS, DEV_DEMO_PASSWORD } from '@/lib/dev/tools';
+import { canUseDevTools, ensureDemoUsers } from '@/lib/dev/demoUsers';
+import { formatJstIsoDate, formatJstTime } from '@/lib/jstDate';
 
 const THEATER_ID_BY_NAME: Record<string, string> = {
   'Starry Theater': 'starry',
@@ -34,9 +17,10 @@ const FORMAT_LABEL: Record<string, string> = {
   ORIGINAL: 'オリジナル',
 };
 
+/** 開発用：デモの状態を返す */
 export async function GET() {
-  if (!isDevToolsEnabled()) {
-    return jsonError('Not found', 404);
+  if (!(await canUseDevTools())) {
+    return jsonError('見つかりません', 404);
   }
 
   await ensureDemoUsers();
@@ -70,6 +54,20 @@ export async function GET() {
     },
   });
 
+  // 上映終了デモに使う、ログイン中の会員の決済済み予約（上映済みも含む）
+  const afterDemoBookings = sessionUser
+    ? await prisma.booking.findMany({
+        where: { userId: sessionUser.id, status: 'CONFIRMED', isSecondMovie: false },
+        orderBy: { screening: { startTime: 'desc' } },
+        take: 6,
+        select: {
+          id: true,
+          screening: { select: { startTime: true, movie: { select: { titleJa: true } } } },
+          bookingSeats: { select: { seat: { select: { rowLabel: true, seatNumber: true } } } },
+        },
+      })
+    : [];
+
   const screenings = await prisma.screening.findMany({
     where: { status: 'SCHEDULED', startTime: { gt: now } },
     orderBy: { startTime: 'asc' },
@@ -102,11 +100,17 @@ export async function GET() {
         pendingIncoming: booking.targetedSeatMoves.length,
       })),
     })),
+    afterDemoBookings: afterDemoBookings.map((booking) => ({
+      id: booking.id.toString(),
+      movieTitle: booking.screening.movie.titleJa,
+      startTime: `${formatJstIsoDate(booking.screening.startTime)} ${formatJstTime(booking.screening.startTime)}`,
+      seats: booking.bookingSeats.map(({ seat }) => `${seat.rowLabel}${seat.seatNumber}`),
+    })),
     screenings: screenings.map((screening) => {
       const theaterName = screening.screen.theater?.name ?? '';
       const theaterId = THEATER_ID_BY_NAME[theaterName] ?? 'starry';
-      const date = formatIsoDate(screening.startTime);
-      const time = formatTime(screening.startTime);
+      const date = formatJstIsoDate(screening.startTime);
+      const time = formatJstTime(screening.startTime);
       const format = FORMAT_LABEL[screening.format] ?? screening.format;
 
       return {
@@ -125,9 +129,10 @@ export async function GET() {
   });
 }
 
+/** 開発用：デモ会員を作り直す */
 export async function POST() {
-  if (!isDevToolsEnabled()) {
-    return jsonError('Not found', 404);
+  if (!(await canUseDevTools())) {
+    return jsonError('見つかりません', 404);
   }
 
   await ensureDemoUsers(prisma, { resetPassword: true });

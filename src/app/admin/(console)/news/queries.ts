@@ -82,6 +82,7 @@ export async function getAnnouncement(idText: string) {
   };
 }
 
+/** 推しクリエイター選択用の人物一覧 */
 export async function listCreatorsForSelect(): Promise<{ id: string; name: string }[]> {
   const rows = await prisma.creator.findMany({
     orderBy: [{ nameKana: { sort: 'asc', nulls: 'last' } }, { id: 'asc' }],

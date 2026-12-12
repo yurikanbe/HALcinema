@@ -22,10 +22,7 @@ export interface ScheduleFormInitial {
   time: string;
 }
 
-/**
- * 09 上映スケジュール登録・10 上映スケジュール編集で共通のフォーム。
- * 編集のときは、予約済みの座席がある枠では映画・スクリーン・上映日・開始時刻を変えられず（I0036）、中止だけできる。
- */
+/** 09 登録・10 編集で共通のフォーム（予約済みの枠は中止のみ） */
 export default function ScheduleForm({
   mode,
   screeningId,
@@ -63,11 +60,13 @@ export default function ScheduleForm({
   const locked = mode === 'edit' && reservedSeats > 0;
   const readOnly = cancelled;
   const movie = movies.find((m) => m.id === movieId);
+  /** 入力途中の印を付ける */
   const touch = () => setDirty(true);
 
   // 選べるスクリーンは稼働中のみ（編集では、いま登録されているスクリーンも残す）
   const screenChoices = useMemo(() => screens.filter((s) => s.status === 'ACTIVE' || s.id === initial.screenId), [screens, initial.screenId]);
 
+  /** 入力チェックのうえ確認して保存する */
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     const input = { movieId, screenId, date, time, bulk, endDate, weekdays };
@@ -89,6 +88,7 @@ export default function ScheduleForm({
     });
   };
 
+  /** 確認のうえ上映を中止する */
   const onCancelScreening = async () => {
     if (!(await confirm(msg('W0037', reservedBookingCount), { danger: true, okLabel: '中止する' }))) return;
     setDirty(false);
@@ -98,6 +98,7 @@ export default function ScheduleForm({
     });
   };
 
+  /** 曜日の選択を切り替える */
   const toggleWeekday = (d: number, checked: boolean) => {
     setWeekdays(checked ? [...weekdays, d] : weekdays.filter((x) => x !== d));
     touch();

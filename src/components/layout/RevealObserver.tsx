@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 
+/** 画面に入った要素をふわっと表示する */
 export default function RevealObserver() {
   const pathname = usePathname();
 

@@ -1,7 +1,4 @@
-/**
- * 入力チェック（画面設計書の「項目チェック」シートに対応）
- * クライアントとサーバーの両方で同じ関数を使う。
- */
+/** 入力チェック（クライアントとサーバーで共通） */
 import { msg } from './messages';
 
 export type FieldErrors = Record<string, string>;
@@ -15,6 +12,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const YOUTUBE_RE = /^https:\/\/(www\.|m\.)?(youtube\.com\/(watch\?v=|embed\/|shorts\/)|youtu\.be\/)[\w-]{11}([?&#].*)?$/;
 const HIRAGANA_RE = /^[ぁ-ゖー\s　・]+$/;
 
+/** メールアドレスの形式か */
 export function isEmail(value: string) {
   return EMAIL_RE.test(value);
 }
@@ -24,13 +22,12 @@ export function isStrongPassword(value: string) {
   return value.length >= 8 && /[A-Za-z]/.test(value) && /\d/.test(value);
 }
 
+/** 受け付ける画像（形式・サイズ）か */
 export function isAcceptedImage(file: { type: string; size: number }, maxBytes: number) {
   return IMAGE_TYPES.includes(file.type) && file.size <= maxBytes;
 }
 
-// ─────────────────────────────────────────
 // 映画登録・映画編集
-// ─────────────────────────────────────────
 
 export interface MovieInput {
   title: string;
@@ -43,9 +40,12 @@ export interface MovieInput {
   synopsis: string;
   trailerUrl: string;
   isPublic: string; // 'true' | 'false'
+  theaterTypes: string[]; // 上映するシアター（自動編成に使う）
+  screeningEndDate: string; // 上映終了日。空なら終了日なし
   hasPoster: boolean; // 新しい画像を選んだ、または登録済み画像がある
 }
 
+/** 映画の入力チェック */
 export function validateMovie(input: MovieInput): FieldErrors {
   const e: FieldErrors = {};
   const required: [keyof MovieInput, string, boolean][] = [
@@ -72,12 +72,13 @@ export function validateMovie(input: MovieInput): FieldErrors {
   }
   if (input.trailerUrl.trim() && !YOUTUBE_RE.test(input.trailerUrl.trim())) e.trailerUrl = msg('E0003', '予告編URL');
   if (input.castIds.length > MAX_CAST) e.castIds = msg('E0021', MAX_CAST);
+  if (input.screeningEndDate && input.releaseDate && input.screeningEndDate < input.releaseDate) {
+    e.screeningEndDate = msg('E0035');
+  }
   return e;
 }
 
-// ─────────────────────────────────────────
 // 人物登録・編集
-// ─────────────────────────────────────────
 
 export interface PersonInput {
   name: string;
@@ -87,6 +88,7 @@ export interface PersonInput {
   profile: string;
 }
 
+/** 人物の入力チェック */
 export function validatePerson(input: PersonInput): FieldErrors {
   const e: FieldErrors = {};
   if (!input.name.trim()) e.name = msg('E0001', '名前');

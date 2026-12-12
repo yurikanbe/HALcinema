@@ -1,5 +1,6 @@
 import { readUpload } from '@/lib/admin/uploads';
 
+/** アップロードした画像を返す */
 export async function GET(_req: Request, { params }: { params: Promise<{ path: string[] }> }) {
   const { path } = await params;
   const file = await readUpload(path);

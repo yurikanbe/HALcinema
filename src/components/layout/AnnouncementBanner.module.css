@@ -9,6 +9,19 @@
   animation: bannerIn 0.3s ease;
 }
 
+/* トップページではヒーローの上に重ね、背景を透かしてぼかす */
+.overlay {
+  position: absolute;
+  top: var(--nav-height, 0px);
+  left: 0;
+  right: 0;
+  z-index: 5;
+  background: rgba(7, 18, 34, 0.32);
+  border-bottom-color: rgba(200, 164, 91, 0.18);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
 @keyframes bannerIn {
   from { opacity: 0; transform: translateY(-100%); }
   to   { opacity: 1; transform: translateY(0); }

@@ -156,11 +156,13 @@ const FAQ_ITEMS: FaqItem[] = [
   },
 ];
 
+/** よくある質問とお問い合わせフォーム */
 export default function FaqClient() {
   const [activeCategory, setActiveCategory] = useState('all');
   const [openIds, setOpenIds] = useState<Set<string>>(new Set());
   const [submitted, setSubmitted] = useState(false);
 
+  /** 質問の開閉を切り替える */
   function toggleFaq(id: string) {
     setOpenIds(prev => {
       const next = new Set(prev);
@@ -183,11 +185,13 @@ export default function FaqClient() {
     return FAQ_ITEMS.filter(item => item.category === activeCategory);
   }, [activeCategory]);
 
+  /** お問い合わせの入力値を更新する */
   function handleInputChange(event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
     const { name, value } = event.target;
     setFormValues(prev => ({ ...prev, [name]: value }));
   }
 
+  /** お問い合わせを送信する */
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!formValues.name || !formValues.email || !formValues.message) {

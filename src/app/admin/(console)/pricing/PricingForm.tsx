@@ -12,10 +12,20 @@ import { adminRoutes } from '@/lib/admin/routes';
 import type { FieldErrors } from '@/lib/admin/validation';
 import { FORM_ERROR } from '../movies/shared';
 import { updatePriceSettings } from './actions';
-import { PRICE_FIELDS, validatePrices, type PriceInput } from './validation';
+import { PRICE_FIELDS, validatePrices, type PriceInput, type PriceKey } from './validation';
 
 /** 21 料金設定のフォーム。保存は W0082 で確認し、保存後は画面に留まる（I0001） */
-export default function PricingForm({ initial, updatedAt, updatedBy }: { initial: PriceInput; updatedAt: string; updatedBy: string | null }) {
+export default function PricingForm({
+  initial,
+  defaults,
+  updatedAt,
+  updatedBy,
+}: {
+  initial: PriceInput;
+  defaults: Record<PriceKey, number>;
+  updatedAt: string;
+  updatedBy: string | null;
+}) {
   const confirm = useConfirm();
   const { setDirty } = useUnsavedGuard();
   const [pending, startTransition] = useTransition();
@@ -24,6 +34,19 @@ export default function PricingForm({ initial, updatedAt, updatedBy }: { initial
   const [saved, setSaved] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(updatedAt);
 
+  const isDefault = PRICE_FIELDS.every(({ key }) => values[key] === String(defaults[key]));
+
+  /** 入力欄を既定値に戻す（保存は「保存」ボタンで行う） */
+  const onResetToDefault = () => {
+    setValues(
+      Object.fromEntries(PRICE_FIELDS.map(({ key }) => [key, String(defaults[key])])) as PriceInput,
+    );
+    setErrors({});
+    setSaved(false);
+    setDirty(true);
+  };
+
+  /** 確認のうえ料金設定を保存する */
   const onSave = async () => {
     const found = validatePrices(values);
     setErrors(found);
@@ -56,13 +79,13 @@ export default function PricingForm({ initial, updatedAt, updatedBy }: { initial
       {errors[FORM_ERROR] && <Message kind="error" text={errors[FORM_ERROR]} />}
 
       <p className="adm-hint" style={{ marginBottom: 14 }}>
-        料金設定は予約サイトの料金計算には反映されません。最終更新：{formatDateTime(new Date(lastUpdated))}
+        料金設定は新しい予約から適用されます。最終更新：{formatDateTime(new Date(lastUpdated))}
         {updatedBy ? `（${updatedBy}）` : ''}
       </p>
 
       <div className="adm-form-grid adm-form-grid--2">
         {PRICE_FIELDS.map(({ key, label }) => (
-          <Field key={key} label={label} htmlFor={key} required error={errors[key]} hint="半角数字・5桁まで（円）">
+          <Field key={key} label={label} htmlFor={key} required error={errors[key]} hint={`半角数字・5桁まで（円）。既定値 ${defaults[key].toLocaleString()}円`}>
             <input
               id={key}
               className="adm-input"
@@ -81,6 +104,9 @@ export default function PricingForm({ initial, updatedAt, updatedBy }: { initial
       </div>
 
       <div className="adm-savebar">
+        <button type="button" className="adm-btn" onClick={onResetToDefault} disabled={pending || isDefault}>
+          既定値に戻す
+        </button>
         <div className="adm-actions adm-savebar__end">
           <CancelLink href={adminRoutes.dashboard()}>キャンセル</CancelLink>
           <button type="submit" className="adm-btn adm-btn--primary" disabled={pending}>

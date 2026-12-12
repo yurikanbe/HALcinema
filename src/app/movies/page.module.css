@@ -1,5 +1,6 @@
 .moviesHero {
   position: relative;
+  margin-bottom: 60px;
   background: linear-gradient(180deg, #050c1c 0%, #091628 55%, #0d1e36 100%);
   overflow: hidden;
 }

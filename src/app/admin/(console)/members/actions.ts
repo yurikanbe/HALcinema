@@ -11,10 +11,7 @@ const REASON_MAX = 200;
 
 export type MemberActionResult = { ok: true } | { ok: false; error: string };
 
-/**
- * 会員の利用停止（運営管理者のみ）。status・停止理由・停止日時を記録する。
- * 停止した会員は新しくログインできない（auth.ts の authorize）。停止理由は運営だけが見られる記録として残る。
- */
+/** 会員を利用停止にする（運営管理者のみ。理由と日時を記録） */
 export async function suspendMember(id: string, reason: string): Promise<MemberActionResult> {
   await requireAdminAction({ adminOnly: true });
   const text = String(reason ?? '').trim();

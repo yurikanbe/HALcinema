@@ -1,14 +1,15 @@
 import { prisma } from '@/lib/prisma';
 import { asBigIntId } from '@/lib/api/bookingPayload';
-import { jsonError, jsonOk } from '@/lib/api/response';
+import { jsonError, jsonOk, withInvalidId, userMessage } from '@/lib/api/response';
 import { getSessionUser } from '@/lib/api/session';
-import { refundInactiveMoveFeesForBooking } from '@/lib/api/seatMoveService';
+import { recalculateBookingTotalAmount, refundInactiveMoveFeesForBooking } from '@/lib/booking/seatMoveService';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
 }
 
-export async function DELETE(_request: Request, context: RouteContext) {
+/** 送った交換リクエストを取り消す */
+export const DELETE = withInvalidId(async (_request: Request, context: RouteContext) => {
   const sessionUser = await getSessionUser();
   if (!sessionUser) {
     return jsonError('ログインしてください', 401);
@@ -42,14 +43,18 @@ export async function DELETE(_request: Request, context: RouteContext) {
         tx,
         seatMoveRequest.requesterBookingId,
       );
+      // 未決済の仮予約からも、取り消した手数料と前払い分を外す
+      if (seatMoveRequest.requesterBookingId) {
+        await recalculateBookingTotalAmount(tx, seatMoveRequest.requesterBookingId);
+      }
 
       return { cancelled: true, refunded };
     });
 
     return jsonOk(result);
   } catch (error) {
-    const message = error instanceof Error ? error.message : '取り消しに失敗しました';
+    const message = userMessage(error, '取り消しに失敗しました');
     const status = message.includes('権限') ? 403 : message.includes('見つかりません') ? 404 : 400;
     return jsonError(message, status);
   }
-}
+});

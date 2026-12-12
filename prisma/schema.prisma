@@ -275,6 +275,8 @@ model Movie {
   posterImageUrl  String?   @map("poster_image_url") @db.VarChar(500)
   isActive        Boolean   @default(true) @map("is_active")
   releaseDate       DateTime? @map("release_date") @db.Date
+  screeningEndDate  DateTime? @map("screening_end_date") @db.Date // 上映終了日（自動編成はこの日まで）
+  theaterTypes      String[]  @default([]) @map("theater_types") // 上映するシアター（starry / abyss / cyber）
   normalPrice       Int       @default(1800) @map("normal_price")
   secondMoviePrice  Int       @default(1200) @map("second_movie_price")
   createdAt         DateTime  @default(now()) @map("created_at")
@@ -606,6 +608,7 @@ model ConcessionProduct {
   imageUrl  String?  @map("image_url") @db.VarChar(500)
   isActive  Boolean  @default(true) @map("is_active")
   sortOrder Int      @default(0) @map("sort_order")
+  soldOutAt DateTime? @map("sold_out_at") // 売り切れにした日時（null は販売中）
   createdAt DateTime @default(now()) @map("created_at")
 
   orderItems ConcessionOrderItem[]
@@ -654,6 +657,7 @@ model ConcessionOrderItem {
   productId BigInt @map("product_id")
   quantity  Int
   unitPrice Int    @map("unit_price")
+  optionLabel String? @map("option_label") @db.VarChar(300) // 選んだ味やドリンク
 
   order   ConcessionOrder   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   product ConcessionProduct @relation(fields: [productId], references: [id], onDelete: Restrict)
@@ -754,4 +758,14 @@ model PriceSetting {
   updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
 
   @@map("price_settings")
+}
+
+// 回数制限（ログイン・会員登録・ゲスト予約などの総当たり対策）。key は「用途:接続元」
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime @map("reset_at") @db.Timestamptz(3)
+
+  @@index([resetAt])
+  @@map("rate_limits")
 }

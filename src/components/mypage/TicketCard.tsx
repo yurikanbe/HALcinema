@@ -2,71 +2,15 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import type { BookingView } from '@/lib/api/bookingTypes';
+import type { BookingView } from '@/lib/booking/bookingTypes';
 import shared from '@/styles/shared.module.css';
 import s from './TicketCard.module.css';
+import { formatJstFullDate, formatJstTime } from '@/lib/jstDate';
+import TicketQr from '@/components/ui/TicketQr';
 
-function formatDateLabel(iso: string): string {
-  const days = ['日', '月', '火', '水', '木', '金', '土'];
-  const date = new Date(iso);
-  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日（${days[date.getDay()]}）`;
-}
 
-function formatTime(iso: string): string {
-  return new Intl.DateTimeFormat('ja-JP', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-    timeZone: 'Asia/Tokyo',
-  }).format(new Date(iso));
-}
-
-// 装飾目的の固定QRパターン（実際のQR生成は行わない）
-const QR_PATTERN = [
-  [1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1],
-  [1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1],
-  [1, 0, 1, 1, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 1, 1, 0, 1],
-  [1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1],
-  [1, 0, 1, 1, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 1, 0, 1],
-  [1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1],
-  [1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1],
-  [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 1, 1, 0, 1],
-  [1, 0, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0],
-  [0, 1, 0, 0, 1, 0, 1, 0, 0, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 0, 1],
-  [1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0, 0, 1, 1, 0],
-  [0, 1, 1, 0, 1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1],
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 1, 0, 0],
-  [1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1],
-  [1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0],
-  [1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1],
-  [1, 0, 1, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 0, 1, 1, 0],
-  [1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0, 1],
-  [1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1, 0, 0],
-  [1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0],
-];
-
-function TicketQr({ className }: { className?: string }) {
-  const size = QR_PATTERN.length;
-  return (
-    <svg
-      className={className}
-      viewBox={`-1 -1 ${size + 2} ${size + 2}`}
-      shapeRendering="crispEdges"
-      role="img"
-      aria-label="入場用QRコード"
-    >
-      <rect x={-1} y={-1} width={size + 2} height={size + 2} fill="white" />
-      {QR_PATTERN.flatMap((row, r) =>
-        row.map((cell, c) =>
-          cell === 1 ? <rect key={`${r}-${c}`} x={c} y={r} width={1} height={1} fill="#0a1633" /> : null,
-        ),
-      )}
-    </svg>
-  );
-}
-
-export default function TicketCard({ booking }: { booking: BookingView }) {
+/** 電子チケット（foodHref があれば館内フードの注文ボタンを出す） */
+export default function TicketCard({ booking, foodHref }: { booking: BookingView; foodHref?: string }) {
   const [isQrExpanded, setIsQrExpanded] = useState(false);
 
   return (
@@ -88,11 +32,11 @@ export default function TicketCard({ booking }: { booking: BookingView }) {
         <div className={s.details}>
           <div>
             <div className={s.detailLabel}>日付</div>
-            <div className={s.detailValue}>{formatDateLabel(booking.screening.startTime)}</div>
+            <div className={s.detailValue}>{formatJstFullDate(booking.screening.startTime)}</div>
           </div>
           <div>
             <div className={s.detailLabel}>時間</div>
-            <div className={s.detailValue}>{formatTime(booking.screening.startTime)}</div>
+            <div className={s.detailValue}>{formatJstTime(booking.screening.startTime)}</div>
           </div>
           <div>
             <div className={s.detailLabel}>座席</div>
@@ -120,11 +64,13 @@ export default function TicketCard({ booking }: { booking: BookingView }) {
       </div>
 
       <div className={s.actions}>
-        <button type="button" className={`${shared.btn} ${shared.btnSolid}`} onClick={() => setIsQrExpanded(true)}>
-          チケットを拡大
-        </button>
-        <Link href="/mypage/history" className={shared.btn}>
-          予約履歴を見る
+        {foodHref && (
+          <Link href={foodHref} className={`${shared.btn} ${shared.btnSolid} ${s.actionBtn}`}>
+            館内フードを注文する
+          </Link>
+        )}
+        <Link href="/mypage/history" className={`${shared.btn} ${s.actionBtn}`}>
+          予約履歴
         </Link>
       </div>
 
@@ -147,7 +93,7 @@ export default function TicketCard({ booking }: { booking: BookingView }) {
             </button>
             <div className={s.overlayMovie}>{booking.screening.movie.titleJa}</div>
             <div className={s.overlayDetail}>
-              {formatDateLabel(booking.screening.startTime)} {formatTime(booking.screening.startTime)}
+              {formatJstFullDate(booking.screening.startTime)} {formatJstTime(booking.screening.startTime)}
             </div>
             <div className={s.overlayDetail}>
               {booking.bookingSeats.map((seat) => `${seat.seat.rowLabel}${seat.seat.seatNumber}`).join(' ')}

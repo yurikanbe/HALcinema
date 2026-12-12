@@ -13,6 +13,7 @@ const GAP    = 12;
 const SLOT   = CARD_W + GAP; // 187px per card slot
 const ARROW  = 80;            // 40px padding × 2 for arrow buttons
 
+/** 作品の横スクロールのカルーセル */
 export default function MovieCarousel({ movies }: Props) {
   const M           = movies.length;
   const carouselRef = useRef<HTMLDivElement>(null);
@@ -27,6 +28,7 @@ export default function MovieCarousel({ movies }: Props) {
     const parent = carousel.parentElement;
     if (!parent) return;
 
+    /** 画面幅に合わせてカードの大きさを調整する */
     const fit = () => {
       const n      = Math.max(1, Math.floor((parent.clientWidth - ARROW + GAP) / SLOT));
       const trackW = n * SLOT - GAP;
@@ -38,7 +40,7 @@ export default function MovieCarousel({ movies }: Props) {
     ro.observe(parent);
     fit();
 
-    // Start at the real cards section (past the clone-start block)
+    // 複製の後ろにある本物のカードから始める
     track.scrollLeft = M * SLOT;
 
     return () => ro.disconnect();
@@ -49,6 +51,7 @@ export default function MovieCarousel({ movies }: Props) {
     const track = trackRef.current;
     if (!track) return;
 
+    /** スクロールが止まった位置のカードを選ぶ */
     const onScrollEnd = () => {
       const sl = track.scrollLeft;
       if (sl < M * SLOT)           track.scrollLeft = sl + M * SLOT;
@@ -83,7 +86,8 @@ export default function MovieCarousel({ movies }: Props) {
         tabIndex={interactive ? 0 : -1}
         aria-hidden={interactive ? undefined : true}
       >
-        <div className={shared.filmCardPoster} style={{ backgroundImage: `url('${m.poster}')` }}>
+        <div className={shared.filmCardPoster}>
+          <img className={shared.filmCardPosterImg} src={m.poster} alt="" loading="lazy" decoding="async" />
           <div className={shared.filmCardPosterOverlay} />
           <div className={shared.filmCardBadge}>{m.category}</div>
         </div>

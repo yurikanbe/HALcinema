@@ -1,19 +1,23 @@
+import { after } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { appBaseUrl } from '@/lib/appBaseUrl';
+import { notifySeatMoveRequested } from '@/lib/booking/seatMoveNotify';
 import { asBigIntId } from '@/lib/api/bookingPayload';
-import { jsonError, jsonOk } from '@/lib/api/response';
+import { jsonError, jsonOk, withInvalidId, userMessage } from '@/lib/api/response';
 import { getSessionUser } from '@/lib/api/session';
 import {
   ensureScreeningAllowsSeatMove,
   ensureTargetBookingAllowsSeatMove,
   SeatMoveGuardError,
-} from '@/lib/api/seatMoveGuards';
-import { SEAT_MOVE_CASHBACK, SEAT_MOVE_FEE } from '@/lib/api/seatMoveService';
+} from '@/lib/booking/seatMoveGuards';
+import { loadPrices } from '@/lib/booking/pricing';
 
 interface CreateSeatMoveRequestPayload {
   screeningId?: string | number;
   targetBookingSeatId?: string | number;
 }
 
+/** 交換リクエストを返却用の形にする */
 function serializeSeatMoveRequest(request: {
   id: bigint;
   status: string;
@@ -39,16 +43,17 @@ function serializeSeatMoveRequest(request: {
   };
 }
 
-export async function GET(request: Request) {
+/** 上映回で送った交換リクエストの一覧を返す */
+export const GET = withInvalidId(async (request: Request) => {
   const sessionUser = await getSessionUser();
   if (!sessionUser) {
-    return jsonError('譲渡リクエストを確認するにはログインしてください', 401);
+    return jsonError('交換リクエストを確認するにはログインしてください', 401);
   }
 
   const { searchParams } = new URL(request.url);
   const screeningIdParam = searchParams.get('screeningId');
   if (!screeningIdParam) {
-    return jsonError('screeningId is required', 400);
+    return jsonError('上映回を指定してください', 400);
   }
 
   const screeningId = asBigIntId(screeningIdParam, 'screeningId');
@@ -73,7 +78,9 @@ export async function GET(request: Request) {
       paymentStatus: 'UNPAID',
     },
     include: {
+      // 交換の承諾で受け取った席だけ（予約確定の処理中に入る、自分で選んだ席は含めない）
       bookingSeats: {
+        where: { requesterSeatMoveRequests: { some: { status: 'APPROVED' } } },
         include: { seat: true, ticketType: true },
       },
     },
@@ -109,19 +116,20 @@ export async function GET(request: Request) {
         }
       : null,
   });
-}
+});
 
-export async function POST(request: Request) {
+/** 交換リクエストを送る */
+export const POST = withInvalidId(async (request: Request) => {
   const sessionUser = await getSessionUser();
   if (!sessionUser) {
-    return jsonError('譲渡リクエストを送るにはログインしてください', 401);
+    return jsonError('交換リクエストを送るにはログインしてください', 401);
   }
 
   let payload: CreateSeatMoveRequestPayload;
   try {
     payload = await request.json();
   } catch {
-    return jsonError('Request body must be JSON', 400);
+    return jsonError('リクエストの形式が正しくありません', 400);
   }
 
   let screeningId: bigint;
@@ -130,7 +138,7 @@ export async function POST(request: Request) {
     screeningId = asBigIntId(payload.screeningId, 'screeningId');
     targetBookingSeatId = asBigIntId(payload.targetBookingSeatId, 'targetBookingSeatId');
   } catch (error) {
-    return jsonError(error instanceof Error ? error.message : 'Invalid request body', 400);
+    return jsonError(userMessage(error, 'リクエストの形式が正しくありません'), 400);
   }
 
   try {
@@ -164,43 +172,50 @@ export async function POST(request: Request) {
   }
 
   if (targetBookingSeat.booking.userId === sessionUser.id) {
-    return jsonError('ご自身の席には譲渡リクエストを送れません', 400);
+    return jsonError('ご自身の席には交換リクエストを送れません', 400);
   }
 
-  const seatTaken = await prisma.seatMoveRequest.findFirst({
-    where: { targetBookingSeatId, status: 'PENDING' },
+  // 手数料・キャッシュバックは管理画面の料金設定の値を記録する
+  const prices = await loadPrices();
+  // 同じ席への依頼が同時に届いても1件だけ通すよう、対象の席の行をロックしてから確かめて作る
+  const result = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM booking_seats WHERE id = ${targetBookingSeatId} FOR UPDATE`;
+    const pending = await tx.seatMoveRequest.findFirst({
+      where: { targetBookingSeatId, status: 'PENDING' },
+      select: { requesterUserId: true },
+    });
+    if (pending) {
+      return {
+        ok: false as const,
+        error:
+          pending.requesterUserId === sessionUser.id
+            ? 'この席への交換リクエストはすでに送信済みです'
+            : 'この席にはすでに交換リクエストが入っています',
+      };
+    }
+    const created = await tx.seatMoveRequest.create({
+      data: {
+        requesterUserId: sessionUser.id,
+        screeningId,
+        targetBookingSeatId,
+        targetBookingId: targetBookingSeat.bookingId,
+        requesterBookingId: null,
+        requesterBookingSeatId: null,
+        fee: prices.seatMoveFee,
+        cashbackAmount: prices.seatMoveCashback,
+        status: 'PENDING',
+      },
+      include: {
+        targetBookingSeat: { include: { seat: true } },
+      },
+    });
+    return { ok: true as const, created };
   });
-  if (seatTaken) {
-    return jsonError('この席にはすでに譲渡リクエストが入っています', 409);
-  }
-
-  const duplicate = await prisma.seatMoveRequest.findFirst({
-    where: {
-      requesterUserId: sessionUser.id,
-      targetBookingSeatId,
-      status: 'PENDING',
-    },
-  });
-  if (duplicate) {
-    return jsonError('この席への譲渡リクエストはすでに送信済みです', 409);
-  }
-
-  const seatMoveRequest = await prisma.seatMoveRequest.create({
-    data: {
-      requesterUserId: sessionUser.id,
-      screeningId,
-      targetBookingSeatId,
-      targetBookingId: targetBookingSeat.bookingId,
-      requesterBookingId: null,
-      requesterBookingSeatId: null,
-      fee: SEAT_MOVE_FEE,
-      cashbackAmount: SEAT_MOVE_CASHBACK,
-      status: 'PENDING',
-    },
-    include: {
-      targetBookingSeat: { include: { seat: true } },
-    },
-  });
+  if (!result.ok) return jsonError(result.error, 409);
+  const seatMoveRequest = result.created;
+  // 席の持ち主への通知は応答を返したあとに送る
+  const baseUrl = await appBaseUrl();
+  after(() => notifySeatMoveRequested(seatMoveRequest.id, baseUrl));
 
   return jsonOk({ seatMoveRequest: serializeSeatMoveRequest(seatMoveRequest) }, { status: 201 });
-}
+});

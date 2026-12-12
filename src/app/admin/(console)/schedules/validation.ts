@@ -1,7 +1,4 @@
-/**
- * 上映スケジュール登録・編集の入力チェック（クライアントとサーバーで共通）
- * 重なり（E0033・E0034）はデータが必要なので、サーバー側（actions.ts）で行う。
- */
+/** 上映スケジュール登録・編集の入力チェック（重なりはサーバー側で確認） */
 import { msg } from '@/lib/admin/messages';
 import type { FieldErrors } from '@/lib/admin/validation';
 import { isDateString, isTimeString } from './time';
@@ -27,6 +24,7 @@ export interface ScreeningCheckContext {
   checkStep?: boolean;
 }
 
+/** 上映スケジュールの入力チェック */
 export function validateScreening(input: ScreeningInput, ctx: ScreeningCheckContext): FieldErrors {
   const e: FieldErrors = {};
   if (!input.movieId) e.movieId = msg('E0001', '映画');

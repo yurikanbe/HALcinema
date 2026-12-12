@@ -9,10 +9,7 @@ export interface PickedPerson {
   name: string;
 }
 
-/**
- * 人物を検索して選ぶ入力（映画の監督・出演者）。選んだ人物は名前のチップで並ぶ。
- * 上限を超えても選べるようにしてある（超えたときのエラーは保存時の入力チェックで出す）。
- */
+/** 人物を検索して選ぶ入力（上限超過のエラーは保存時に出す） */
 export default function PersonPicker({
   as,
   value,

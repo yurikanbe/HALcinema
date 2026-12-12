@@ -74,11 +74,3 @@ export function FeatureTilesSk({ count = 3 }: { count?: number }) {
   );
 }
 
-/** 「← 一覧に戻る」などの戻るリンクの位置 */
-export function BackLinkSk({ className, w = 132 }: { className?: string; w?: number }) {
-  return (
-    <div className={className}>
-      <Bone w={w} h={12} />
-    </div>
-  );
-}

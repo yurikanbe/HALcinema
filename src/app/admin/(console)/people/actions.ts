@@ -1,9 +1,10 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { CreatorRole } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { MOVIES_CACHE_TAG } from '@/lib/movies/catalog';
 import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminAction } from '@/lib/admin/session';
@@ -11,7 +12,9 @@ import { saveImage } from '@/lib/admin/uploads';
 import { isAcceptedImage, PHOTO_MAX_BYTES, validatePerson, type FieldErrors } from '@/lib/admin/validation';
 import { FORM_ERROR, type ActionResult } from '../movies/shared';
 
+/** フォームの値を人物の入力値にする */
 function readPersonForm(fd: FormData) {
+  /** 項目の値を文字列で取り出す */
   const text = (key: string) => String(fd.get(key) ?? '');
   const file = fd.get('photo');
   return {
@@ -26,6 +29,7 @@ function readPersonForm(fd: FormData) {
   };
 }
 
+/** 監督・俳優の選択を役割にする */
 function toRole(isDirector: boolean, isActor: boolean): CreatorRole {
   return isDirector && isActor ? 'BOTH' : isDirector ? 'DIRECTOR' : 'ACTOR';
 }
@@ -46,6 +50,7 @@ async function checkPerson(fd: FormData, selfId?: bigint) {
   return { values, photo, errors };
 }
 
+/** 人物を登録する */
 export async function createPerson(fd: FormData): Promise<ActionResult> {
   await requireAdminAction();
   const { values, photo, errors } = await checkPerson(fd);
@@ -67,9 +72,11 @@ export async function createPerson(fd: FormData): Promise<ActionResult> {
   }
 
   revalidatePath(adminRoutes.people());
+  revalidateTag(MOVIES_CACHE_TAG);
   redirect(`${adminRoutes.people()}?msg=I0001`);
 }
 
+/** 人物を更新する */
 export async function updatePerson(idText: string, fd: FormData): Promise<ActionResult> {
   await requireAdminAction();
   if (!/^\d+$/.test(idText)) return { errors: { [FORM_ERROR]: msg('E0006') } };
@@ -97,6 +104,7 @@ export async function updatePerson(idText: string, fd: FormData): Promise<Action
   }
 
   revalidatePath(adminRoutes.people());
+  revalidateTag(MOVIES_CACHE_TAG);
   redirect(`${adminRoutes.people()}?msg=I0001`);
 }
 
@@ -128,5 +136,6 @@ export async function deletePerson(idText: string): Promise<ActionResult> {
   }
 
   revalidatePath(adminRoutes.people());
+  revalidateTag(MOVIES_CACHE_TAG);
   redirect(`${adminRoutes.people()}?msg=I0002`);
 }

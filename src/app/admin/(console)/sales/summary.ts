@@ -2,14 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { addDays, jstDateString, mondayOf, shortDate } from '../schedules/time';
 import { daysBetween } from './period';
 
-/**
- * 売上サマリーの集計。
- *  - 対象：予約が確定（CONFIRMED）かつ支払い済み（COMPLETED）。キャンセル・返金済みは除く
- *  - 期間は上映日基準（予約一覧へ渡す期間が上映日の絞り込みなので揃える）
- *  - 予約件数は予約単位。2本目割引・ゲスト予約は含める。館内フード注文は含めない
- *  - 座席交換は APPROVED の fee・cashback_amount（予約ごとに記録された値。料金設定の値ではない）
- *  - 差引＝追加料金合計−キャッシュバック合計
- */
+/** 売上サマリーの集計（確定・支払い済みの予約が対象。期間は上映日基準） */
 export interface SalesSummary {
   kpi: { totalSales: number; bookingCount: number; seatMoveFee: number; seatMoveCashback: number; net: number };
   /** 日別（31日を超える期間は週単位） */
@@ -36,6 +29,7 @@ export async function getTotalSales(from: string, to: string): Promise<number> {
   return sum._sum.totalAmount ?? 0;
 }
 
+/** 期間の売上を集計する */
 export async function getSalesSummary(from: string, to: string): Promise<SalesSummary> {
   const range = { gte: new Date(`${from}T00:00:00+09:00`), lt: new Date(`${addDays(to, 1)}T00:00:00+09:00`) };
 
@@ -59,6 +53,7 @@ export async function getSalesSummary(from: string, to: string): Promise<SalesSu
 
   // 日別（期間が31日を超えるときは、月曜始まりの週単位にまとめる）
   const weekly = daysBetween(from, to) > 31;
+  /** 日付をグラフの区切り（日または週）にする */
   const bucketOf = (date: string) => (weekly ? mondayOf(date) : date);
   const buckets = new Map<string, number>();
   for (let d = from; d <= to; d = addDays(d, 1)) buckets.set(bucketOf(d), 0);

@@ -1,22 +1,27 @@
 import { Prisma } from '@prisma/client';
+import { after } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { appBaseUrl } from '@/lib/appBaseUrl';
+import { notifySeatMoveResponded } from '@/lib/booking/seatMoveNotify';
 import { asBigIntId, optionalBigIntId } from '@/lib/api/bookingPayload';
-import { jsonError, jsonOk } from '@/lib/api/response';
+import { jsonError, jsonOk, withInvalidId, userMessage } from '@/lib/api/response';
 import { getSessionUser } from '@/lib/api/session';
 import {
   ensureRequesterBookingAllowsSeatMove,
   ensureScreeningAllowsSeatMove,
   ensureTargetBookingAllowsSeatMove,
   SeatMoveGuardError,
-} from '@/lib/api/seatMoveGuards';
+} from '@/lib/booking/seatMoveGuards';
 import {
+  addMinutes,
   cascadeCancelRequesterMoves,
+  HOLD_MINUTES,
   ensureRequesterPendingBooking,
   linkPendingMovesToBooking,
   recalculateBookingTotalAmount,
   refundFullBookingOnTransferDecline,
   refundInactiveMoveFeesForBooking,
-} from '@/lib/api/seatMoveService';
+} from '@/lib/booking/seatMoveService';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -27,10 +32,11 @@ interface RespondPayload {
   newSeatId?: string | number;
 }
 
-export async function POST(request: Request, context: RouteContext) {
+/** 届いた交換リクエストに応答する */
+export const POST = withInvalidId(async (request: Request, context: RouteContext) => {
   const sessionUser = await getSessionUser();
   if (!sessionUser) {
-    return jsonError('譲渡リクエストに応答するにはログインしてください', 401);
+    return jsonError('交換リクエストに応答するにはログインしてください', 401);
   }
 
   const { id } = await context.params;
@@ -40,7 +46,7 @@ export async function POST(request: Request, context: RouteContext) {
   try {
     payload = await request.json();
   } catch {
-    return jsonError('Request body must be JSON', 400);
+    return jsonError('リクエストの形式が正しくありません', 400);
   }
 
   const newSeatId = payload.action === 'approve_reseat'
@@ -130,19 +136,35 @@ export async function POST(request: Request, context: RouteContext) {
           seatId: seatMoveRequest.targetBookingSeat.seatId,
         },
       });
-      if (!existingSeat) {
-        await tx.bookingSeat.create({
-          data: {
-            bookingId: requesterBookingId,
-            screeningId,
-            seatId: seatMoveRequest.targetBookingSeat.seatId,
-            ticketTypeId:
-              seatMoveRequest.prepaidTicketTypeId ?? seatMoveRequest.targetBookingSeat.ticketTypeId,
-            unitPrice:
-              seatMoveRequest.prepaidUnitPrice ?? seatMoveRequest.targetBookingSeat.unitPrice,
-          },
-        });
+      const receivedSeatData = {
+        bookingId: requesterBookingId,
+        ticketTypeId: seatMoveRequest.prepaidTicketTypeId ?? seatMoveRequest.targetBookingSeat.ticketTypeId,
+        unitPrice: seatMoveRequest.prepaidUnitPrice ?? seatMoveRequest.targetBookingSeat.unitPrice,
+      };
+      // 譲ってキャンセルは、先約者の席の行をそのまま依頼者へ移す（消すとリクエストも一緒に消えるため）
+      const receivedSeat =
+        existingSeat ??
+        (payload.action === 'approve_cancel'
+          ? await tx.bookingSeat.update({
+              where: { id: seatMoveRequest.targetBookingSeatId },
+              data: receivedSeatData,
+            })
+          : await tx.bookingSeat.create({
+              data: { ...receivedSeatData, screeningId, seatId: seatMoveRequest.targetBookingSeat.seatId },
+            }));
+      // 依頼者が受け取った席を記録する（仮予約を更新しても外さないため）
+      await tx.seatMoveRequest.update({
+        where: { id: requestId },
+        data: { requesterBookingSeatId: receivedSeat.id },
+      });
+
+      // 決済済みの依頼者は席を確定で押さえる。未決済なら押さえ期限を延ばす（承認待ちの間に切れていても席を失わない）
+      const requesterConfirmed = requesterBooking.status === 'CONFIRMED';
+      const holdUntil = requesterConfirmed ? null : addMinutes(new Date(), HOLD_MINUTES);
+      if (!requesterConfirmed) {
+        await tx.booking.update({ where: { id: requesterBookingId }, data: { expiresAt: holdUntil } });
       }
+      const lockStatus = requesterConfirmed ? ('CONFIRMED' as const) : ('HELD' as const);
 
       const heldLock = await tx.screeningSeatLock.findFirst({
         where: { screeningId, seatId: seatMoveRequest.targetBookingSeat.seatId },
@@ -153,8 +175,8 @@ export async function POST(request: Request, context: RouteContext) {
           data: {
             bookingId: requesterBookingId,
             userId: requesterUserId,
-            status: 'HELD',
-            expiresAt: requesterBooking.expiresAt,
+            status: lockStatus,
+            expiresAt: holdUntil,
           },
         });
       } else {
@@ -164,8 +186,8 @@ export async function POST(request: Request, context: RouteContext) {
             seatId: seatMoveRequest.targetBookingSeat.seatId,
             userId: requesterUserId,
             bookingId: requesterBookingId,
-            status: 'HELD',
-            expiresAt: requesterBooking.expiresAt,
+            status: lockStatus,
+            expiresAt: holdUntil,
           },
         });
       }
@@ -176,9 +198,6 @@ export async function POST(request: Request, context: RouteContext) {
             bookingId: seatMoveRequest.targetBookingId,
             seatId: seatMoveRequest.targetBookingSeat.seatId,
           },
-        });
-        await tx.bookingSeat.delete({
-          where: { id: seatMoveRequest.targetBookingSeatId },
         });
         const remainingSeats = await tx.bookingSeat.count({
           where: { bookingId: seatMoveRequest.targetBookingId },
@@ -204,12 +223,16 @@ export async function POST(request: Request, context: RouteContext) {
           });
         }
       } else if (payload.action === 'approve_reseat' && newSeatId) {
+        // 移動先は同じスクリーンの空いている席に限る
+        const screening = await tx.screening.findUniqueOrThrow({ where: { id: screeningId }, select: { screenId: true } });
+        const newSeat = await tx.seat.findFirst({ where: { id: newSeatId, screenId: screening.screenId } });
+        if (!newSeat) throw new Error('選択した席が見つかりません');
+        // 期限切れの押さえは空席として扱い、先に消しておく
+        await tx.screeningSeatLock.deleteMany({
+          where: { screeningId, seatId: newSeatId, status: 'HELD', expiresAt: { lt: new Date() } },
+        });
         const takenLock = await tx.screeningSeatLock.findFirst({
-          where: {
-            screeningId,
-            seatId: newSeatId,
-            status: { in: ['CONFIRMED', 'HELD'] },
-          },
+          where: { screeningId, seatId: newSeatId },
         });
         if (takenLock) throw new Error('選択した席はすでに確保されています');
 
@@ -217,15 +240,22 @@ export async function POST(request: Request, context: RouteContext) {
           where: { id: seatMoveRequest.targetBookingSeatId },
           data: { seatId: newSeatId },
         });
-        await tx.screeningSeatLock.updateMany({
-          where: { screeningId, seatId: seatMoveRequest.targetBookingSeat.seatId },
-          data: { seatId: newSeatId },
+        // 譲った側の移動先の席を、元の予約と同じ状態で押さえる
+        const targetBooking = seatMoveRequest.targetBooking;
+        const confirmed = targetBooking.status === 'CONFIRMED';
+        await tx.screeningSeatLock.create({
+          data: {
+            screeningId,
+            seatId: newSeatId,
+            userId: targetBooking.userId,
+            bookingId: targetBooking.id,
+            status: confirmed ? 'CONFIRMED' : 'HELD',
+            expiresAt: confirmed ? null : targetBooking.expiresAt,
+          },
         });
       } else {
         throw new Error('無効な操作です');
       }
-
-      await recalculateBookingTotalAmount(tx, requesterBookingId);
 
       await tx.seatMoveRequest.update({
         where: { id: requestId },
@@ -237,11 +267,20 @@ export async function POST(request: Request, context: RouteContext) {
         requesterBookingId,
         excludeRequestId: requestId,
       });
+      // 承認済みにしてから合計を出す（前払い分を受け取った席と二重に数えない）
+      await recalculateBookingTotalAmount(tx, requesterBookingId);
       const refunded = await refundInactiveMoveFeesForBooking(tx, requesterBookingId);
 
       return { approved: true, requesterBookingId: requesterBookingId.toString(), refunded };
     }, { timeout: 15000 });
 
+    // 依頼したお客様への結果の通知は応答を返したあとに送る
+    const baseUrl = await appBaseUrl();
+    if ('approved' in result) {
+      after(() => notifySeatMoveResponded(requestId, 'approved', 0, baseUrl));
+    } else {
+      after(() => notifySeatMoveResponded(requestId, 'declined', result.refunded, baseUrl));
+    }
     return jsonOk(result);
   } catch (error) {
     if (error instanceof SeatMoveGuardError) {
@@ -250,6 +289,6 @@ export async function POST(request: Request, context: RouteContext) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
       return jsonError('選択した席はすでに確保されています', 409);
     }
-    return jsonError(error instanceof Error ? error.message : 'リクエストの処理に失敗しました', 400);
+    return jsonError(userMessage(error, 'リクエストの処理に失敗しました'), 400);
   }
-}
+});

@@ -6,6 +6,7 @@ import type { MouseEvent } from 'react';
 import { ADMIN_MENU, type MenuItem } from '@/lib/admin/routes';
 import { useLeaveConfirm } from './UnsavedGuard';
 
+/** 表示中の画面のメニュー項目か */
 function isActive(item: MenuItem, pathname: string) {
   if (item.match.length === 0) return pathname === item.href;
   return item.match.some((m) => pathname === m || pathname.startsWith(`${m}/`));
