@@ -221,6 +221,61 @@
   margin-bottom: 8px;
 }
 
+.showCardSoldOut {
+  cursor: default;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.showCardSoldOut:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+.soldOutBadge {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #0a1633;
+  color: #fff;
+}
+
+.waitlistBtn {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding: 8px 10px;
+  border: 1px solid #0a1633;
+  border-radius: 8px;
+  background: #fff;
+  color: #0a1633;
+  font-family: inherit;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.waitlistBtn:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.waitlistBtnOn {
+  background: #0a1633;
+  color: #fff;
+}
+
+.waitlistMessage {
+  grid-column: 1 / -1;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(200, 164, 91, 0.14);
+  font-size: 13px;
+  color: var(--ink-800);
+}
+
 .showCardMeta {
   display: flex;
   gap: 12px;
@@ -1071,6 +1126,12 @@
   line-height: 1.7;
   text-align: center;
   white-space: nowrap;
+}
+
+.completeCalendar {
+  display: flex;
+  justify-content: center;
+  margin-top: 14px;
 }
 
 .completeActions {

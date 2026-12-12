@@ -1,4 +1,7 @@
+import { after } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { appBaseUrl } from '@/lib/appBaseUrl';
+import { notifyWaitlist } from '@/lib/booking/waitlist';
 import { canAccessBooking } from '@/lib/booking/bookingAccess';
 import { asBigIntId } from '@/lib/api/bookingPayload';
 import { jsonError, jsonOk, withInvalidId, userMessage } from '@/lib/api/response';
@@ -59,6 +62,9 @@ export const POST = withInvalidId(async (request: Request, context: RouteContext
       });
     }, { timeout: 15000 });
 
+    // 空いた席を、空き待ちの会員に知らせる
+    const baseUrl = await appBaseUrl();
+    after(() => notifyWaitlist({ baseUrl }).catch((error) => console.error('[waitlist]', error)));
     return jsonOk({ booking });
   } catch (error) {
     return jsonError(userMessage(error, 'キャンセルに失敗しました'), 400);

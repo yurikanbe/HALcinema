@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/lib/prisma', () => ({ prisma: {} }));
 vi.mock('@/lib/admin/mailer', () => ({ sendMail: vi.fn() }));
 
-import { buildBookingConfirmationMail, type BookingMailData } from '@/lib/booking/bookingMail';
+import { buildBookingConfirmationMail, TICKET_QR_CID, type BookingMailData } from '@/lib/booking/bookingMail';
 
 const data: BookingMailData = {
   bookingNumber: 'HAL-TEST-0001',
@@ -38,5 +38,15 @@ describe('buildBookingConfirmationMail', () => {
     expect(text).toContain('お客様 様');
     expect(text).toContain('ゲスト予約の確認');
     expect(text).not.toContain('/mypage\n');
+  });
+});
+
+// 予約確定メールの HTML 本文
+describe('buildBookingConfirmationMail の HTML', () => {
+  it('QR 画像を cid で埋め込み、文字は HTML 用に逃がす', () => {
+    const { html } = buildBookingConfirmationMail({ ...data, movieTitle: '<script>映画</script>' }, null);
+    expect(html).toContain(`cid:${TICKET_QR_CID}`);
+    expect(html).toContain('&lt;script&gt;映画&lt;/script&gt;');
+    expect(html).not.toContain('<script>');
   });
 });

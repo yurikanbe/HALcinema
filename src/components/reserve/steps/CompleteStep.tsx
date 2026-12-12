@@ -5,18 +5,32 @@ import Link from 'next/link';
 import TicketQr from '@/components/ui/TicketQr';
 import shared from '@/styles/shared.module.css';
 import type { ScreeningSelection } from '@/lib/booking/reserveData';
+import AddToCalendarButton from '@/components/ui/AddToCalendarButton';
+import type { CompletedBooking } from '../reserveFlowTypes';
 import s from '../ReserveFlow.module.css';
 
 interface CompleteStepProps {
   selection: ScreeningSelection;
   seatLabels: string[];
-  bookingNumber: string;
+  completed: CompletedBooking;
   isAuthenticated: boolean;
 }
 
 /** 予約完了（電子チケットと予約番号） */
-export default function CompleteStep({ selection, seatLabels, bookingNumber, isAuthenticated }: CompleteStepProps) {
+export default function CompleteStep({ selection, seatLabels, completed, isAuthenticated }: CompleteStepProps) {
   const [copied, setCopied] = useState(false);
+  const { bookingNumber, ticketCode } = completed;
+
+  /** カレンダーに入れる予定の内容 */
+  const calendarEvent = () => ({
+    bookingNumber,
+    movieTitle: selection.movieTitle,
+    startTime: completed.startTime,
+    endTime: completed.endTime,
+    location: ['HAL CINEMA', selection.theaterName, selection.conceptName].filter(Boolean).join(' '),
+    seatLabels,
+    url: isAuthenticated ? `${window.location.origin}/mypage/history` : null,
+  });
 
   /** 予約番号をコピーする */
   const copyBookingNumber = () => {
@@ -72,7 +86,7 @@ export default function CompleteStep({ selection, seatLabels, bookingNumber, isA
 
         <div className={s.completeStatusArea}>
           <div className={s.completeQrLabel}>入場用 QRコード</div>
-          <TicketQr className={s.completeQrSvg} />
+          {ticketCode && <TicketQr value={ticketCode} className={s.completeQrSvg} />}
           <button type="button" className={s.completeRef} onClick={copyBookingNumber}>
             {bookingNumber}
           </button>
@@ -85,6 +99,12 @@ export default function CompleteStep({ selection, seatLabels, bookingNumber, isA
         <br />
         電子チケットはマイページからいつでもご確認いただけます。
       </p>
+
+      {completed.startTime && completed.endTime && (
+        <div className={s.completeCalendar}>
+          <AddToCalendarButton buildEvent={calendarEvent} />
+        </div>
+      )}
 
       <div className={s.completeActions}>
         {isAuthenticated && (

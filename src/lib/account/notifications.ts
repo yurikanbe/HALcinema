@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { ensureAfterMovieNotifications } from '@/lib/afterMovie/notify';
+import { createReminderNotifications } from '@/lib/booking/reminder';
 
 // 画面に渡す通知
 export interface NotificationView {
@@ -13,9 +14,12 @@ export interface NotificationView {
   bookingId: string | null;
 }
 
-/** 会員の通知を新しい順に読む（上映が終わった予約の案内は、ここで作る） */
+/** 会員の通知を新しい順に読む（上映前日・上映終了後の案内は、ここで作る） */
 export async function loadNotifications(userId: string, simulateBookingId?: bigint) {
-  await ensureAfterMovieNotifications({ userId, simulateBookingId });
+  await Promise.all([
+    ensureAfterMovieNotifications({ userId, simulateBookingId }),
+    createReminderNotifications({ userId }),
+  ]);
   const notifications = await prisma.userNotification.findMany({
     where: { userId },
     orderBy: { createdAt: 'desc' },

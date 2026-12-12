@@ -6,6 +6,7 @@ import { asBigIntId } from '@/lib/api/bookingPayload';
 import { jsonError, jsonOk, withInvalidId, userMessage } from '@/lib/api/response';
 import { appBaseUrl } from '@/lib/appBaseUrl';
 import { sendBookingConfirmation } from '@/lib/booking/bookingMail';
+import { buildTicketCode } from '@/lib/booking/ticketCode';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -99,7 +100,7 @@ export const POST = withInvalidId(async (request: Request, context: RouteContext
     // 確定メールは応答を返したあとに送る
     const baseUrl = await appBaseUrl();
     after(() => sendBookingConfirmation(bookingId, baseUrl));
-    return jsonOk({ booking });
+    return jsonOk({ booking, ticketCode: buildTicketCode(booking.bookingNumber) });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
       return jsonError('この決済はすでに処理されています', 409);

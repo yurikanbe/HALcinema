@@ -7,11 +7,31 @@ import shared from '@/styles/shared.module.css';
 import s from './TicketCard.module.css';
 import { formatJstFullDate, formatJstTime } from '@/lib/jstDate';
 import TicketQr from '@/components/ui/TicketQr';
+import AddToCalendarButton from '@/components/ui/AddToCalendarButton';
 
+interface TicketCardProps {
+  booking: BookingView;
+  /** 入場用 QR の文字列（使えないチケットは null） */
+  ticketCode: string | null;
+  foodHref?: string;
+}
 
 /** 電子チケット（foodHref があれば館内フードの注文ボタンを出す） */
-export default function TicketCard({ booking, foodHref }: { booking: BookingView; foodHref?: string }) {
+export default function TicketCard({ booking, ticketCode, foodHref }: TicketCardProps) {
   const [isQrExpanded, setIsQrExpanded] = useState(false);
+  const seatLabels = booking.bookingSeats.map((seat) => `${seat.seat.rowLabel}${seat.seat.seatNumber}`);
+  const { screening } = booking;
+
+  /** カレンダーに入れる予定の内容 */
+  const calendarEvent = () => ({
+    bookingNumber: booking.bookingNumber,
+    movieTitle: screening.movie.titleJa,
+    startTime: screening.startTime,
+    endTime: screening.endTime ?? screening.startTime,
+    location: ['HAL CINEMA', screening.screen.theater?.name, screening.screen.conceptName].filter(Boolean).join(' '),
+    seatLabels,
+    url: `${window.location.origin}/mypage/history/${booking.id}/ticket`,
+  });
 
   return (
     <>
@@ -41,7 +61,7 @@ export default function TicketCard({ booking, foodHref }: { booking: BookingView
           <div>
             <div className={s.detailLabel}>座席</div>
             <div className={s.detailValue}>
-              {booking.bookingSeats.map((seat) => `${seat.seat.rowLabel}${seat.seat.seatNumber}`).join(' ')}
+              {seatLabels.join(' ')}
             </div>
           </div>
           <div>
@@ -50,18 +70,31 @@ export default function TicketCard({ booking, foodHref }: { booking: BookingView
           </div>
         </div>
 
-        <button
-          type="button"
-          className={s.qrArea}
-          onClick={() => setIsQrExpanded(true)}
-          aria-label="QRコードを拡大表示"
-        >
-          <div className={s.qrLabel}>入場用 QRコード</div>
-          <TicketQr className={s.qrSvg} />
-          <div className={s.ref}>{booking.bookingNumber}</div>
-          <div className={s.qrHint}>タップして拡大</div>
-        </button>
+        {ticketCode ? (
+          <button
+            type="button"
+            className={s.qrArea}
+            onClick={() => setIsQrExpanded(true)}
+            aria-label="QRコードを拡大表示"
+          >
+            <div className={s.qrLabel}>入場用 QRコード</div>
+            <TicketQr value={ticketCode} className={s.qrSvg} />
+            <div className={s.ref}>{booking.bookingNumber}</div>
+            <div className={s.qrHint}>タップして拡大</div>
+          </button>
+        ) : (
+          <div className={s.qrArea}>
+            <div className={s.qrUnavailable}>このチケットは入場に使えません</div>
+            <div className={s.ref}>{booking.bookingNumber}</div>
+          </div>
+        )}
       </div>
+
+      {ticketCode && (
+        <div className={s.calendarRow}>
+          <AddToCalendarButton buildEvent={calendarEvent} />
+        </div>
+      )}
 
       <div className={s.actions}>
         {foodHref && (
@@ -96,9 +129,9 @@ export default function TicketCard({ booking, foodHref }: { booking: BookingView
               {formatJstFullDate(booking.screening.startTime)} {formatJstTime(booking.screening.startTime)}
             </div>
             <div className={s.overlayDetail}>
-              {booking.bookingSeats.map((seat) => `${seat.seat.rowLabel}${seat.seat.seatNumber}`).join(' ')}
+              {seatLabels.join(' ')}
             </div>
-            <TicketQr className={s.overlayQrSvg} />
+            {ticketCode && <TicketQr value={ticketCode} className={s.overlayQrSvg} />}
             <div className={s.ref}>{booking.bookingNumber}</div>
           </div>
         </div>
