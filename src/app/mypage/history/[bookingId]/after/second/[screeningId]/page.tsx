@@ -43,7 +43,6 @@ export default async function SecondSeatPage({
         backLabel="作品の一覧"
         movieTitle={ctx.movie.title}
         movieMeta={`${ctx.movie.screen}・${ctx.movie.timeLabel}`}
-        demo={ctx.demo}
         step={3}
       />
       <SecondSeatPicker

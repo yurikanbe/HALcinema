@@ -46,7 +46,6 @@ export default async function AfterMoviePage({
         backLabel="電子チケット"
         movieTitle={ctx.movie.title}
         movieMeta={`${ctx.movie.screen}・${ctx.movie.timeLabel}`}
-        demo={ctx.demo}
       />
 
       <div className={s.intro}>

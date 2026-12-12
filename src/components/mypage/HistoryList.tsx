@@ -112,8 +112,7 @@ function BookingActions({ booking, isUpcoming }: { booking: BookingView; isUpcom
   const canSeatMove = isUpcoming && confirmed;
   const { startTime, endTime } = booking.screening;
   const canFood = confirmed && !!endTime && canOrderFoodForScreening(new Date(startTime), new Date(endTime));
-  const showDemo = process.env.NODE_ENV === 'development' && confirmed && !booking.isSecondMovie;
-  if (!canSeatMove && !canFood && !showDemo) return null;
+  if (!canSeatMove && !canFood) return null;
 
   return (
     <div className={s.actions}>
@@ -125,11 +124,6 @@ function BookingActions({ booking, isUpcoming }: { booking: BookingView; isUpcom
       {canFood && (
         <Link href={`/mypage/history/${booking.id}/food`} className={`${s.actionBtn} ${s.actionBtnPrimary}`}>
           館内フードを注文
-        </Link>
-      )}
-      {showDemo && (
-        <Link href={`/mypage/history/${booking.id}/after?simulateEnd=1`} className={s.actionBtn}>
-          上映終了デモ
         </Link>
       )}
     </div>

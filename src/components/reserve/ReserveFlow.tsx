@@ -1128,13 +1128,10 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
 
           {screeningUrgency && screeningUrgency.kind !== 'started' && (
             <div className={s.buyoutDemoTimer} aria-hidden="false">
-              <span className={s.buyoutDemoTimerLabel}>お支払いの目安（デモ表示）</span>
+              <span className={s.buyoutDemoTimerLabel}>お支払いの目安</span>
               <strong className={s.buyoutDemoTimerValue}>
                 上映開始まで 約 {formatMinutesRemaining(screeningUrgency.minutesUntil)}
               </strong>
-              <span className={s.buyoutDemoTimerNote}>
-                ※ 発表用の表示です。実際のカウントダウンは実装していません。
-              </span>
             </div>
           )}
 
@@ -1286,7 +1283,7 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
 
           <div className={s.prototypeNote}>
             座席料金と交換リクエスト料をまとめて決済します。承認待ちの交換席はチケット代も前払いです。
-            リクエストが<strong>拒否</strong>された場合は予約全体を<strong>全額返金</strong>します（モック）。
+            リクエストが<strong>拒否</strong>された場合は予約全体を<strong>全額返金</strong>します。
           </div>
 
           <div className={s.actions}>

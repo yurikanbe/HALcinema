@@ -35,15 +35,6 @@
   color: var(--ink-900);
 }
 
-.demo {
-  padding: 4px 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(200, 164, 91, 0.45);
-  background: rgba(200, 164, 91, 0.1);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  color: var(--gold-700);
-}
 
 .watched {
   display: flex;

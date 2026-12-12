@@ -54,6 +54,20 @@ export async function GET() {
     },
   });
 
+  // 上映終了デモに使う、ログイン中の会員の決済済み予約（上映済みも含む）
+  const afterDemoBookings = sessionUser
+    ? await prisma.booking.findMany({
+        where: { userId: sessionUser.id, status: 'CONFIRMED', isSecondMovie: false },
+        orderBy: { screening: { startTime: 'desc' } },
+        take: 6,
+        select: {
+          id: true,
+          screening: { select: { startTime: true, movie: { select: { titleJa: true } } } },
+          bookingSeats: { select: { seat: { select: { rowLabel: true, seatNumber: true } } } },
+        },
+      })
+    : [];
+
   const screenings = await prisma.screening.findMany({
     where: { status: 'SCHEDULED', startTime: { gt: now } },
     orderBy: { startTime: 'asc' },
@@ -85,6 +99,12 @@ export async function GET() {
         pendingOutgoing: booking.requestedSeatMoves.length,
         pendingIncoming: booking.targetedSeatMoves.length,
       })),
+    })),
+    afterDemoBookings: afterDemoBookings.map((booking) => ({
+      id: booking.id.toString(),
+      movieTitle: booking.screening.movie.titleJa,
+      startTime: `${formatJstIsoDate(booking.screening.startTime)} ${formatJstTime(booking.screening.startTime)}`,
+      seats: booking.bookingSeats.map(({ seat }) => `${seat.rowLabel}${seat.seatNumber}`),
     })),
     screenings: screenings.map((screening) => {
       const theaterName = screening.screen.theater?.name ?? '';

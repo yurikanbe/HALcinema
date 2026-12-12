@@ -820,36 +820,6 @@
   font-size: 13px;
 }
 
-/* ── 準備中の画面 ───────────────────── */
-.adm-todo {
-  max-width: 760px;
-  padding: 20px 22px;
-  background: #fff;
-  border: 1px dashed #a8b3c3;
-  border-radius: 4px;
-}
-
-.adm-todo h2 {
-  margin: 0 0 8px;
-  font-size: 16px;
-}
-
-.adm-todo dl {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 6px 16px;
-  margin: 14px 0 0;
-  font-size: 13px;
-}
-
-.adm-todo dt {
-  color: var(--adm-muted);
-}
-
-.adm-todo dd {
-  margin: 0;
-}
-
 /* ── 汎用 ───────────────────────────── */
 .adm-muted {
   color: var(--adm-muted);

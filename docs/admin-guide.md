@@ -85,27 +85,26 @@ npm run test:e2e    # 結合テスト（起動中のサーバーと DB に予約
 src/app/admin/
 ├─ admin.css                  管理画面の共通スタイル（クラス名は adm- で始める）
 ├─ layout.tsx                 管理画面全体の枠
-├─ login/                     01 管理者ログイン          ← 実装済み
-├─ password-reset/            02 パスワード再設定         ← 実装済み
+├─ login/                     01 管理者ログイン
+├─ password-reset/            02 パスワード再設定
 └─ (console)/                 ログイン後の画面（ヘッダー＋サイドメニュー）
    ├─ layout.tsx              ログインチェック・権限・無操作30分で自動ログアウト
-   ├─ page.tsx, Dashboard.tsx 03 ダッシュボード          ← 実装済み
-   ├─ movies/ …               04〜07（仮ページ）
-   ├─ schedules/ …            08〜10（仮ページ）
-   ├─ screens/ …              11〜12（仮ページ）
-   ├─ people/ …               13〜14（仮ページ）
-   ├─ members/ …              15〜16（仮ページ）
-   ├─ news/ …                 17〜18（仮ページ）
-   ├─ sales/, reservations/   19〜20（仮ページ）
-   ├─ pricing/                21（仮ページ）
-   └─ accounts/ …             22〜23（仮ページ）
+   ├─ page.tsx, Dashboard.tsx 03 ダッシュボード
+   ├─ movies/ …               04〜07
+   ├─ schedules/ …            08〜10
+   ├─ screens/ …              11〜12
+   ├─ people/ …               13〜14
+   ├─ members/ …              15〜16
+   ├─ news/ …                 17〜18
+   ├─ sales/, reservations/   19〜20
+   ├─ concessions/            館内フードの売り切れ管理
+   ├─ pricing/                21
+   └─ accounts/ …             22〜23
 
 src/components/admin/          共通部品（下の表）
 src/lib/admin/                 共通処理（下の表）
 src/app/uploads/[...path]/     アップロード画像の配信（/uploads/...）
 ```
-
-仮ページ（`ComingSoon`）には、画面No.と実装のメモが書いてある。担当者はその `page.tsx` を書き換えて実装する。URL・メニュー・パンくず・権限チェックは仮ページの時点で通してあるので、どの画面からでもたどれる。
 
 ---
 

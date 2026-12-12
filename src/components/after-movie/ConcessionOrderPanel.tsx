@@ -275,10 +275,11 @@ export default function ConcessionOrderPanel({ bookingId, fromScreenId, simulate
             {submitting ? '注文中…' : `${formatYen(total)}で注文を確定する`}
           </button>
         </div>
-        <p className={s.payNote}>
-          {counter ? `${counter.name}（${counter.locationLabel}）でお受け取りください。` : ''}
-          お支払いはデモ用のモック決済です（実際の請求はありません）。
-        </p>
+        {counter && (
+          <p className={s.payNote}>
+            {counter.name}（{counter.locationLabel}）でお受け取りください。
+          </p>
+        )}
       </section>
     );
   }

@@ -42,7 +42,6 @@ export default async function AfterSurveyPage({
         backLabel="鑑賞後のご案内"
         movieTitle={ctx.movie.title}
         movieMeta={`${ctx.movie.screen}・${ctx.movie.timeLabel}`}
-        demo={ctx.demo}
         step={1}
       />
       <SurveyStepper bookingId={bookingId} demo={ctx.demo} nextHref={`${secondHref}${ctx.demo ? '&' : '?'}unlocked=1`} />

@@ -37,10 +37,19 @@ interface LabScreening {
   reserveUrl: string;
 }
 
+// 上映終了デモに使える予約
+interface LabAfterBooking {
+  id: string;
+  movieTitle: string;
+  startTime: string;
+  seats: string[];
+}
+
 interface LabData {
   password: string;
   currentUser: { id: string; role: string } | null;
   demoUsers: LabUser[];
+  afterDemoBookings: LabAfterBooking[];
   screenings: LabScreening[];
 }
 
@@ -118,6 +127,8 @@ export default function DevLabPanel() {
   }
 
   if (!lab) return null;
+
+  const afterDemoBookings = lab.afterDemoBookings ?? [];
 
   return (
     <div className={s.wrap}>
@@ -217,6 +228,29 @@ export default function DevLabPanel() {
             <strong>B</strong> に戻る → 予約フローの確認画面で承認済み席を確認 → 決済
           </li>
         </ol>
+      </section>
+
+      <section className={s.section}>
+        <h2 className={s.sectionTitle}>上映終了デモ（通知＋アンケート）</h2>
+        <p className={s.sectionLead}>
+          ログイン中のアカウントの決済済み予約を、上映が終わったものとして鑑賞後の画面を開きます。
+        </p>
+        <div className={s.screeningList}>
+          {afterDemoBookings.length === 0 ? (
+            <div>決済済みの予約がありません。下の上映回から予約してください。</div>
+          ) : (
+            afterDemoBookings.map((booking) => (
+              <div key={booking.id} className={s.screeningRow}>
+                <span>
+                  {booking.movieTitle} · {booking.startTime} · {booking.seats.join(', ')}
+                </span>
+                <Link href={`/mypage/history/${booking.id}/after?simulateEnd=1`} className={`${shared.btn} ${shared.btnSolid}`}>
+                  上映終了として開く
+                </Link>
+              </div>
+            ))
+          )}
+        </div>
       </section>
 
       <section className={s.section}>

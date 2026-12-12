@@ -192,7 +192,7 @@ export default function SeatMoveFlow({ bookings, initialBookingId, seatMoveCashb
         <h2 className={s.introTitle}>届いた交換リクエスト</h2>
         <p className={s.introLead}>
           先約者として、依頼者から届いた座席交換リクエストに応答できます。承諾時のキャッシュバックは
-          {formatYen(seatMoveCashback)} です（DB記録のみ）。上映開始後は応答できません。
+          {formatYen(seatMoveCashback)} です。上映開始後は応答できません。
         </p>
         <p className={s.introLead}>
           交換リクエストの<strong>送信</strong>は <Link href="/reserve">オンライン予約</Link> の座席選択画面から行います。

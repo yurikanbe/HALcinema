@@ -9,20 +9,18 @@ interface AfterFlowHeaderProps {
   backLabel: string;
   movieTitle: string;
   movieMeta: string;
-  demo?: boolean;
   /** 2本目の流れの何段目か（1〜3）。ハブやフードでは省く */
   step?: 1 | 2 | 3;
 }
 
 /** 鑑賞後の各画面の上部（戻る・鑑賞した作品・段階表示） */
-export default function AfterFlowHeader({ backHref, backLabel, movieTitle, movieMeta, demo, step }: AfterFlowHeaderProps) {
+export default function AfterFlowHeader({ backHref, backLabel, movieTitle, movieMeta, step }: AfterFlowHeaderProps) {
   return (
     <header className={s.header}>
       <div className={s.headerRow}>
         <Link href={backHref} className={s.back}>
           <span aria-hidden="true">←</span> {backLabel}
         </Link>
-        {demo && <span className={s.demo}>デモ：上映終了として表示中</span>}
       </div>
 
       <div className={s.watched}>

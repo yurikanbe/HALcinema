@@ -152,7 +152,7 @@ export default function SecondSeatPicker({ parentBookingId, demo, screening }: S
           </div>
           <div>
             <dt>お支払い</dt>
-            <dd>モック決済（デモ用・実際の請求はありません）</dd>
+            <dd>クレジットカード</dd>
           </div>
         </dl>
         {error && <p className={s.error}>{error}</p>}
