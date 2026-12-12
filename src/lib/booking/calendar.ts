@@ -92,5 +92,6 @@ export function downloadBookingIcs(input: CalendarEventInput): void {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  // すぐ無効にすると Safari でダウンロードされないため少し待つ
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }

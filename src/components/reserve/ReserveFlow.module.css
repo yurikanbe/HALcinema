@@ -257,6 +257,17 @@
   cursor: pointer;
 }
 
+.soldOutActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.soldOutActions .waitlistBtn {
+  flex: 1;
+  margin-top: 0;
+}
+
 .waitlistBtn:disabled {
   opacity: 0.5;
   cursor: wait;

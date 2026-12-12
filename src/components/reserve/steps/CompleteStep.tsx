@@ -11,15 +11,14 @@ import s from '../ReserveFlow.module.css';
 
 interface CompleteStepProps {
   selection: ScreeningSelection;
-  seatLabels: string[];
   completed: CompletedBooking;
   isAuthenticated: boolean;
 }
 
 /** 予約完了（電子チケットと予約番号） */
-export default function CompleteStep({ selection, seatLabels, completed, isAuthenticated }: CompleteStepProps) {
+export default function CompleteStep({ selection, completed, isAuthenticated }: CompleteStepProps) {
   const [copied, setCopied] = useState(false);
-  const { bookingNumber, ticketCode } = completed;
+  const { bookingNumber, ticketCode, seatLabels } = completed;
 
   /** カレンダーに入れる予定の内容 */
   const calendarEvent = () => ({

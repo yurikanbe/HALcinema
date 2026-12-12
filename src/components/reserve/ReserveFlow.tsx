@@ -515,6 +515,9 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
       setCompleted({
         bookingNumber: paid.bookingNumber,
         ticketCode: paymentData.ticketCode ?? '',
+        seatLabels: paid.bookingSeats?.length
+          ? paid.bookingSeats.map((bs) => `${bs.seat.rowLabel}${bs.seat.seatNumber}`)
+          : selectedSeats.map((item) => item.seat.id),
         startTime: paid.screening?.startTime ?? '',
         endTime: paid.screening?.endTime ?? '',
       });
@@ -713,7 +716,6 @@ export default function ReserveFlow({ initialParams }: ReserveFlowProps) {
       {step === 'complete' && selection && completed && (
         <CompleteStep
           selection={selection}
-          seatLabels={selectedSeats.map((item) => item.seat.id)}
           completed={completed}
           isAuthenticated={isAuthenticated}
         />

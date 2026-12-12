@@ -83,13 +83,23 @@ npm run dev                 # http://localhost:3000
 | 変数名 | 必須 | 用途 |
 |---|---|---|
 | `DATABASE_URL` | 必須 | PostgreSQL の接続文字列 |
-| `NEXTAUTH_SECRET` | 必須 | ログイン情報の暗号化キー（`npx auth secret` で作れる） |
+| `NEXTAUTH_SECRET` | 必須 | ログイン情報の暗号化キー（`npx auth secret` で作れる）。入場用 QR の署名にも使う |
 | `NEXTAUTH_URL` | 本番で必須 | サイトの URL。メール内のリンクに使う |
 | `SMTP_USER` `SMTP_PASS` | 任意 | Gmail で送るときのアドレスとアプリパスワード |
 | `RESEND_API_KEY` `MAIL_FROM` | 任意 | Resend で送るとき |
+| `CRON_SECRET` | 本番で必須 | 定期実行の通知 API（`/api/cron/notify`）を呼ぶときの合言葉 |
 | `ENABLE_DEV_TOOLS` | 任意 | `true` にすると本番ビルドでも開発ラボ（`/dev`）とデモアカウントを使える。公開する環境では設定しない |
 
 メールの設定がないときは、送らずにサーバーのログへ文面を出します。
+
+### 通知の定期実行
+
+上映前日のリマインド（日本時間18時以降に送る）と、空き待ちへの空席のお知らせは、`/api/cron/notify` を定期的に呼ぶと送られます。`.github/workflows/notify.yml` が15分ごとに呼ぶので、GitHub のリポジトリ設定で次の2つを登録してください（未登録の間は何もしません）。
+
+- Variables: `APP_URL`（公開しているサイトの URL）
+- Secrets: `CRON_SECRET`（サーバーの `CRON_SECRET` と同じ値）
+
+GitHub の定期実行は既定のブランチ（main）にマージされてから動きます。開発環境で `CRON_SECRET` を設定していなければ、ブラウザで `/api/cron/notify` を開くと手動で送れます。
 
 ### デモアカウント
 

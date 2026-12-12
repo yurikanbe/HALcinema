@@ -1,13 +1,18 @@
-// サーバー専用（AUTH_SECRET で署名する）
+// サーバー専用（AUTH_SECRET か NEXTAUTH_SECRET で署名する）
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 // 入場用 QR に入れる文字列: HALCINEMA:<予約番号>:<署名>
 const PREFIX = 'HALCINEMA';
 const SIGNATURE_LENGTH = 12;
 
-/** 署名用の鍵（未設定なら開発用の固定値） */
+/** 署名用の鍵（本番で未設定ならエラー。開発中だけ固定値） */
 function secret(): string {
-  return process.env.AUTH_SECRET ?? 'dev-ticket-secret';
+  const value = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET;
+  if (value) return value;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('AUTH_SECRET または NEXTAUTH_SECRET が設定されていません');
+  }
+  return 'dev-ticket-secret';
 }
 
 /** 予約番号の署名を作る */

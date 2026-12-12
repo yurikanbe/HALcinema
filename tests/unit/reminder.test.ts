@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/lib/prisma', () => ({ prisma: {} }));
 vi.mock('@/lib/admin/mailer', () => ({ sendMail: vi.fn() }));
 
-import { buildReminderMail, reminderWindow } from '@/lib/booking/reminder';
+import { buildReminderMail, isReminderTime, reminderWindow } from '@/lib/booking/reminder';
 
 // 上映前日のリマインド
 describe('reminderWindow', () => {
@@ -18,6 +18,21 @@ describe('reminderWindow', () => {
     // 日本時間 12/13 00:10
     const { gte } = reminderWindow(new Date('2026-12-12T15:10:00Z'));
     expect(gte.toISOString()).toBe('2026-12-13T15:00:00.000Z');
+  });
+});
+
+// リマインドを送る時刻
+describe('isReminderTime', () => {
+  it('日本時間の18時より前は送らない', () => {
+    // 日本時間 12/13 00:10 と 17:59
+    expect(isReminderTime(new Date('2026-12-12T15:10:00Z'))).toBe(false);
+    expect(isReminderTime(new Date('2026-12-13T08:59:00Z'))).toBe(false);
+  });
+
+  it('日本時間の18時から24時までは送る', () => {
+    // 日本時間 12/13 18:00 と 23:50
+    expect(isReminderTime(new Date('2026-12-13T09:00:00Z'))).toBe(true);
+    expect(isReminderTime(new Date('2026-12-13T14:50:00Z'))).toBe(true);
   });
 });
 

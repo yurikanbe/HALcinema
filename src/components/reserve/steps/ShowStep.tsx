@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import shared from '@/styles/shared.module.css';
-import { buildReserveUrl, type ReserveDateOption, type ReserveShowOption } from '@/lib/booking/reserveData';
+import type { ReserveDateOption, ReserveShowOption } from '@/lib/booking/reserveData';
 import { ShowListSkeleton } from '../ReserveFlowSkeleton';
 import { THEATER_THEME } from '../reserveFlowTypes';
 import s from '../ReserveFlow.module.css';
@@ -19,6 +19,12 @@ interface ShowStepProps {
   waitlistBusyId: string | null;
   waitlistMessage: string | null;
   onToggleWaitlist: (option: ReserveShowOption) => void;
+}
+
+/** ログイン後の戻り先（上映回の一覧で止まるよう作品と日付だけにする） */
+function waitlistReturnUrl(option: ReserveShowOption): string {
+  const q = new URLSearchParams({ movieId: option.movieId, date: option.date });
+  return `/reserve?${q.toString()}`;
 }
 
 /** 手順1: 日付と上映回を選ぶ */
@@ -73,20 +79,26 @@ export default function ShowStep({
                   <span>{option.screen}</span>
                   <span>{option.format}</span>
                 </div>
-                {isAuthenticated ? (
-                  <button
-                    type="button"
-                    className={`${s.waitlistBtn}${option.waitlisted ? ` ${s.waitlistBtnOn}` : ''}`}
-                    disabled={waitlistBusyId === option.screeningId}
-                    onClick={() => onToggleWaitlist(option)}
-                  >
-                    {option.waitlisted ? '空き待ち中（取り消す）' : '空き待ちに登録'}
+                <div className={s.soldOutActions}>
+                  {/* 満席でも座席交換のリクエストができるよう座席表へ進める */}
+                  <button type="button" className={s.waitlistBtn} onClick={() => onSelectShow(option)}>
+                    座席表を見る
                   </button>
-                ) : (
-                  <Link href={`/login?callbackUrl=${encodeURIComponent(buildReserveUrl(option))}`} className={s.waitlistBtn}>
-                    ログインして空き待ちに登録
-                  </Link>
-                )}
+                  {isAuthenticated ? (
+                    <button
+                      type="button"
+                      className={`${s.waitlistBtn}${option.waitlisted ? ` ${s.waitlistBtnOn}` : ''}`}
+                      disabled={waitlistBusyId === option.screeningId}
+                      onClick={() => onToggleWaitlist(option)}
+                    >
+                      {option.waitlisted ? '空き待ち中（取り消す）' : '空き待ちに登録'}
+                    </button>
+                  ) : (
+                    <Link href={`/login?callbackUrl=${encodeURIComponent(waitlistReturnUrl(option))}`} className={s.waitlistBtn}>
+                      ログインして空き待ち
+                    </Link>
+                  )}
+                </div>
               </div>
             ) : (
             <button

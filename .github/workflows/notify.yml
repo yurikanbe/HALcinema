@@ -1,0 +1,26 @@
+# 15分ごとに通知 API を呼び、上映前日のリマインドと空き待ちへの空席のお知らせを送る
+name: Notify
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  # Actions の画面から手動でも動かせるようにする
+  workflow_dispatch:
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 通知 API を呼ぶ
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "APP_URL または CRON_SECRET が未設定のため何もしません"
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --max-time 60 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "${APP_URL%/}/api/cron/notify"

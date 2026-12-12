@@ -3,6 +3,15 @@ import { sendMail } from '@/lib/admin/mailer';
 import { formatJstFullDate, formatJstMonthDay, formatJstTime, formatJstIsoDate } from '@/lib/jstDate';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
+
+// リマインドを送り始める時刻（日本時間・前日のこの時以降）
+export const REMINDER_START_HOUR = 18;
+
+/** リマインドを送ってよい時刻か（日本時間で前日の18時以降） */
+export function isReminderTime(now: Date): boolean {
+  return new Date(now.getTime() + JST_OFFSET_MS).getUTCHours() >= REMINDER_START_HOUR;
+}
 
 /** 明日（日本時間）の0時から24時までの範囲 */
 export function reminderWindow(now: Date): { gte: Date; lt: Date } {
@@ -79,6 +88,7 @@ export function buildReminderMail(data: ReminderMailData, ticketUrl: string | nu
 /** 前日のアプリ内通知を作る（userId を渡すとその会員だけ） */
 export async function createReminderNotifications(params: { now?: Date; userId?: string } = {}): Promise<number> {
   const now = params.now ?? new Date();
+  if (!isReminderTime(now)) return 0;
   const bookings = await prisma.booking.findMany({
     where: {
       ...targetWhere(now),
@@ -95,26 +105,30 @@ export async function createReminderNotifications(params: { now?: Date; userId?:
     const seats = booking.bookingSeats.map((bs) => `${bs.seat.rowLabel}${bs.seat.seatNumber}`).join(' ');
     const start = booking.screening.startTime;
     const userId = booking.userId;
-    const done = await prisma.$transaction(async (tx) => {
-      // 同時に呼ばれても1回だけ通知する
-      const claimed = await tx.booking.updateMany({
-        where: { id: booking.id, reminderNotifiedAt: null },
-        data: { reminderNotifiedAt: now },
+    try {
+      const done = await prisma.$transaction(async (tx) => {
+        // 同時に呼ばれても1回だけ通知する
+        const claimed = await tx.booking.updateMany({
+          where: { id: booking.id, reminderNotifiedAt: null },
+          data: { reminderNotifiedAt: now },
+        });
+        if (claimed.count === 0) return false;
+        await tx.userNotification.create({
+          data: {
+            userId,
+            bookingId: booking.id,
+            kind: 'REMINDER',
+            title: '明日は上映日です',
+            body: `「${booking.screening.movie.titleJa}」${formatJstMonthDay(start)} ${formatJstTime(start)} 開始・座席 ${seats}。入場用 QR コードは電子チケットから表示できます。`,
+            href: `/mypage/history/${booking.id}/ticket`,
+          },
+        });
+        return true;
       });
-      if (claimed.count === 0) return false;
-      await tx.userNotification.create({
-        data: {
-          userId,
-          bookingId: booking.id,
-          kind: 'REMINDER',
-          title: '明日は上映日です',
-          body: `「${booking.screening.movie.titleJa}」${formatJstMonthDay(start)} ${formatJstTime(start)} 開始・座席 ${seats}。入場用 QR コードは電子チケットから表示できます。`,
-          href: `/mypage/history/${booking.id}/ticket`,
-        },
-      });
-      return true;
-    });
-    if (done) created += 1;
+      if (done) created += 1;
+    } catch (error) {
+      console.error('[reminder] 前日のお知らせを作れませんでした', error);
+    }
   }
   return created;
 }
@@ -122,6 +136,7 @@ export async function createReminderNotifications(params: { now?: Date; userId?:
 /** 前日のリマインドメールを送る（会員は設定でオフにできる。ゲストには必ず送る） */
 export async function sendReminderMails(params: { now?: Date; baseUrl?: string | null } = {}): Promise<number> {
   const now = params.now ?? new Date();
+  if (!isReminderTime(now)) return 0;
   const baseUrl = params.baseUrl ?? null;
   const bookings = await prisma.booking.findMany({
     where: {
@@ -160,8 +175,10 @@ export async function sendReminderMails(params: { now?: Date; baseUrl?: string |
       sent += 1;
     } catch (error) {
       // 送れなかったら次の実行でもう一度送る
-      await prisma.booking.update({ where: { id: booking.id }, data: { reminderMailedAt: null } });
       console.error('[reminder] リマインドメールを送れませんでした', error);
+      await prisma.booking
+        .update({ where: { id: booking.id }, data: { reminderMailedAt: null } })
+        .catch((resetError) => console.error('[reminder] 送信済みの印を戻せませんでした', resetError));
     }
   }
   return sent;

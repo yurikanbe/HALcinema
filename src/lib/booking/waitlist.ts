@@ -101,16 +101,17 @@ export function buildWaitlistMail(data: WaitlistMailData, reserveUrl: string | n
 /** 空席が出た上映回の空き待ちの会員に知らせる */
 export async function notifyWaitlist(params: { now?: Date; baseUrl?: string | null } = {}): Promise<number> {
   const now = params.now ?? new Date();
-  const waiting = await prisma.screeningWaitlist.findMany({
-    where: { notifiedAt: null, screening: { status: 'SCHEDULED', startTime: { gt: now } } },
-    select: { screeningId: true },
-    distinct: ['screeningId'],
-    take: 100,
+  // 空き待ちのいる上映回を、上映が近い順にすべて確かめる
+  const waiting = await prisma.screening.findMany({
+    where: { status: 'SCHEDULED', startTime: { gt: now }, waitlistEntries: { some: { notifiedAt: null } } },
+    select: { id: true },
+    orderBy: { startTime: 'asc' },
   });
   if (waiting.length === 0) return 0;
 
-  const available = await countAvailableSeats(waiting.map((row) => row.screeningId), now);
-  const openIds = waiting.map((row) => row.screeningId).filter((id) => (available.get(id.toString()) ?? 0) > 0);
+  const waitingIds = waiting.map((row) => row.id);
+  const available = await countAvailableSeats(waitingIds, now);
+  const openIds = waitingIds.filter((id) => (available.get(id.toString()) ?? 0) > 0);
   let notified = 0;
 
   for (const screeningId of openIds) {
@@ -140,21 +141,30 @@ export async function notifyWaitlist(params: { now?: Date; baseUrl?: string | nu
     const place = [theaterName, screening.screen.conceptName].filter(Boolean).join(' ');
 
     for (const entry of entries) {
-      // 同時に呼ばれても1回だけ知らせる
-      const claimed = await prisma.screeningWaitlist.updateMany({
-        where: { id: entry.id, notifiedAt: null },
-        data: { notifiedAt: now },
-      });
-      if (claimed.count === 0) continue;
-      await prisma.userNotification.create({
-        data: {
-          userId: entry.userId,
-          kind: 'WAITLIST',
-          title: '空席が出ました',
-          body: `空き待ち中の「${screening.movie.titleJa}」${formatJstMonthDay(screening.startTime)} ${formatJstTime(screening.startTime)} の回に空席が出ました。空席は先着順です。`,
-          href: reservePath,
-        },
-      });
+      // 同時に呼ばれても1回だけ知らせる（印と通知はまとめて作り、失敗したらどちらも残さない）
+      try {
+        const done = await prisma.$transaction(async (tx) => {
+          const claimed = await tx.screeningWaitlist.updateMany({
+            where: { id: entry.id, notifiedAt: null },
+            data: { notifiedAt: now },
+          });
+          if (claimed.count === 0) return false;
+          await tx.userNotification.create({
+            data: {
+              userId: entry.userId,
+              kind: 'WAITLIST',
+              title: '空席が出ました',
+              body: `空き待ち中の「${screening.movie.titleJa}」${formatJstMonthDay(screening.startTime)} ${formatJstTime(screening.startTime)} の回に空席が出ました。空席は先着順です。`,
+              href: reservePath,
+            },
+          });
+          return true;
+        });
+        if (!done) continue;
+      } catch (error) {
+        console.error('[waitlist] 空席のお知らせを作れませんでした', error);
+        continue;
+      }
       notified += 1;
       if (entry.user.notificationSetting?.emailEnabled === false) continue;
       const { subject, text } = buildWaitlistMail(
