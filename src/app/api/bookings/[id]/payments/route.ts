@@ -7,6 +7,7 @@ import { jsonError, jsonOk, withInvalidId, userMessage } from '@/lib/api/respons
 import { appBaseUrl } from '@/lib/appBaseUrl';
 import { sendBookingConfirmation } from '@/lib/booking/bookingMail';
 import { buildTicketCode } from '@/lib/booking/ticketCode';
+import { buildTicketQr } from '@/lib/booking/ticketQr';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -100,7 +101,8 @@ export const POST = withInvalidId(async (request: Request, context: RouteContext
     // 確定メールは応答を返したあとに送る
     const baseUrl = await appBaseUrl();
     after(() => sendBookingConfirmation(bookingId, baseUrl));
-    return jsonOk({ booking, ticketCode: buildTicketCode(booking.bookingNumber) });
+    // QR の図形もサーバーで作って返す（画面で QR のライブラリを読み込まない）
+    return jsonOk({ booking, ticketQr: buildTicketQr(buildTicketCode(booking.bookingNumber)) });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
       return jsonError('この決済はすでに処理されています', 409);

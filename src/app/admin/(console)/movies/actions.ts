@@ -11,6 +11,7 @@ import { fromDateInputValue } from '@/lib/admin/dates';
 import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminAction } from '@/lib/admin/session';
+import { recordAudit } from '@/lib/admin/auditLog';
 import { saveImage } from '@/lib/admin/uploads';
 import { FORM_ERROR, type ActionResult } from './shared';
 import { isAcceptedImage, POSTER_MAX_BYTES, validateMovie, type FieldErrors, type MovieInput } from '@/lib/admin/validation';
@@ -83,7 +84,7 @@ function newSlug() {
 
 /** 映画を登録する */
 export async function createMovie(fd: FormData): Promise<ActionResult> {
-  await requireAdminAction();
+  const actor = await requireAdminAction();
   const { values, poster } = readMovieForm(fd);
 
   const errors = checkMovie(values, poster, false);
@@ -125,6 +126,12 @@ export async function createMovie(fd: FormData): Promise<ActionResult> {
   } catch {
     return { errors: { [FORM_ERROR]: msg('E0006') } };
   }
+  await recordAudit(actor, {
+    action: 'MOVIE_CREATE',
+    targetType: 'movie',
+    targetId: id.toString(),
+    summary: `『${values.title.trim()}』を${values.isPublic === 'true' ? '公開' : '非公開'}で登録`,
+  });
 
   revalidatePath(adminRoutes.movies());
   revalidateTag(MOVIES_CACHE_TAG);
@@ -133,7 +140,7 @@ export async function createMovie(fd: FormData): Promise<ActionResult> {
 
 /** 映画を更新する */
 export async function updateMovie(idText: string, fd: FormData): Promise<ActionResult> {
-  await requireAdminAction();
+  const actor = await requireAdminAction();
   if (!/^\d+$/.test(idText)) return { errors: { [FORM_ERROR]: msg('E0006') } };
   const id = BigInt(idText);
 
@@ -172,6 +179,7 @@ export async function updateMovie(idText: string, fd: FormData): Promise<ActionR
   } catch {
     return { errors: { [FORM_ERROR]: msg('E0006') } };
   }
+  await recordAudit(actor, { action: 'MOVIE_UPDATE', targetType: 'movie', targetId: idText, summary: `『${values.title.trim()}』の情報を更新` });
 
   revalidatePath(adminRoutes.movies());
   revalidateTag(MOVIES_CACHE_TAG);
@@ -182,13 +190,14 @@ export async function updateMovie(idText: string, fd: FormData): Promise<ActionR
 
 /** 上映枠があれば E0022。削除できたら I0002 付きで映画一覧へ */
 export async function deleteMovie(idText: string): Promise<ActionResult> {
-  await requireAdminAction();
+  const actor = await requireAdminAction();
   if (!/^\d+$/.test(idText)) return { errors: { [FORM_ERROR]: msg('E0006') } };
   const id = BigInt(idText);
 
   try {
     if ((await prisma.screening.count({ where: { movieId: id } })) > 0) return { errors: { [FORM_ERROR]: msg('E0022') } };
-    await prisma.movie.delete({ where: { id } });
+    const deleted = await prisma.movie.delete({ where: { id }, select: { titleJa: true } });
+    await recordAudit(actor, { action: 'MOVIE_DELETE', targetType: 'movie', targetId: idText, summary: `『${deleted.titleJa}』を削除` });
   } catch {
     return { errors: { [FORM_ERROR]: msg('E0006') } };
   }
@@ -202,10 +211,16 @@ export async function deleteMovie(idText: string): Promise<ActionResult> {
 
 /** 映画の公開・非公開を切り替える */
 export async function setMoviePublic(idText: string, isPublic: boolean): Promise<{ ok: boolean }> {
-  await requireAdminAction();
+  const actor = await requireAdminAction();
   if (!/^\d+$/.test(idText)) return { ok: false };
   try {
-    await prisma.movie.update({ where: { id: BigInt(idText) }, data: { isActive: isPublic } });
+    const movie = await prisma.movie.update({ where: { id: BigInt(idText) }, data: { isActive: isPublic }, select: { titleJa: true } });
+    await recordAudit(actor, {
+      action: 'MOVIE_VISIBILITY',
+      targetType: 'movie',
+      targetId: idText,
+      summary: `『${movie.titleJa}』を${isPublic ? '公開' : '非公開'}に変更`,
+    });
   } catch {
     return { ok: false };
   }

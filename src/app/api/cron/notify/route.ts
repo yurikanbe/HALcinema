@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import { jsonError, jsonOk } from '@/lib/api/response';
 import { appBaseUrl } from '@/lib/appBaseUrl';
 import { isDevToolsEnabled } from '@/lib/dev/tools';
@@ -12,7 +13,10 @@ export const dynamic = 'force-dynamic';
 function isAuthorized(request: Request): boolean {
   const secret = process.env.CRON_SECRET;
   if (!secret) return isDevToolsEnabled();
-  return request.headers.get('authorization') === `Bearer ${secret}`;
+  // 合言葉の長さや一致した位置が、応答時間から分からないように比べる
+  const actual = Buffer.from(request.headers.get('authorization') ?? '');
+  const expected = Buffer.from(`Bearer ${secret}`);
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
 /** 定期処理：期限切れの仮押さえの片づけ、上映前日のリマインド、空き待ちへの空席のお知らせ（何度呼んでも重複しない） */

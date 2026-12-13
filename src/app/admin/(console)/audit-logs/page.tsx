@@ -3,7 +3,7 @@ import Link from 'next/link';
 import PageHeader from '@/components/admin/PageHeader';
 import Pager from '@/components/admin/Pager';
 import { Message } from '@/components/admin/Message';
-import { AUDIT_ACTION_BADGE, AUDIT_ACTION_LABEL } from '@/lib/admin/auditLog';
+import { AUDIT_ACTION_BADGE, AUDIT_ACTION_GROUPS, AUDIT_ACTION_LABEL } from '@/lib/admin/auditLog';
 import { ADMIN_ROLE_LABEL } from '@/lib/admin/constants';
 import { formatDateTime } from '@/lib/admin/dates';
 import { msg } from '@/lib/admin/messages';
@@ -14,7 +14,7 @@ import { auditQuery, parseAuditSearch, searchAuditLogs } from './queries';
 
 export const metadata: Metadata = { title: '操作履歴' };
 
-/** 管理画面の操作履歴（運営管理者のみ。誰がいつ上映を登録・変更・中止したか） */
+/** 管理画面の操作履歴（運営管理者のみ。誰がいつ何を変えたか） */
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireAdminPage({ adminOnly: true });
   const raw = await searchParams;
@@ -36,10 +36,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           </label>
           <select id="action" name="action" className="adm-select" defaultValue={search.action}>
             <option value="">すべて</option>
-            {Object.entries(AUDIT_ACTION_LABEL).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
+            {AUDIT_ACTION_GROUPS.map((group) => (
+              <optgroup key={group.label} label={group.label}>
+                {group.actions.map((action) => (
+                  <option key={action} value={action}>
+                    {AUDIT_ACTION_LABEL[action]}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </div>

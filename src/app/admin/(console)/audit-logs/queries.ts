@@ -42,15 +42,19 @@ export async function searchAuditLogs(s: AuditSearch) {
     ...(s.action ? { action: s.action } : {}),
     ...(range && (range.gte || range.lt) ? { createdAt: range } : {}),
   };
-  const total = await prisma.adminAuditLog.count({ where });
+  /** 指定ページの履歴を取得する */
+  const findPage = (p: number) =>
+    prisma.adminAuditLog.findMany({
+      where,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      skip: (p - 1) * AUDIT_PAGE_SIZE,
+      take: AUDIT_PAGE_SIZE,
+      select: { id: true, createdAt: true, actorName: true, action: true, summary: true, actor: { select: { role: true } } },
+    });
+  // 件数と一覧を並行して取得し、ページが範囲外のときだけ取り直す
+  const [total, firstItems] = await Promise.all([prisma.adminAuditLog.count({ where }), findPage(s.page)]);
   const totalPages = Math.max(1, Math.ceil(total / AUDIT_PAGE_SIZE));
   const page = Math.min(s.page, totalPages);
-  const items = await prisma.adminAuditLog.findMany({
-    where,
-    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-    skip: (page - 1) * AUDIT_PAGE_SIZE,
-    take: AUDIT_PAGE_SIZE,
-    select: { id: true, createdAt: true, actorName: true, action: true, summary: true, actor: { select: { role: true } } },
-  });
+  const items = page === s.page ? firstItems : await findPage(page);
   return { total, page, totalPages, items };
 }

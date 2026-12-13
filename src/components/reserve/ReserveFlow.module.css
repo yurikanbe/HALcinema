@@ -576,26 +576,6 @@
   flex-wrap: wrap;
 }
 
-.offerSeatField {
-  display: grid;
-  gap: 8px;
-  margin-bottom: 12px;
-  font-size: 13px;
-  letter-spacing: 0.04em;
-  color: rgba(255, 255, 255, 0.82);
-}
-
-.offerSeatSelect {
-  width: 100%;
-  padding: 10px 12px;
-  border-radius: 8px;
-  border: 1px solid rgba(200, 164, 91, 0.35);
-  background: #fff;
-  font-family: var(--font-mincho), serif;
-  font-size: 14px;
-  color: var(--ink-800);
-}
-
 .guestField {
   display: grid;
   gap: 8px;
@@ -742,12 +722,6 @@
 }
 
 
-.completePendingMoves {
-  margin-top: 6px;
-  font-size: 12px;
-  color: rgba(200, 164, 91, 0.95);
-}
-
 .seatPremium:not(.seatSelected):not(.seatTaken):not(.seatMoveable):not(.seatMoveTarget):not(.seatMovePending) {
   background: linear-gradient(160deg, rgba(107, 74, 20, 0.18), rgba(200, 164, 91, 0.28));
   border-color: rgba(200, 164, 91, 0.65);
@@ -812,13 +786,6 @@
   font-size: 12px;
   color: var(--gold-600);
   letter-spacing: 0.04em;
-}
-
-.selectionSeats {
-  display: block;
-  margin-top: 4px;
-  color: var(--gold-600);
-  font-size: 12px;
 }
 
 .ticketList {

@@ -1,5 +1,6 @@
 import type { ScreeningSelection, SeatCell } from '@/lib/booking/reserveData';
 import type { TheaterId } from '@/lib/site/theaterConfig';
+import type { TicketQrData } from '@/lib/booking/ticketQr';
 import s from './ReserveFlow.module.css';
 
 // 予約の手続きの段階
@@ -55,15 +56,15 @@ export interface BookingApiResponse {
     screening?: { startTime: string; endTime: string };
     bookingSeats?: { seat: { rowLabel: string; seatNumber: number } }[];
   };
-  /** 決済後に返る入場用 QR の文字列 */
-  ticketCode?: string;
+  /** 決済後に返る入場用 QR の図形 */
+  ticketQr?: TicketQrData;
   error?: string;
 }
 
 // 予約完了画面に出す内容
 export interface CompletedBooking {
   bookingNumber: string;
-  ticketCode: string;
+  ticketQr: TicketQrData | null;
   /** 交換で受け取った席も含む、確定した座席 */
   seatLabels: string[];
   startTime: string;
@@ -122,4 +123,14 @@ export function formatMinutesRemaining(minutes: number): string {
     return m > 0 ? `${h}時間${m}分` : `${h}時間`;
   }
   return `${Math.max(1, Math.round(minutes))}分`;
+}
+
+// 予約ページの URL から受け取る、最初に選ぶ上映回
+export interface ReserveInitialParams {
+  movieId?: string;
+  theater?: string;
+  screen?: string;
+  time?: string;
+  date?: string;
+  format?: string;
 }

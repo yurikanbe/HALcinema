@@ -132,6 +132,7 @@ describe('demandFactors', () => {
 describe('planDay（埋まり具合）', () => {
   it('倍率の高い作品ほど多く上映する', () => {
     const shows = planDay('2026-12-20', STARRY, [movie('hot', { demand: 2 }), movie('cold', { demand: 0.5 })]);
+    /** 作品の上映回数 */
     const count = (key: string) => shows.filter((s) => s.movieKey === key).length;
     expect(count('hot')).toBeGreaterThan(count('cold'));
   });

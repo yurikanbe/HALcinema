@@ -6,6 +6,7 @@ import { prisma } from '@/lib/prisma';
 import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminAction } from '@/lib/admin/session';
+import { recordAudit } from '@/lib/admin/auditLog';
 import { saveImage } from '@/lib/admin/uploads';
 import { isAcceptedImage, type FieldErrors } from '@/lib/admin/validation';
 import { FORM_ERROR, type ActionResult } from '../movies/shared';
@@ -15,7 +16,7 @@ const PREVIEW_MAX_BYTES = 5 * 1024 * 1024;
 
 /** 12 スクリーンの状態と視点プレビューを保存する（運営管理者のみ） */
 export async function updateScreen(idText: string, fd: FormData): Promise<ActionResult> {
-  await requireAdminAction({ adminOnly: true });
+  const actor = await requireAdminAction({ adminOnly: true });
   if (!/^\d+$/.test(idText)) return { errors: { [FORM_ERROR]: msg('E0006') } };
   const id = BigInt(idText);
 
@@ -67,6 +68,13 @@ export async function updateScreen(idText: string, fd: FormData): Promise<Action
   } catch {
     return { errors: { [FORM_ERROR]: msg('E0006') } };
   }
+  const statusText = status === screen.status ? '' : `状態を${status === 'ACTIVE' ? '稼働中' : '停止'}に、`;
+  await recordAudit(actor, {
+    action: 'SCREEN_UPDATE',
+    targetType: 'screen',
+    targetId: idText,
+    summary: `スクリーン${screen.screenNumber}（${screen.conceptName}）の${statusText}視点プレビュー${rows.length}件で保存`,
+  });
 
   revalidatePath(adminRoutes.screens());
   redirect(`${adminRoutes.screens()}?msg=I0001`);

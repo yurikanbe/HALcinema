@@ -9,6 +9,9 @@ import { createMemberId } from '@/lib/api/authPayload';
 import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminAction } from '@/lib/admin/session';
+import { recordAudit } from '@/lib/admin/auditLog';
+import { ADMIN_ROLE_LABEL } from '@/lib/admin/constants';
+import { ACCOUNT_STATUS_LABEL } from './queries';
 import { FORM_ERROR, type ActionResult } from '../movies/shared';
 import { validateAccount, type AccountInput } from './validation';
 
@@ -30,7 +33,7 @@ async function emailTaken(email: string, exceptId?: string) {
 
 /** アカウントを登録する（運営管理者のみ） */
 export async function createAccount(rawInput: AccountInput): Promise<ActionResult> {
-  await requireAdminAction({ adminOnly: true });
+  const actor = await requireAdminAction({ adminOnly: true });
   const input = sanitize(rawInput);
   const errors = validateAccount(input, true);
   if (Object.keys(errors).length > 0) return { errors };
@@ -42,7 +45,7 @@ export async function createAccount(rawInput: AccountInput): Promise<ActionResul
     // users.member_id は必須なので、運営アカウントにも採番する（重なったら採番し直す）
     for (let attempt = 0; ; attempt++) {
       try {
-        await prisma.user.create({
+        const created = await prisma.user.create({
           data: {
             memberId: createMemberId(),
             name: input.name,
@@ -51,6 +54,13 @@ export async function createAccount(rawInput: AccountInput): Promise<ActionResul
             role: input.role as 'ADMIN' | 'STAFF',
             status: input.status as 'ACTIVE' | 'SUSPENDED',
           },
+          select: { id: true },
+        });
+        await recordAudit(actor, {
+          action: 'ACCOUNT_CREATE',
+          targetType: 'account',
+          targetId: created.id,
+          summary: `${input.name}（${input.email}）を${ADMIN_ROLE_LABEL[input.role]}・${ACCOUNT_STATUS_LABEL[input.status as 'ACTIVE' | 'SUSPENDED']}で登録`,
         });
         break;
       } catch (e) {
@@ -74,7 +84,10 @@ export async function updateAccount(id: string, rawInput: AccountInput): Promise
   const errors = validateAccount(input, false);
   if (Object.keys(errors).length > 0) return { errors };
 
-  const target = await prisma.user.findFirst({ where: { id, role: { in: ['ADMIN', 'STAFF'] } }, select: { id: true, role: true, status: true } });
+  const target = await prisma.user.findFirst({
+    where: { id, role: { in: ['ADMIN', 'STAFF'] } },
+    select: { id: true, name: true, email: true, role: true, status: true },
+  });
   if (!target) return { errors: { [FORM_ERROR]: msg('E0006') } };
 
   const roleChanged = input.role !== target.role;
@@ -101,6 +114,15 @@ export async function updateAccount(id: string, rawInput: AccountInput): Promise
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') return { errors: { email: msg('E0092') } };
     console.error('[updateAccount]', e);
     return { errors: { [FORM_ERROR]: msg('E0006') } };
+  }
+  const changes = [
+    target.name !== input.name && `名前 ${target.name}→${input.name}`,
+    target.email !== input.email && `メール ${target.email}→${input.email}`,
+    roleChanged && `権限 ${ADMIN_ROLE_LABEL[target.role]}→${ADMIN_ROLE_LABEL[input.role]}`,
+    target.status !== input.status && `状態 ${ACCOUNT_STATUS_LABEL[target.status]}→${ACCOUNT_STATUS_LABEL[input.status as 'ACTIVE' | 'SUSPENDED']}`,
+  ].filter(Boolean);
+  if (changes.length > 0) {
+    await recordAudit(me, { action: 'ACCOUNT_UPDATE', targetType: 'account', targetId: id, summary: `${input.name} の${changes.join('、')}` });
   }
 
   revalidatePath(adminRoutes.accounts());
