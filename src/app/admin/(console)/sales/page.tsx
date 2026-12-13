@@ -7,6 +7,7 @@ import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminPage } from '@/lib/admin/session';
 import RowLink from '@/components/admin/RowLink';
 import BarChart from './BarChart';
+import HBarChart from './HBarChart';
 import { daysBetween, parsePeriod, presets } from './period';
 import { getSalesSummary } from './summary';
 
@@ -106,56 +107,72 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               {top10.length === 0 ? (
                 <p className="adm-empty">{msg('I0008')}</p>
               ) : (
-                <table className="adm-table">
-                  <thead>
-                    <tr>
-                      <th className="num">順位</th>
-                      <th>作品名</th>
-                      <th className="num">予約件数</th>
-                      <th className="num">売上</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {top10.map((m, i) => (
-                      <RowLink key={m.movieId} href={adminRoutes.reservations({ movieId: m.movieId, from: period.from, to: period.to })}>
-                        <td className="num">{i + 1}</td>
-                        <td>{m.title}</td>
-                        <td className="num">{yen.format(m.count)}</td>
-                        <td className="num">{yen.format(m.sales)}円</td>
-                      </RowLink>
-                    ))}
-                  </tbody>
-                </table>
+                <>
+                  <div className="adm-panel">
+                    <HBarChart
+                      label="作品別売上（上位10本）の横棒グラフ"
+                      data={top10.map((m) => ({ label: m.title, value: m.sales, note: `${yen.format(m.count)}件` }))}
+                    />
+                  </div>
+                  <table className="adm-table">
+                    <thead>
+                      <tr>
+                        <th className="num">順位</th>
+                        <th>作品名</th>
+                        <th className="num">予約件数</th>
+                        <th className="num">売上</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {top10.map((m, i) => (
+                        <RowLink key={m.movieId} href={adminRoutes.reservations({ movieId: m.movieId, from: period.from, to: period.to })}>
+                          <td className="num">{i + 1}</td>
+                          <td>{m.title}</td>
+                          <td className="num">{yen.format(m.count)}</td>
+                          <td className="num">{yen.format(m.sales)}円</td>
+                        </RowLink>
+                      ))}
+                    </tbody>
+                  </table>
+                </>
               )}
             </div>
           </section>
 
           <section>
-            <h2 className="adm-section-title">スクリーン種類別売上</h2>
+            <h2 className="adm-section-title">シアター別売上</h2>
             <div className="adm-table-wrap">
               {!summary.hasData ? (
                 <p className="adm-empty">{msg('I0008')}</p>
               ) : (
-                <table className="adm-table">
-                  <thead>
-                    <tr>
-                      <th>種類</th>
-                      <th className="num">予約件数</th>
-                      <th className="num">売上</th>
-                      <th className="num">売上の割合</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {summary.byScreenType.map((t) => (
-                      <tr key={t.type}>
-                        <td>{t.type}</td>
-                        <td className="num">{yen.format(t.count)}</td>
-                        <td className="num">{yen.format(t.sales)}円</td>
-                        <td className="num">{t.share}%</td>
+                <>
+                  <div className="adm-panel">
+                    <HBarChart
+                      label="シアター別売上の横棒グラフ"
+                      data={summary.byScreenType.map((t) => ({ label: `${t.type} Theater`, value: t.sales, note: `${t.share}%` }))}
+                    />
+                  </div>
+                  <table className="adm-table">
+                    <thead>
+                      <tr>
+                        <th>シアター</th>
+                        <th className="num">予約件数</th>
+                        <th className="num">売上</th>
+                        <th className="num">売上の割合</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {summary.byScreenType.map((t) => (
+                        <tr key={t.type}>
+                          <td>{t.type} Theater</td>
+                          <td className="num">{yen.format(t.count)}</td>
+                          <td className="num">{yen.format(t.sales)}円</td>
+                          <td className="num">{t.share}%</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </>
               )}
             </div>
           </section>

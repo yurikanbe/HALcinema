@@ -5,7 +5,9 @@ import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
+import { Prisma } from '@prisma/client';
 import { requireAdminAction } from '@/lib/admin/session';
+import { recordAudit } from '@/lib/admin/auditLog';
 import type { FieldErrors } from '@/lib/admin/validation';
 import { FORM_ERROR } from '../movies/shared';
 import { countRecipients, deliverAnnouncement } from './delivery';
@@ -15,6 +17,7 @@ import {
   type AnnouncementInput,
   type AnnouncementTargetValue,
   type SubmitMode,
+  TARGET_LABEL,
 } from './validation';
 
 const TARGETS: AnnouncementTargetValue[] = ['ALL_MEMBERS', 'CREATOR_FANS', 'MOVIE_BOOKERS'];
@@ -100,6 +103,14 @@ export async function submitAnnouncement(idText: string | null, rawInput: Announ
       id = (await prisma.memberAnnouncement.create({ data: { ...data, createdById: user.id }, select: { id: true } })).id;
     }
     if (mode === 'send') await deliverAnnouncement(id);
+    if (mode !== 'draft') {
+      await recordAudit(user, {
+        action: mode === 'send' ? 'ANNOUNCEMENT_SEND' : 'ANNOUNCEMENT_SCHEDULE',
+        targetType: 'announcement',
+        targetId: id.toString(),
+        summary: `「${data.title}」を${TARGET_LABEL[input.target]}（${count}人）に${mode === 'send' ? '配信' : `${input.scheduledAt.replace('T', ' ')} に配信予約`}`,
+      });
+    }
   } catch (e) {
     console.error('[submitAnnouncement]', e);
     return { errors: { [FORM_ERROR]: msg('E0006') } };
@@ -112,15 +123,24 @@ export async function submitAnnouncement(idText: string | null, rawInput: Announ
 
 /** 削除（下書き・予約配信のみ）。できたら I0002 付きで一覧へ */
 export async function deleteAnnouncement(idText: string): Promise<{ errors: FieldErrors }> {
-  await requireAdminAction();
+  const actor = await requireAdminAction();
   const id = idOrNull(idText);
   if (!id) return { errors: { [FORM_ERROR]: msg('E0006') } };
   try {
-    const result = await prisma.memberAnnouncement.deleteMany({
+    const deleted = await prisma.memberAnnouncement.delete({
       where: { id, OR: [{ status: 'DRAFT' }, { status: 'SCHEDULED', scheduledAt: { gt: new Date() } }] },
+      select: { title: true, status: true },
     });
-    if (result.count === 0) return { errors: { [FORM_ERROR]: '配信済み、または配信時刻を過ぎているため、削除できません。' } };
-  } catch {
+    await recordAudit(actor, {
+      action: 'ANNOUNCEMENT_DELETE',
+      targetType: 'announcement',
+      targetId: idText,
+      summary: `${deleted.status === 'DRAFT' ? '下書き' : '配信予約'}の「${deleted.title}」を削除`,
+    });
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') {
+      return { errors: { [FORM_ERROR]: '配信済み、または配信時刻を過ぎているため、削除できません。' } };
+    }
     return { errors: { [FORM_ERROR]: msg('E0006') } };
   }
   revalidatePath(adminRoutes.news());

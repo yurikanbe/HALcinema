@@ -1,0 +1,22 @@
+-- 操作履歴に残す操作を、管理画面の更新操作すべてに広げる
+ALTER TYPE "admin_audit_action" ADD VALUE 'MOVIE_CREATE';
+ALTER TYPE "admin_audit_action" ADD VALUE 'MOVIE_UPDATE';
+ALTER TYPE "admin_audit_action" ADD VALUE 'MOVIE_DELETE';
+ALTER TYPE "admin_audit_action" ADD VALUE 'MOVIE_VISIBILITY';
+ALTER TYPE "admin_audit_action" ADD VALUE 'PERSON_CREATE';
+ALTER TYPE "admin_audit_action" ADD VALUE 'PERSON_UPDATE';
+ALTER TYPE "admin_audit_action" ADD VALUE 'PERSON_DELETE';
+ALTER TYPE "admin_audit_action" ADD VALUE 'SCREEN_UPDATE';
+ALTER TYPE "admin_audit_action" ADD VALUE 'PRICE_UPDATE';
+ALTER TYPE "admin_audit_action" ADD VALUE 'ACCOUNT_CREATE';
+ALTER TYPE "admin_audit_action" ADD VALUE 'ACCOUNT_UPDATE';
+ALTER TYPE "admin_audit_action" ADD VALUE 'MEMBER_SUSPEND';
+ALTER TYPE "admin_audit_action" ADD VALUE 'MEMBER_RESUME';
+ALTER TYPE "admin_audit_action" ADD VALUE 'ANNOUNCEMENT_SEND';
+ALTER TYPE "admin_audit_action" ADD VALUE 'ANNOUNCEMENT_SCHEDULE';
+ALTER TYPE "admin_audit_action" ADD VALUE 'ANNOUNCEMENT_DELETE';
+ALTER TYPE "admin_audit_action" ADD VALUE 'SITE_NEWS_CREATE';
+ALTER TYPE "admin_audit_action" ADD VALUE 'SITE_NEWS_UPDATE';
+ALTER TYPE "admin_audit_action" ADD VALUE 'SITE_NEWS_DELETE';
+ALTER TYPE "admin_audit_action" ADD VALUE 'CONCESSION_SOLD_OUT';
+ALTER TYPE "admin_audit_action" ADD VALUE 'CONCESSION_RESTOCK';

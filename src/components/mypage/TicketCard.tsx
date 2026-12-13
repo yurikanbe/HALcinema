@@ -7,17 +7,18 @@ import shared from '@/styles/shared.module.css';
 import s from './TicketCard.module.css';
 import { formatJstFullDate, formatJstTime } from '@/lib/jstDate';
 import TicketQr from '@/components/ui/TicketQr';
+import type { TicketQrData } from '@/lib/booking/ticketQr';
 import AddToCalendarButton from '@/components/ui/AddToCalendarButton';
 
 interface TicketCardProps {
   booking: BookingView;
   /** 入場用 QR の文字列（使えないチケットは null） */
-  ticketCode: string | null;
+  ticketQr: TicketQrData | null;
   foodHref?: string;
 }
 
 /** 電子チケット（foodHref があれば館内フードの注文ボタンを出す） */
-export default function TicketCard({ booking, ticketCode, foodHref }: TicketCardProps) {
+export default function TicketCard({ booking, ticketQr, foodHref }: TicketCardProps) {
   const [isQrExpanded, setIsQrExpanded] = useState(false);
   const seatLabels = booking.bookingSeats.map((seat) => `${seat.seat.rowLabel}${seat.seat.seatNumber}`);
   const { screening } = booking;
@@ -70,7 +71,7 @@ export default function TicketCard({ booking, ticketCode, foodHref }: TicketCard
           </div>
         </div>
 
-        {ticketCode ? (
+        {ticketQr ? (
           <button
             type="button"
             className={s.qrArea}
@@ -78,7 +79,7 @@ export default function TicketCard({ booking, ticketCode, foodHref }: TicketCard
             aria-label="QRコードを拡大表示"
           >
             <div className={s.qrLabel}>入場用 QRコード</div>
-            <TicketQr value={ticketCode} className={s.qrSvg} />
+            <TicketQr qr={ticketQr} className={s.qrSvg} />
             <div className={s.ref}>{booking.bookingNumber}</div>
             <div className={s.qrHint}>タップして拡大</div>
           </button>
@@ -90,7 +91,7 @@ export default function TicketCard({ booking, ticketCode, foodHref }: TicketCard
         )}
       </div>
 
-      {ticketCode && (
+      {ticketQr && (
         <div className={s.calendarRow}>
           <AddToCalendarButton buildEvent={calendarEvent} />
         </div>
@@ -131,7 +132,7 @@ export default function TicketCard({ booking, ticketCode, foodHref }: TicketCard
             <div className={s.overlayDetail}>
               {seatLabels.join(' ')}
             </div>
-            {ticketCode && <TicketQr value={ticketCode} className={s.overlayQrSvg} />}
+            {ticketQr && <TicketQr qr={ticketQr} className={s.overlayQrSvg} />}
             <div className={s.ref}>{booking.bookingNumber}</div>
           </div>
         </div>

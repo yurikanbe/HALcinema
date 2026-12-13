@@ -21,6 +21,8 @@ export interface PlanMovie {
   theaterTypes: string[];
   /** 回ごとに順番に使う上映形式 */
   formats: ScreeningFormat[];
+  /** 直近の埋まり具合から決めた上映の多さの倍率（なければ 1） */
+  demand?: number;
 }
 
 export interface PlanScreen {
@@ -51,6 +53,35 @@ export function releaseWeight(releaseDate: string, date: string): number {
   return 1;
 }
 
+/** 埋まり具合を見る期間（日） */
+export const OCCUPANCY_DAYS = 14;
+/** 倍率を出すのに必要な座席数の合計（少ない作品は実績が足りないので 1 のまま） */
+export const DEMAND_MIN_CAPACITY = 100;
+/** 倍率の下限と上限 */
+export const DEMAND_MIN = 0.5;
+export const DEMAND_MAX = 2;
+/** 平均との差1ポイントあたりの倍率の変化（平均より20ポイント高ければ 1.5 倍） */
+const DEMAND_SENSITIVITY = 2.5;
+
+/** 作品ごとの埋まり具合と全体の平均との差から、上映の多さの倍率を出す（差が小さければ 1 に近い） */
+export function demandFactors(stats: Map<string, { reserved: number; capacity: number }>): Map<string, number> {
+  let reserved = 0;
+  let capacity = 0;
+  for (const s of stats.values()) {
+    reserved += s.reserved;
+    capacity += s.capacity;
+  }
+  const factors = new Map<string, number>();
+  const average = capacity > 0 ? reserved / capacity : 0;
+  if (average <= 0) return factors;
+  for (const [key, s] of stats) {
+    if (s.capacity < DEMAND_MIN_CAPACITY) continue;
+    const factor = Math.round((1 + (s.reserved / s.capacity - average) * DEMAND_SENSITIVITY) * 10) / 10;
+    if (factor !== 1) factors.set(key, Math.min(DEMAND_MAX, Math.max(DEMAND_MIN, factor)));
+  }
+  return factors;
+}
+
 /** その日に上映できる作品か */
 export function isShowable(movie: PlanMovie, date: string): boolean {
   if (movie.releaseDate > date) return false;
@@ -71,7 +102,8 @@ export function planDay(
   counts: Map<string, number> = new Map(),
 ): PlannedShow[] {
   const showable = movies.filter((m) => isShowable(m, date));
-  const weight = new Map(showable.map((m) => [m.key, releaseWeight(m.releaseDate, date)]));
+  // 新しさの重みに、埋まり具合の倍率をかける
+  const weight = new Map(showable.map((m) => [m.key, releaseWeight(m.releaseDate, date) * (m.demand ?? 1)]));
   const shows: PlannedShow[] = [];
 
   // スクリーンを横断して、いちばん早く空くスクリーンから順に埋める

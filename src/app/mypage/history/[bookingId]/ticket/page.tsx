@@ -8,6 +8,7 @@ import { asBigIntId } from '@/lib/api/bookingPayload';
 import type { BookingView } from '@/lib/booking/bookingTypes';
 import TicketCard from '@/components/mypage/TicketCard';
 import { buildTicketCode } from '@/lib/booking/ticketCode';
+import { buildTicketQr } from '@/lib/booking/ticketQr';
 import { backLinkFor, withFrom } from '@/lib/site/backLink';
 import { canOrderFoodForScreening, FOOD_ORDER_AFTER_START_MINUTES } from '@/lib/concession/window';
 import shared from '@/styles/shared.module.css';
@@ -75,7 +76,7 @@ export default async function TicketPage({
 
       <TicketCard
         booking={toJsonSafe(booking) as unknown as BookingView}
-        ticketCode={booking.status === 'CONFIRMED' ? buildTicketCode(booking.bookingNumber) : null}
+        ticketQr={booking.status === 'CONFIRMED' ? buildTicketQr(buildTicketCode(booking.bookingNumber)) : null}
         foodHref={canOrderFood ? withFrom(`/mypage/history/${bookingId}/food`, 'ticket', bookingId) : undefined}
       />
 

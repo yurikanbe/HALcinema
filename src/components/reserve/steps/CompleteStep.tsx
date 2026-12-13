@@ -18,7 +18,7 @@ interface CompleteStepProps {
 /** 予約完了（電子チケットと予約番号） */
 export default function CompleteStep({ selection, completed, isAuthenticated }: CompleteStepProps) {
   const [copied, setCopied] = useState(false);
-  const { bookingNumber, ticketCode, seatLabels } = completed;
+  const { bookingNumber, ticketQr, seatLabels } = completed;
 
   /** カレンダーに入れる予定の内容 */
   const calendarEvent = () => ({
@@ -85,7 +85,7 @@ export default function CompleteStep({ selection, completed, isAuthenticated }: 
 
         <div className={s.completeStatusArea}>
           <div className={s.completeQrLabel}>入場用 QRコード</div>
-          {ticketCode && <TicketQr value={ticketCode} className={s.completeQrSvg} />}
+          {ticketQr && <TicketQr qr={ticketQr} className={s.completeQrSvg} />}
           <button type="button" className={s.completeRef} onClick={copyBookingNumber}>
             {bookingNumber}
           </button>

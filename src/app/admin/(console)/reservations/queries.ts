@@ -19,6 +19,9 @@ export const BOOKING_STATUS_BADGE: Record<BookingStatus, string> = {
   PENDING: 'adm-badge--orange',
 };
 
+export const PAYMENT_METHOD: Record<string, string> = { CREDIT_CARD: 'クレジットカード', QR: 'QR決済' };
+export const PAYMENT_STATUS: Record<string, string> = { UNPAID: '未払い', PROCESSING: '処理中', COMPLETED: '支払い済み', FAILED: '失敗', REFUNDED: '返金済み' };
+
 /** 座席の表示名（A1 など） */
 export const seatLabel = (s: { rowLabel: string; seatNumber: number }) => `${s.rowLabel}${s.seatNumber}`;
 
@@ -84,10 +87,10 @@ export interface ReservationRow {
   hasSeatMove: boolean;
 }
 
-/** 予約を検索する（件数とページつき） */
-export async function searchReservations(s: ReservationSearch): Promise<{ items: ReservationRow[]; total: number; page: number; totalPages: number }> {
+/** 検索条件を予約の絞り込みにする */
+function reservationWhere(s: ReservationSearch): Prisma.BookingWhereInput {
   const range = periodRange(s.period);
-  const where: Prisma.BookingWhereInput = {
+  return {
     ...(s.status ? { status: s.status } : {}),
     ...(s.movieId || (range && (range.gte || range.lt))
       ? { screening: { ...(s.movieId ? { movieId: BigInt(s.movieId) } : {}), ...(range ? { startTime: range } : {}) } }
@@ -105,6 +108,11 @@ export async function searchReservations(s: ReservationSearch): Promise<{ items:
         }
       : {}),
   };
+}
+
+/** 予約を検索する（件数とページつき） */
+export async function searchReservations(s: ReservationSearch): Promise<{ items: ReservationRow[]; total: number; page: number; totalPages: number }> {
+  const where = reservationWhere(s);
 
   /** 指定ページの一覧を取得する */
   const findPage = (p: number) =>
@@ -153,6 +161,37 @@ export async function searchReservations(s: ReservationSearch): Promise<{ items:
       hasSeatMove: r.requestedSeatMoves.length + r.targetedSeatMoves.length > 0,
     })),
   };
+}
+
+/** CSV に出せる件数の上限（重くならないようにする） */
+export const RESERVATION_CSV_LIMIT = 10000;
+
+/** CSV 出力用に、検索条件に合う予約をすべて（上限まで）取得する */
+export async function listReservationsForCsv(s: ReservationSearch) {
+  return prisma.booking.findMany({
+    where: reservationWhere(s),
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: RESERVATION_CSV_LIMIT,
+    select: {
+      bookingNumber: true,
+      createdAt: true,
+      guestName: true,
+      guestEmail: true,
+      guestPhone: true,
+      totalAmount: true,
+      status: true,
+      paymentStatus: true,
+      paymentMethod: true,
+      checkedInAt: true,
+      cancelledAt: true,
+      user: { select: { memberId: true, name: true, email: true } },
+      screening: { select: { startTime: true, movie: { select: { titleJa: true } }, screen: { select: { conceptName: true } } } },
+      bookingSeats: {
+        orderBy: { id: 'asc' },
+        select: { unitPrice: true, seat: { select: { rowLabel: true, seatNumber: true } }, ticketType: { select: { nameJa: true } } },
+      },
+    },
+  });
 }
 
 export interface SeatMoveRow {

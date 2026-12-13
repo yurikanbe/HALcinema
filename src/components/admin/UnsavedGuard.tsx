@@ -10,6 +10,8 @@ interface GuardValue {
   setDirty: (dirty: boolean) => void;
   /** 入力途中なら W0007 を出して、移動してよいかを返す。入力途中でなければ確認せず true */
   confirmLeave: () => Promise<boolean>;
+  /** 今、入力途中か */
+  isDirty: () => boolean;
 }
 
 const GuardContext = createContext<GuardValue | null>(null);
@@ -34,7 +36,10 @@ export function UnsavedGuardProvider({ children }: { children: ReactNode }) {
     return ok;
   }, [confirm]);
 
-  const value = useMemo(() => ({ setDirty, confirmLeave }), [setDirty, confirmLeave]);
+  /** 入力途中かを返す */
+  const isDirty = useCallback(() => dirtyRef.current, []);
+
+  const value = useMemo(() => ({ setDirty, confirmLeave, isDirty }), [setDirty, confirmLeave, isDirty]);
   return <GuardContext.Provider value={value}>{children}</GuardContext.Provider>;
 }
 
@@ -50,6 +55,11 @@ export function useUnsavedGuard(): { setDirty: (dirty: boolean) => void } {
   const { setDirty } = useGuardContext();
   useEffect(() => () => setDirty(false), [setDirty]);
   return { setDirty };
+}
+
+/** 入力途中かを確かめる関数を返す（保存前の内容と食い違う操作を止めるときに使う） */
+export function useIsDirty(): () => boolean {
+  return useGuardContext().isDirty;
 }
 
 /** サイドメニュー・ログアウト・キャンセル用。移動してよいか（必要なら W0007 で確認）を返す */

@@ -218,6 +218,7 @@
 
 .paletteItem {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 6px;
   width: 100%;
@@ -243,6 +244,87 @@
 .paletteMeta {
   flex: none;
   color: var(--adm-muted);
+}
+
+.paletteDemand {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  color: var(--adm-muted);
+  font-size: 11px;
+}
+
+.demandUp {
+  color: var(--adm-green);
+  font-weight: 600;
+}
+
+.demandDown {
+  color: var(--adm-orange);
+  font-weight: 600;
+}
+
+/* 上映ごとの埋まり具合 */
+.blockRate {
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.fillTrack {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  background: rgba(28, 43, 68, 0.08);
+}
+
+.fillBar {
+  display: block;
+  height: 100%;
+  border-radius: 0 2px 2px 0;
+}
+
+.fill_low {
+  background: #9aa5b8;
+}
+
+.fill_mid {
+  background: var(--adm-blue);
+}
+
+.fill_high {
+  background: var(--adm-navy);
+}
+
+/* 1日分のコピー */
+.copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--adm-line);
+  border-radius: 3px;
+  background: var(--adm-panel);
+}
+
+.copy > :global(.adm-alert) {
+  width: 100%;
+  margin: 0;
+}
+
+.copyTitle {
+  align-self: center;
+  font-weight: 600;
+}
+
+.copyField {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
 }
 
 .paletteItemArmed {

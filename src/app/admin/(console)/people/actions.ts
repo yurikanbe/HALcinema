@@ -8,6 +8,7 @@ import { MOVIES_CACHE_TAG } from '@/lib/movies/catalog';
 import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminAction } from '@/lib/admin/session';
+import { recordAudit } from '@/lib/admin/auditLog';
 import { saveImage } from '@/lib/admin/uploads';
 import { isAcceptedImage, PHOTO_MAX_BYTES, validatePerson, type FieldErrors } from '@/lib/admin/validation';
 import { FORM_ERROR, type ActionResult } from '../movies/shared';
@@ -52,13 +53,14 @@ async function checkPerson(fd: FormData, selfId?: bigint) {
 
 /** 人物を登録する */
 export async function createPerson(fd: FormData): Promise<ActionResult> {
-  await requireAdminAction();
+  const actor = await requireAdminAction();
   const { values, photo, errors } = await checkPerson(fd);
   if (Object.keys(errors).length > 0) return { errors };
 
   try {
     const imageUrl = photo ? await saveImage(photo, 'people') : null;
-    await prisma.creator.create({
+    const created = await prisma.creator.create({
+      select: { id: true },
       data: {
         name: values.name,
         nameKana: values.kana,
@@ -67,6 +69,7 @@ export async function createPerson(fd: FormData): Promise<ActionResult> {
         imageUrl,
       },
     });
+    await recordAudit(actor, { action: 'PERSON_CREATE', targetType: 'person', targetId: created.id.toString(), summary: `${values.name}を登録` });
   } catch {
     return { errors: { [FORM_ERROR]: msg('E0006') } };
   }
@@ -78,7 +81,7 @@ export async function createPerson(fd: FormData): Promise<ActionResult> {
 
 /** 人物を更新する */
 export async function updatePerson(idText: string, fd: FormData): Promise<ActionResult> {
-  await requireAdminAction();
+  const actor = await requireAdminAction();
   if (!/^\d+$/.test(idText)) return { errors: { [FORM_ERROR]: msg('E0006') } };
   const id = BigInt(idText);
   const current = await prisma.creator.findUnique({ where: { id }, select: { imageUrl: true } });
@@ -99,6 +102,7 @@ export async function updatePerson(idText: string, fd: FormData): Promise<Action
         imageUrl,
       },
     });
+    await recordAudit(actor, { action: 'PERSON_UPDATE', targetType: 'person', targetId: idText, summary: `${values.name}の情報を更新` });
   } catch {
     return { errors: { [FORM_ERROR]: msg('E0006') } };
   }
@@ -122,7 +126,7 @@ export async function getPersonDeleteInfo(idText: string): Promise<{ movieCount:
 
 /** 映画にひも付いていれば E0052（映画の本数）。できたら I0002 付きで人物一覧へ */
 export async function deletePerson(idText: string): Promise<ActionResult> {
-  await requireAdminAction();
+  const actor = await requireAdminAction();
   if (!/^\d+$/.test(idText)) return { errors: { [FORM_ERROR]: msg('E0006') } };
   const id = BigInt(idText);
 
@@ -130,7 +134,8 @@ export async function deletePerson(idText: string): Promise<ActionResult> {
     const { movieCount } = await getPersonDeleteInfo(idText);
     if (movieCount > 0) return { errors: { [FORM_ERROR]: msg('E0052', movieCount) } };
     // 推し登録（user_favorites）は一緒に消える
-    await prisma.creator.delete({ where: { id } });
+    const deleted = await prisma.creator.delete({ where: { id }, select: { name: true } });
+    await recordAudit(actor, { action: 'PERSON_DELETE', targetType: 'person', targetId: idText, summary: `${deleted.name}を削除` });
   } catch {
     return { errors: { [FORM_ERROR]: msg('E0006') } };
   }

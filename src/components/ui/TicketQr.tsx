@@ -1,21 +1,8 @@
-import QRCode from 'qrcode';
+import type { TicketQrData } from '@/lib/booking/ticketQr';
 
-/** QR の黒いマスを1本の path にする */
-function qrPath(value: string): { size: number; d: string } {
-  const { modules } = QRCode.create(value, { errorCorrectionLevel: 'M' });
-  const size = modules.size;
-  let d = '';
-  for (let r = 0; r < size; r += 1) {
-    for (let c = 0; c < size; c += 1) {
-      if (modules.get(r, c)) d += `M${c} ${r}h1v1h-1z`;
-    }
-  }
-  return { size, d };
-}
-
-/** 入場用 QR コード（value は予約ごとの署名つき文字列） */
-export default function TicketQr({ value, className }: { value: string; className?: string }) {
-  const { size, d } = qrPath(value);
+/** 入場用 QR コード（図形はサーバーで作ったものを受け取る） */
+export default function TicketQr({ qr, className }: { qr: TicketQrData; className?: string }) {
+  const { size, d } = qr;
   const quiet = 2;
   return (
     <svg

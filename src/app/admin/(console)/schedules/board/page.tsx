@@ -8,6 +8,9 @@ import { getBoardData } from '../queries';
 import styles from '../schedules.module.css';
 import { WEEKDAY_LABELS, addDays, currentBusinessDate, isDateString, mondayOf, weekdayOf } from '../time';
 import ScheduleBoard from './ScheduleBoard';
+import CopyDayForm from './CopyDayForm';
+import { Message } from '@/components/admin/Message';
+import { msg } from '@/lib/admin/messages';
 
 export const metadata: Metadata = { title: '上映スケジュール（並べ替え）' };
 
@@ -24,6 +27,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const data = await getBoardData(theater.label, theater.value, date);
   const [, m, d] = date.split('-').map(Number);
   const dateLabel = `${m}月${d}日（${WEEKDAY_LABELS[weekdayOf(date)]}）`;
+  // 1日分のコピーの結果（件数だけを URL で受け取る）
+  /** URL の件数を読む */
+  const count = (k: string) => (/^\d{1,4}$/.test(one(k)) ? Number(one(k)) : null);
+  const copied = count('copied');
 
   return (
     <>
@@ -62,6 +69,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         </Link>
         <span className={styles.weekLabel}>{dateLabel}</span>
       </div>
+
+      {copied !== null && <Message kind="info" text={msg('I0039', copied, count('replaced') ?? 0, count('skipped') ?? 0)} />}
+      {/* 日付を変えたら入力を初期化する */}
+      <CopyDayForm key={date} date={date} theater={theater.value} theaterLabel={theater.label} minDate={addDays(today, 1)} />
 
       <ScheduleBoard
         // 保存後に読み直した内容で作り直す
