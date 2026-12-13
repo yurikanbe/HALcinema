@@ -3,6 +3,8 @@ import { appBaseUrl } from '@/lib/appBaseUrl';
 import { isDevToolsEnabled } from '@/lib/dev/tools';
 import { createReminderNotifications, sendReminderMails } from '@/lib/booking/reminder';
 import { notifyWaitlist } from '@/lib/booking/waitlist';
+import { cleanUpExpiredHolds } from '@/lib/booking/holdCleanup';
+import { sweepRateLimits } from '@/lib/api/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,13 +15,19 @@ function isAuthorized(request: Request): boolean {
   return request.headers.get('authorization') === `Bearer ${secret}`;
 }
 
-/** 上映前日のリマインドと、空き待ちへの空席のお知らせをまとめて送る（何度呼んでも重複しない） */
+/** 定期処理：期限切れの仮押さえの片づけ、上映前日のリマインド、空き待ちへの空席のお知らせ（何度呼んでも重複しない） */
 export async function GET(request: Request) {
   if (!isAuthorized(request)) return jsonError('Unauthorized', 401);
   const now = new Date();
   const baseUrl = await appBaseUrl();
+  // 先に席を放してから、空き待ちに知らせる
+  const holds = await cleanUpExpiredHolds(now);
+  const rateLimitsSwept = await sweepRateLimits().catch((error) => {
+    console.error('[cron] 回数制限の古い記録を消せませんでした', error);
+    return 0;
+  });
   const reminderNotifications = await createReminderNotifications({ now });
   const reminderMails = await sendReminderMails({ now, baseUrl });
   const waitlistNotified = await notifyWaitlist({ now, baseUrl });
-  return jsonOk({ reminderNotifications, reminderMails, waitlistNotified });
+  return jsonOk({ ...holds, rateLimitsSwept, reminderNotifications, reminderMails, waitlistNotified });
 }

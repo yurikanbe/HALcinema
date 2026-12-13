@@ -51,6 +51,11 @@ export async function allowRequest(key: string, limit: number, windowMs: number)
   }
 }
 
+/** 期間を過ぎて1日たった回数の記録を消し、消した件数を返す（定期処理から呼ぶ） */
+export async function sweepRateLimits(): Promise<number> {
+  return prisma.$executeRaw`DELETE FROM rate_limits WHERE reset_at < now() - interval '1 day'`;
+}
+
 /** リクエスト元の IP アドレス（取れなければ unknown） */
 export async function clientIp(source?: Headers): Promise<string> {
   const h = source ?? (await headers());
