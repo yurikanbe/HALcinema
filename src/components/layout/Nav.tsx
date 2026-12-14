@@ -1,17 +1,19 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useSession, signOut } from 'next-auth/react';
 import styles from './Nav.module.css';
 import { NAV_LINKS } from '@/lib/site/navLinks';
 import { isDemoAccountEmail } from '@/lib/dev/tools';
+import { adminRoutes } from '@/lib/admin/routes';
 import SearchModal from './SearchModal';
 
 /** サイト共通のナビゲーション */
 export default function Nav() {
   const pathname = usePathname();
+  const router = useRouter();
   const { data: session, status } = useSession();
   const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -42,16 +44,20 @@ export default function Nav() {
   ];
 
   useEffect(() => {
-    /** Ctrl+/ で検索を開閉する */
+    /** Ctrl+/ で検索を開閉し、Ctrl+Alt+A で管理画面を開く */
     const h = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === '/') {
         e.preventDefault();
         setSearchOpen(p => !p);
       }
+      if (e.ctrlKey && e.altKey && !e.shiftKey && !e.metaKey && e.code === 'KeyA' && !e.repeat) {
+        e.preventDefault();
+        router.push(adminRoutes.dashboard());
+      }
     };
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     // ナビが縮むと文書が短くなり位置がずれるので、縮む位置と戻る位置に差を付ける

@@ -167,11 +167,6 @@
   display: flex;
   align-items: stretch;
   overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.localNavInner::-webkit-scrollbar {
-  display: none;
 }
 
 .localNavItem {

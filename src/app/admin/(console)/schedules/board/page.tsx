@@ -14,7 +14,7 @@ import { msg } from '@/lib/admin/messages';
 
 export const metadata: Metadata = { title: '上映スケジュール（並べ替え）' };
 
-/** 上映スケジュールの並べ替えモード。シアターと日付は URL に持つ */
+/** 24 上映スケジュール並べ替え。シアターと日付は URL に持つ */
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireAdminPage();
   const raw = await searchParams;

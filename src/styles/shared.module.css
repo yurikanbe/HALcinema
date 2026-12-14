@@ -541,17 +541,6 @@
   gap: 8px;
   overflow-x: auto;
   padding: 0 0 8px;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(200, 164, 91, 0.35) transparent;
-}
-
-.dateStrip::-webkit-scrollbar {
-  height: 4px;
-}
-
-.dateStrip::-webkit-scrollbar-thumb {
-  background: rgba(200, 164, 91, 0.4);
-  border-radius: 3px;
 }
 
 .dateBtn {

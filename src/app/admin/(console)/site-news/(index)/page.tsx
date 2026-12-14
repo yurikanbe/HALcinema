@@ -18,7 +18,7 @@ function statusOf(publishedAt: Date | null, now: Date) {
   return { label: '公開中', badge: 'adm-badge--green' };
 }
 
-/** サイトのお知らせ一覧（下書きを先に、あとは公開日時の新しい順） */
+/** 25 サイトのお知らせ一覧（下書きを先に、あとは公開日時の新しい順） */
 export default async function Page() {
   await requireAdminPage();
   const rows = await prisma.news.findMany({

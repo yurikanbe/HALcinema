@@ -92,19 +92,6 @@
   padding: 8px 0 12px;
 }
 
-.results::-webkit-scrollbar {
-  width: 4px;
-}
-
-.results::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.results::-webkit-scrollbar-thumb {
-  background: rgba(200, 164, 91, 0.25);
-  border-radius: 2px;
-}
-
 .hint {
   color: rgba(232, 228, 216, 0.38);
   font-size: 13px;

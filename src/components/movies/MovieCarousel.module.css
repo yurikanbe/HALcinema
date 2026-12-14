@@ -11,12 +11,7 @@
   gap: 12px;
   overflow-x: auto;
   overflow-y: visible;
-  scrollbar-width: none;
   scroll-snap-type: x mandatory;
-}
-
-.track::-webkit-scrollbar {
-  display: none;
 }
 
 .card {

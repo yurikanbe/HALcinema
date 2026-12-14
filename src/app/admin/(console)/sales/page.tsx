@@ -9,7 +9,7 @@ import RowLink from '@/components/admin/RowLink';
 import BarChart from './BarChart';
 import HBarChart from './HBarChart';
 import { daysBetween, parsePeriod, presets } from './period';
-import { getSalesSummary } from './summary';
+import { getSalesSummary, type SalesSummary } from './summary';
 
 export const metadata: Metadata = { title: '売上サマリー' };
 
@@ -17,7 +17,7 @@ const yen = new Intl.NumberFormat('ja-JP');
 /** 集計できる期間の上限（日数）。誤入力で重くならないようにする */
 const MAX_DAYS = 800;
 
-/** 19 売上サマリー（運営管理者のみ）。期間は上映日で数える */
+/** 19 売上サマリー（運営管理者のみ）。チケットは上映日、館内フードは注文日で数える */
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireAdminPage({ adminOnly: true });
   const raw = await searchParams;
@@ -176,9 +176,62 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               )}
             </div>
           </section>
+
+          <FoodSection food={summary.food} />
         </div>
       )}
     </>
+  );
+}
+
+/** 館内フードの売上（注文日で数える） */
+function FoodSection({ food }: { food: SalesSummary['food'] }) {
+  const top10 = food.byProduct.slice(0, 10);
+  return (
+    <section>
+      <h2 className="adm-section-title">館内フード売上</h2>
+      <p className="adm-hint">館内フードは注文日で数えます（取り消した注文は除きます）。チケットの総売上には含みません。</p>
+      <div className="adm-stack">
+        <div className="adm-kpis" aria-label="館内フードのKPI">
+          <Kpi label="フード売上" value={`${yen.format(food.totalSales)}円`} />
+          <Kpi label="注文件数" value={`${yen.format(food.orderCount)}件`} />
+        </div>
+        {food.orderCount === 0 ? (
+          <p className="adm-empty">{msg('I0008')}</p>
+        ) : (
+          <div className="adm-table-wrap">
+            <div className="adm-panel">
+              <HBarChart
+                label="館内フードの種類別売上の横棒グラフ"
+                data={food.byCategory.map((c) => ({ label: c.category, value: c.sales, note: `${yen.format(c.quantity)}個` }))}
+              />
+            </div>
+            <table className="adm-table">
+              <thead>
+                <tr>
+                  <th className="num">順位</th>
+                  <th>商品名</th>
+                  <th>種類</th>
+                  <th className="num">数量</th>
+                  <th className="num">売上</th>
+                </tr>
+              </thead>
+              <tbody>
+                {top10.map((p, i) => (
+                  <tr key={p.productId}>
+                    <td className="num">{i + 1}</td>
+                    <td>{p.name}</td>
+                    <td>{p.category}</td>
+                    <td className="num">{yen.format(p.quantity)}</td>
+                    <td className="num">{yen.format(p.sales)}円</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 

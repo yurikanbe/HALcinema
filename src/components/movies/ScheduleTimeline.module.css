@@ -2,13 +2,8 @@
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(200,164,91,0.35) transparent;
   margin: 0 -20px;
 }
-.tlWrap::-webkit-scrollbar { height: 5px; }
-.tlWrap::-webkit-scrollbar-track { background: transparent; }
-.tlWrap::-webkit-scrollbar-thumb { background: rgba(200,164,91,0.4); border-radius: 3px; }
 .tlInner { width: max-content; min-width: 100%; position: relative; box-sizing: border-box; }
 .tlAxisSticky {
   position: sticky;
