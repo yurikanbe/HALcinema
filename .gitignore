@@ -41,14 +41,14 @@ next-env.d.ts
 # ---------------------------------------------------------------------------
 # Database / SQL
 #
-# ✅ コミットしてよいもの:
+# コミットしてよいもの:
 #   - prisma/schema.prisma
 #   - prisma/migrations/**/migration.sql  （Prisma マイグレーション）
 #   - prisma/migrations/migration_lock.toml
 #   - prisma/seed.js                      （シードスクリプト・秘密情報を入れないこと）
 #   - .env.example                        （接続文字列の例のみ）
 #
-# ❌ コミットしないもの:
+# コミットしないもの:
 #   - .env（本番/開発の DATABASE_URL 等）
 #   - ローカル DB ファイル
 #   - 手動ダンプ・バックアップ SQL

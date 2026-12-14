@@ -50,7 +50,7 @@ async function getGmailTransport(user: string, pass: string): Promise<Transporte
 /** メールを送る（Gmail → Resend の順に設定を探し、どちらもなければログに出す） */
 export async function sendMail({ to, subject, text, html, attachments = [] }: MailInput): Promise<void> {
   if (isUndeliverableAddress(to)) {
-    console.info(`[mail:skip] 送信しない宛先です to=${to}\nsubject=${subject}\n${text}${attachmentNote(attachments)}`);
+    logMail('skip', to, subject, text, attachments);
     return;
   }
   const smtpUser = process.env.SMTP_USER;
@@ -98,5 +98,14 @@ export async function sendMail({ to, subject, text, html, attachments = [] }: Ma
     return;
   }
 
-  console.info(`[mail:dev] to=${to}\nsubject=${subject}\n${text}${attachmentNote(attachments)}`);
+  logMail('dev', to, subject, text, attachments);
+}
+
+/** 送らなかったメールをログに出す（本番では本文や宛先を出さない。再設定のリンクなどが残らないようにする） */
+function logMail(kind: 'skip' | 'dev', to: string, subject: string, text: string, attachments: MailAttachment[]) {
+  if (process.env.NODE_ENV === 'production') {
+    console.info(`[mail:${kind}] 送らなかったメールがあります subject=${subject}`);
+    return;
+  }
+  console.info(`[mail:${kind}] to=${to}\nsubject=${subject}\n${text}${attachmentNote(attachments)}`);
 }

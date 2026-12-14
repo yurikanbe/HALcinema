@@ -25,12 +25,6 @@
   color: var(--ink-600);
 }
 
-.muted {
-  margin: 0;
-  font-size: 13px;
-  color: var(--ink-600);
-}
-
 /* 区切り（受け取り場所・メニュー） */
 .block {
   padding-top: 18px;

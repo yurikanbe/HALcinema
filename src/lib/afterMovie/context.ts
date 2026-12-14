@@ -53,5 +53,3 @@ export async function loadAfterMovieContext(bookingIdParam: string, simulateEndP
     },
   };
 }
-
-export type AfterMovieContext = Awaited<ReturnType<typeof loadAfterMovieContext>>;

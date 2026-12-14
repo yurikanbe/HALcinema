@@ -55,16 +55,6 @@
   flex-shrink: 0;
 }
 
-.sectionFooter {
-  margin-top: 22px;
-  display: flex;
-  justify-content: center;
-}
-
-.sectionFeatured {
-  padding-top: 54px;
-}
-
 /* ── Page hero ──────────────────────────────── */
 .pageHero {
   max-width: 1180px;
@@ -143,36 +133,6 @@
   position: relative;
   padding-right: 18px;
   text-decoration: none;
-}
-
-.textLinkCenter {
-  padding-right: 0;
-}
-
-.textLinkCenter::after {
-  display: none;
-}
-
-/* ── Lineup stat ─────────────────────────────── */
-.lineupStat {
-  border-radius: 18px;
-  padding: 14px 16px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), #eef3fb);
-  border: 1px solid rgba(200, 164, 91, 0.16);
-  box-shadow: 0 12px 24px rgba(10, 22, 40, 0.08);
-  font-family: var(--font-barlow), sans-serif;
-  font-size: 26px;
-  letter-spacing: 0.08em;
-  color: var(--ink-900);
-  display: grid;
-  gap: 4px;
-}
-
-.lineupStat span {
-  font-size: 11px;
-  letter-spacing: 0.26em;
-  text-transform: uppercase;
-  color: var(--ink-500);
 }
 
 /* ── Price list ─────────────────────────────── */
@@ -283,13 +243,6 @@
   margin: 0;
 }
 
-/* ── Theater grid (homepage) ─────────────────── */
-.theaterGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 18px;
-}
-
 .theaterCard {
   position: relative;
   min-height: 220px;
@@ -388,12 +341,6 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
   gap: 22px;
-}
-
-.filmGridTheater {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 18px;
 }
 
 .filmCardPortrait {

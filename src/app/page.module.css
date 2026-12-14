@@ -545,13 +545,6 @@
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
 }
 
-.theaterNote {
-  margin: 0;
-  font-size: 12px;
-  letter-spacing: 0.14em;
-  color: var(--ink-500);
-}
-
 @media (max-width: 860px) {
   .lobbyShowcase {
     grid-template-columns: 1fr;
