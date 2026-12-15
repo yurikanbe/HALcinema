@@ -11,11 +11,11 @@ function seatCountForTheater(theaterId) {
   return layout.rows.length * layout.seatsPerRow;
 }
 
-/** 座席の種類（前2列はプレミアム、最後の列の1・2番は車椅子席） */
+/** 座席の種類（前2列はプレミアム、最後の列の左端と右端は車椅子席） */
 function seatFlags(layout, row, number) {
   return {
     isPremium: row === 'A' || row === 'B',
-    isAccessible: row === layout.rows[layout.rows.length - 1] && number <= 2,
+    isAccessible: row === layout.rows[layout.rows.length - 1] && (number === 1 || number === layout.seatsPerRow),
   };
 }
 
