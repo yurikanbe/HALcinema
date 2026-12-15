@@ -78,6 +78,7 @@ cp .env.example .env        # DATABASE_URL などを書き換える
 npx prisma migrate deploy   # テーブルを作る
 npm run db:seed             # デモデータ（予約データは消えるので注意）
 npm run db:sync-news        # サイトのお知らせの初期データ
+npm run db:sync-seats       # 座席の少ない古い DB を 200／120／70 席にそろえる（予約は消さない）
 npm run dev                 # http://localhost:3000
 ```
 
