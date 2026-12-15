@@ -7,7 +7,7 @@ import SiteNewsForm from '../SiteNewsForm';
 
 export const metadata: Metadata = { title: 'サイトのお知らせ作成' };
 
-/** サイトのお知らせ作成（公開日時は今の時刻を入れておく） */
+/** 26 サイトのお知らせ作成・編集（新規。公開日時は今の時刻を入れておく） */
 export default async function Page() {
   await requireAdminPage();
   const now = new Date();

@@ -75,11 +75,6 @@
 
 .floorRow:last-child { border-bottom: none; }
 
-
-.floorStarry  { background: linear-gradient(180deg, rgba(11,26,80,0.04), rgba(11,26,80,0.08)); }
-.floorAbyss   { background: linear-gradient(180deg, rgba(0,30,60,0.05), rgba(0,30,60,0.1)); }
-.floorCyber   { background: linear-gradient(180deg, rgba(5,35,5,0.04), rgba(5,35,5,0.08)); }
-
 .floorLevel {
   display: flex;
   flex-direction: column;

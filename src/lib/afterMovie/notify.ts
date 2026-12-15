@@ -32,7 +32,13 @@ export async function ensureAfterMovieNotifications(params: {
     const href = `/mypage/history/${booking.id}/after${
       params.simulateBookingId ? '?simulateEnd=1' : ''
     }`;
-    await prisma.$transaction(async (tx) => {
+    const done = await prisma.$transaction(async (tx) => {
+      // 同時に呼ばれても1回だけ通知する
+      const claimed = await tx.booking.updateMany({
+        where: { id: booking.id, afterMovieNotifiedAt: null },
+        data: { afterMovieNotifiedAt: now },
+      });
+      if (claimed.count === 0) return false;
       await tx.userNotification.create({
         data: {
           userId: params.userId,
@@ -43,12 +49,9 @@ export async function ensureAfterMovieNotifications(params: {
           href,
         },
       });
-      await tx.booking.update({
-        where: { id: booking.id },
-        data: { afterMovieNotifiedAt: now },
-      });
+      return true;
     });
-    created += 1;
+    if (done) created += 1;
   }
 
   return created;

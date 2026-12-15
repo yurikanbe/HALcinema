@@ -7,7 +7,7 @@ import StockTable, { type StockGroup } from './StockTable';
 
 export const metadata: Metadata = { title: '館内フード' };
 
-/** 館内フードの売り切れ管理（運営スタッフも使う） */
+/** 27 館内フード。売り切れの管理（運営スタッフも使う） */
 export default async function Page() {
   await requireAdminPage();
 

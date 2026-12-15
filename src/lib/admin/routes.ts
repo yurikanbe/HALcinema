@@ -14,7 +14,7 @@ export const adminRoutes = {
   scheduleNew: (params: { movieId?: string; screenId?: string; date?: string; time?: string } = {}) =>
     withQuery('/admin/schedules/new', params),
   scheduleEdit: (id: string | bigint) => `/admin/schedules/${id}/edit`, // 10 上映スケジュール編集
-  /** 並べ替えモード（シアターごとの1日のタイムライン）。theater は starry / abyss / cyber */
+  /** 24 上映スケジュール並べ替え（シアターごとの1日のタイムライン）。theater は starry / abyss / cyber */
   scheduleBoard: (params: { theater?: string; date?: string } = {}) => withQuery('/admin/schedules/board', params),
 
   screens: () => '/admin/screens', // 11 スクリーン一覧
@@ -33,10 +33,9 @@ export const adminRoutes = {
   newsNew: () => '/admin/news/new', // 18 お知らせ作成・編集（新規）
   newsEdit: (id: string | bigint) => `/admin/news/${id}/edit`, // 18 お知らせ作成・編集（編集）
 
-  // 公開のお知らせ（サイトの /news に載せるもの。設計書にない追加）
-  siteNews: () => '/admin/site-news',
-  siteNewsNew: () => '/admin/site-news/new',
-  siteNewsEdit: (id: string | bigint) => `/admin/site-news/${id}/edit`,
+  siteNews: () => '/admin/site-news', // 25 サイトのお知らせ一覧（予約サイトの /news に載せるもの）
+  siteNewsNew: () => '/admin/site-news/new', // 26 サイトのお知らせ作成・編集（新規）
+  siteNewsEdit: (id: string | bigint) => `/admin/site-news/${id}/edit`, // 26 サイトのお知らせ作成・編集（編集）
 
   sales: () => '/admin/sales', // 19 売上サマリー
   /** 20 予約一覧。売上サマリーからは movieId・from・to で絞り込んで開く */
@@ -44,13 +43,13 @@ export const adminRoutes = {
     withQuery('/admin/reservations', params),
 
   pricing: () => '/admin/pricing', // 21 料金設定
-  concessions: () => '/admin/concessions', // 館内フードの売り切れ（設計書にない追加）
+  concessions: () => '/admin/concessions', // 27 館内フード
 
   accounts: () => '/admin/accounts', // 22 アカウント一覧
   accountNew: () => '/admin/accounts/new', // 23 アカウント登録・編集（新規）
   accountEdit: (id: string) => `/admin/accounts/${id}/edit`, // 23 アカウント登録・編集（編集）
 
-  auditLogs: () => '/admin/audit-logs', // 操作履歴（設計書にない追加）
+  auditLogs: () => '/admin/audit-logs', // 28 操作履歴
 };
 
 /** パスにクエリ文字列を付ける（空の値は除く） */

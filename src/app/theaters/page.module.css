@@ -40,11 +40,6 @@
   display: flex;
   align-items: stretch;
   overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.theaterLocalNavInner::-webkit-scrollbar {
-  display: none;
 }
 
 .theaterNavBtn {

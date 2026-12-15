@@ -306,15 +306,14 @@ async function cleanUpCancelledScreenings(tx: Prisma.TransactionClient, targets:
 
   // 座席の確保は、この上映のぶんをすべて解除する
   await tx.screeningSeatLock.deleteMany({ where: { screeningId: { in: ids } } });
-  for (const b of bookings) {
-    await tx.booking.update({
-      where: { id: b.id },
-      data: {
-        status: 'CANCELLED',
-        cancelledAt: now,
-        paymentStatus: b.paymentStatus === 'COMPLETED' ? 'REFUNDED' : 'FAILED',
-      },
-    });
+  // 支払い済みは返金、それ以外は失敗として、まとめて取り消す
+  const paidIds = bookings.filter((b) => b.paymentStatus === 'COMPLETED').map((b) => b.id);
+  const unpaidIds = bookings.filter((b) => b.paymentStatus !== 'COMPLETED').map((b) => b.id);
+  if (paidIds.length > 0) {
+    await tx.booking.updateMany({ where: { id: { in: paidIds } }, data: { status: 'CANCELLED', cancelledAt: now, paymentStatus: 'REFUNDED' } });
+  }
+  if (unpaidIds.length > 0) {
+    await tx.booking.updateMany({ where: { id: { in: unpaidIds } }, data: { status: 'CANCELLED', cancelledAt: now, paymentStatus: 'FAILED' } });
   }
   await tx.seatMoveRequest.updateMany({ where: { screeningId: { in: ids }, status: 'PENDING' }, data: { status: 'CANCELLED', respondedAt: now } });
   await tx.screeningWaitlist.deleteMany({ where: { screeningId: { in: ids } } });
@@ -324,20 +323,21 @@ async function cleanUpCancelledScreenings(tx: Prisma.TransactionClient, targets:
 
   // 会員への通知（アプリ内）。返金した（有効だった）予約だけに知らせる
   const confirmed = bookings.filter((b) => b.status === 'CONFIRMED');
-  for (const b of confirmed) {
-    if (!b.userId) continue;
+  const notices = confirmed.flatMap((b) => {
+    if (!b.userId) return [];
     const target = targetById.get(b.screeningId.toString())!;
-    await tx.userNotification.create({
-      data: {
+    return [
+      {
         userId: b.userId,
         bookingId: b.id,
-        kind: 'GENERAL',
+        kind: 'GENERAL' as const,
         title: '上映中止のお知らせ',
         body: `ご予約の『${target.title}』（${formatDateTime(target.startTime)}・${target.screenName}）は、都合により上映が中止となりました。ご予約は全額返金いたします。`,
         href: '/mypage/history',
       },
-    });
-  }
+    ];
+  });
+  if (notices.length > 0) await tx.userNotification.createMany({ data: notices });
   return confirmed.map((b) => ({
     userId: b.userId,
     email: b.user?.email ?? b.guestEmail,

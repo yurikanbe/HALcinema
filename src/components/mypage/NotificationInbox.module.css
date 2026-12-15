@@ -14,11 +14,6 @@
   flex-wrap: wrap;
 }
 
-.toolbarActions {
-  display: flex;
-  gap: 8px;
-}
-
 .tabs {
   display: inline-flex;
   padding: 4px;

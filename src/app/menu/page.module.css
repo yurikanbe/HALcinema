@@ -167,11 +167,6 @@
   display: flex;
   align-items: stretch;
   overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.localNavInner::-webkit-scrollbar {
-  display: none;
 }
 
 .localNavItem {
@@ -244,40 +239,6 @@
 .reserveBtnSmall {
   font-size: 12px;
   padding: 10px 20px;
-}
-
-
-.backToTop {
-  position: fixed;
-  bottom: 28px;
-  right: 28px;
-  z-index: 50;
-  width: 50px;
-  height: 50px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #0b2249, #1a4080);
-  border: 1px solid rgba(200, 164, 91, 0.45);
-  box-shadow: 0 8px 20px #060d1f6f;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: rgba(200, 164, 91, 0.9);
-  opacity: 0;
-  transform: translateY(14px);
-  transition: all 0.3s ease;
-  pointer-events: none;
-}
-
-.backToTopVisible {
-  opacity: 1;
-  transform: translateY(0);
-  pointer-events: all;
-}
-
-.backToTop:hover {
-  box-shadow: 0 2px 28px #001d2e61, 0 -1px 22px #001d2e61;
-  border-color: rgba(200, 164, 91, 0.75);
 }
 
 .lightbox {
@@ -437,15 +398,6 @@
   .lightboxClose {
     top: 14px;
     right: 14px;
-  }
-}
-
-@media (max-width: 480px) {
-  .backToTop {
-    bottom: 18px;
-    right: 18px;
-    width: 44px;
-    height: 44px;
   }
 }
 

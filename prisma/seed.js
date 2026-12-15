@@ -14,11 +14,7 @@ const TICKET_TYPES = [
   { nameJa: '小学生・幼児', basePrice: 1000 },
 ];
 
-const SEAT_LAYOUTS = {
-  starry: { rows: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], seatsPerRow: 10 },
-  abyss: { rows: ['A', 'B', 'C', 'D', 'E', 'F'], seatsPerRow: 10 },
-  cyber: { rows: ['A', 'B', 'C', 'D', 'E'], seatsPerRow: 8 },
-};
+const { SEAT_LAYOUTS, seatCountForTheater, seatFlags } = require('./seatLayouts');
 
 const THEATER_CONCEPT_NAMES = {
   starry: 'Starry',
@@ -104,12 +100,6 @@ function addMinutes(date, minutes) {
 function parseScreenLabel(screen) {
   const match = screen.match(/(\d+)/);
   return match ? Number(match[1]) : 1;
-}
-
-/** 劇場の座席数 */
-function seatCountForTheater(theaterId) {
-  const layout = SEAT_LAYOUTS[theaterId];
-  return layout.rows.length * layout.seatsPerRow;
 }
 
 /** 予約関連のデータを消す */
@@ -258,8 +248,7 @@ async function seedTheatersScreensAndSeats() {
           screenId: screen.id,
           rowLabel: row,
           seatNumber: number,
-          isPremium: row === 'A' || row === 'B',
-          isAccessible: row === layout.rows[layout.rows.length - 1] && number <= 2,
+          ...seatFlags(layout, row, number),
         });
       }
     }

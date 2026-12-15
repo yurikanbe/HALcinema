@@ -26,7 +26,7 @@ export default function ScheduleBlock({
   height: number;
   title: string;
   range: string;
-  /** 予約率の表示（例：'45%（36/80席）'） */
+  /** 予約率の表示（例：'45%（90/200席）'） */
   rate: string;
 }) {
   const [open, setOpen] = useState(false);

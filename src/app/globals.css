@@ -96,6 +96,15 @@
   box-sizing: border-box;
 }
 
+/* スクロールバーはサイト全体で出さない（スクロールはそのままできる） */
+* {
+  scrollbar-width: none;
+}
+
+::-webkit-scrollbar {
+  display: none;
+}
+
 html {
   scroll-behavior: smooth;
   position: relative;

@@ -97,6 +97,18 @@
   padding: 16px 0 32px;
 }
 
+/* 広い画面ではメニューを固定し、内容だけをスクロールする */
+@media (min-width: 761px) {
+  .adm-side {
+    position: sticky;
+    top: 50px;
+    align-self: start;
+    height: calc(100vh - 50px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
 .adm-side__label {
   padding: 0 16px 8px;
   font-size: 12px;

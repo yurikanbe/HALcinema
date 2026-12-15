@@ -9,7 +9,7 @@ import SiteNewsForm from '../../SiteNewsForm';
 
 export const metadata: Metadata = { title: 'サイトのお知らせ編集' };
 
-/** サイトのお知らせ編集 */
+/** 26 サイトのお知らせ作成・編集（編集） */
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   await requireAdminPage();
   const { id } = await params;
