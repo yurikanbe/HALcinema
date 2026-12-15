@@ -79,6 +79,7 @@ npx prisma migrate deploy   # テーブルを作る
 npm run db:seed             # デモデータ（予約データは消えるので注意）
 npm run db:sync-news        # サイトのお知らせの初期データ
 npm run db:sync-seats       # 座席の少ない古い DB を 200／120／70 席にそろえる（予約は消さない）
+npm run db:sample-bookings  # 上映回ごとの予約・館内フード注文のサンプルを入れ直す（`-- --reset` で消すだけ）
 npm run dev                 # http://localhost:3000
 ```
 

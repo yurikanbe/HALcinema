@@ -33,7 +33,7 @@ async function syncScreen(screen) {
     const last = layout.rows[layout.rows.length - 1];
     await tx.seat.updateMany({ where: { screenId: screen.id }, data: { isPremium: false, isAccessible: false } });
     await tx.seat.updateMany({ where: { screenId: screen.id, rowLabel: { in: ['A', 'B'] } }, data: { isPremium: true } });
-    await tx.seat.updateMany({ where: { screenId: screen.id, rowLabel: last, seatNumber: { lte: 2 } }, data: { isAccessible: true } });
+    await tx.seat.updateMany({ where: { screenId: screen.id, rowLabel: last, seatNumber: { in: [1, layout.seatsPerRow] } }, data: { isAccessible: true } });
     await tx.screen.update({ where: { id: screen.id }, data: { seatCount: seatCountForTheater(theaterId) } });
   });
   return { name: screen.conceptName, added: missing.length, outside };

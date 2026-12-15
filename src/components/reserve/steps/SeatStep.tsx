@@ -1,7 +1,7 @@
 'use client';
 
 import shared from '@/styles/shared.module.css';
-import { formatYen, MAX_SEATS_PER_BOOKING, type ScreeningSelection, type SeatCell } from '@/lib/booking/reserveData';
+import { formatYen, MAX_SEATS_PER_BOOKING, PREMIUM_SURCHARGE, type ScreeningSelection, type SeatCell } from '@/lib/booking/reserveData';
 import {
   formatMinutesRemaining,
   type BuyoutRequest,
@@ -84,9 +84,13 @@ export default function SeatStep(props: SeatStepProps) {
         <span className={`${s.legendItem} ${s.legendAvailable}`}>選択可</span>
         <span className={`${s.legendItem} ${s.legendSelected}`}>選択中</span>
         <span className={`${s.legendItem} ${s.legendTaken}`}>先約あり</span>
-        <span className={`${s.legendItem} ${s.legendMoveable}`}>交換可</span>
-        <span className={`${s.legendItem} ${s.legendMovePending}`}>交換待ち</span>
-        <span className={`${s.legendItem} ${s.legendPremium}`}>プレミアム</span>
+        {isAuthenticated && (
+          <>
+            <span className={`${s.legendItem} ${s.legendMoveable}`}>交換可</span>
+            <span className={`${s.legendItem} ${s.legendMovePending}`}>交換待ち</span>
+          </>
+        )}
+        <span className={`${s.legendItem} ${s.legendPremium}`}>プレミアム（+{formatYen(PREMIUM_SURCHARGE)}）</span>
         <span className={`${s.legendItem} ${s.legendAccessible}`}>車椅子</span>
       </div>
 
@@ -122,7 +126,8 @@ export default function SeatStep(props: SeatStepProps) {
                     const detail = seatDetailsByLabel.get(seat.id);
                     const isConfirmed = detail?.status === 'CONFIRMED' && detail.bookingSeatId;
                     const isHeld = detail?.status === 'HELD';
-                    const isTaken = isHeld || (occupied.has(seat.id) && !isConfirmed);
+                    // 予約済みの席は、交換できないとき（ゲスト・締め切り後など）も先約ありとして見せる
+                    const isTaken = isHeld || occupied.has(seat.id);
                     const isSelected = selectedSeats.some((item) => item.seat.id === seat.id);
                     const isBuyoutPending = pendingBuyoutSeatIds.has(seat.id);
                     const isBuyoutBlocked = blockedBuyoutSeatIds.has(seat.id);
@@ -130,13 +135,13 @@ export default function SeatStep(props: SeatStepProps) {
                       isConfirmed && isAuthenticated && !isBuyoutPending && !isBuyoutBlocked && urgency?.kind !== 'cutoff';
                     const isBuyoutTarget = buyoutTargetSeatId === seat.id;
 
+                    const isLocked = isTaken && !isBuyoutable && !isBuyoutPending;
                     const classes = [
                       s.seat,
-                      isTaken && !isBuyoutable && !isBuyoutPending ? s.seatTaken : '',
+                      isLocked ? s.seatTaken : '',
                       isSelected ? s.seatSelected : '',
                       isBuyoutable ? s.seatMoveable : '',
                       isBuyoutPending ? s.seatMovePending : '',
-                      isBuyoutBlocked ? s.seatTaken : '',
                       isBuyoutTarget ? s.seatMoveTarget : '',
                       seat.isPremium ? s.seatPremium : '',
                       seat.isAccessible ? s.seatAccessible : '',
@@ -149,9 +154,9 @@ export default function SeatStep(props: SeatStepProps) {
                         key={seat.id}
                         type="button"
                         className={classes}
-                        disabled={isTaken && !isBuyoutable && !isBuyoutPending}
+                        disabled={isLocked}
                         onClick={() => props.onSeatClick(seat)}
-                        aria-label={`${seat.row}列 ${seat.number}番${isTaken ? ' 先約あり' : ''}${isBuyoutPending ? ' 交換待ち' : ''}${seat.isPremium ? ' プレミアム席' : ''}`}
+                        aria-label={`${seat.row}列 ${seat.number}番${isLocked ? ' 先約あり' : ''}${isBuyoutable ? ' 交換可' : ''}${isBuyoutPending ? ' 交換待ち' : ''}${seat.isPremium ? ' プレミアム席' : ''}${seat.isAccessible ? ' 車椅子席' : ''}`}
                         aria-pressed={isSelected || isBuyoutTarget}
                       >
                         {seat.number}

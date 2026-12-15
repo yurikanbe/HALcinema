@@ -16,6 +16,7 @@
     "db:sync-menu": "node prisma/sync-concession-menu.js",
     "db:sync-news": "node prisma/sync-news.js",
     "db:sync-seats": "node prisma/sync-seats.js",
+    "db:sample-bookings": "node prisma/sample-bookings.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "node --env-file=.env scripts/e2e/booking-flow.mjs && node --env-file=.env scripts/e2e/seat-move-and-suspend.mjs"
