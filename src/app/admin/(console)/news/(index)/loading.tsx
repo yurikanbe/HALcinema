@@ -18,6 +18,7 @@ export default function Loading() {
           { label: '配信対象', widths: ['72px', '96px'] },
           { label: '配信日時', widths: ['112px'] },
           { label: '状態', kind: 'badge' },
+          { label: 'メール', widths: ['88px'] },
           { label: '作成者', widths: ['64px', '80px'] },
         ]}
       />

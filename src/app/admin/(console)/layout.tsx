@@ -6,7 +6,7 @@ import IdleTimeout from '@/components/admin/IdleTimeout';
 import { ConfirmProvider } from '@/components/admin/ConfirmDialog';
 import { UnsavedGuardProvider } from '@/components/admin/UnsavedGuard';
 import { FlashMessage } from '@/components/admin/Message';
-import { ADMIN_ROLE_LABEL } from '@/lib/admin/constants';
+import { ADMIN_MENU, visibleMenu } from '@/lib/admin/routes';
 import { requireAdminPage } from '@/lib/admin/session';
 
 /** ログイン後の画面の共通レイアウト（運営ユーザー以外はログインへ） */
@@ -20,13 +20,13 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
           <span className="adm-header__brand">HAL CINEMA 管理</span>
           <div className="adm-header__user">
             <span className="adm-header__name">
-              {user.name}（{ADMIN_ROLE_LABEL[user.role]}）
+              {user.name}（{user.roleLabel}）
             </span>
             <LogoutButton />
           </div>
         </header>
         <div className="adm-shell">
-          <AdminSideMenu role={user.role} />
+          <AdminSideMenu items={visibleMenu(ADMIN_MENU, user)} />
           <main className="adm-main">
             <Suspense>
               <FlashMessage />

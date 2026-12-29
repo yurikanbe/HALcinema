@@ -14,9 +14,9 @@ import { MAX_PREVIEW_AREAS, validateScreen } from './validation';
 
 const PREVIEW_MAX_BYTES = 5 * 1024 * 1024;
 
-/** 12 スクリーンの状態と視点プレビューを保存する（運営管理者のみ） */
+/** 12 スクリーンの状態と視点プレビューを保存する（権限が必要） */
 export async function updateScreen(idText: string, fd: FormData): Promise<ActionResult> {
-  const actor = await requireAdminAction({ adminOnly: true });
+  const actor = await requireAdminAction({ permission: 'screens.manage' });
   if (!/^\d+$/.test(idText)) return { errors: { [FORM_ERROR]: msg('E0006') } };
   const id = BigInt(idText);
 

@@ -9,9 +9,9 @@ import { screenTypeLabel } from '../../validation';
 
 export const metadata: Metadata = { title: 'スクリーン編集' };
 
-/** 12 スクリーン編集（運営管理者のみ） */
+/** 12 スクリーン編集（権限が必要） */
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
-  await requireAdminPage({ adminOnly: true });
+  await requireAdminPage({ permission: 'screens.manage' });
   const { id } = await params;
   if (!/^\d+$/.test(id)) notFound();
   const screen = await prisma.screen.findUnique({

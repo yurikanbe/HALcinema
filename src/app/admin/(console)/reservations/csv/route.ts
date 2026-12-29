@@ -1,4 +1,5 @@
 import { getAdminUser } from '@/lib/admin/session';
+import { can } from '@/lib/admin/permissions';
 import { formatDateTime } from '@/lib/admin/dates';
 import { csvResponse, toCsv, type CsvValue } from '@/lib/admin/csv';
 import { jstDateString } from '../../schedules/time';
@@ -12,12 +13,12 @@ import {
   seatLabel,
 } from '../queries';
 
-/** 予約一覧の CSV（今の検索条件に合う予約をすべて。新しい順）。運営管理者のみ */
+/** 予約一覧の CSV（今の検索条件に合う予約をすべて。新しい順）。売上を見る権限が必要 */
 export async function GET(request: Request) {
-  // 先頭で権限チェック（お客様の個人情報を含むため、運営管理者だけがダウンロードできる）
+  // 先頭で権限チェック（お客様の個人情報を含むため、売上を見る権限がある人だけがダウンロードできる）
   const user = await getAdminUser();
   if (!user) return new Response('Unauthorized', { status: 401 });
-  if (user.role !== 'ADMIN') return new Response('Forbidden', { status: 403 });
+  if (!can(user, 'sales.view')) return new Response('Forbidden', { status: 403 });
 
   const raw = Object.fromEntries(new URL(request.url).searchParams);
   const period = parsePeriod(raw.from, raw.to);

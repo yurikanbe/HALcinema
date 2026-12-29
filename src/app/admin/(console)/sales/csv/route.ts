@@ -1,14 +1,15 @@
 import { getAdminUser } from '@/lib/admin/session';
+import { can } from '@/lib/admin/permissions';
 import { parsePeriod, presets, daysBetween } from '../period';
 import { getSalesSummary } from '../summary';
 import { csvResponse, toCsv } from '@/lib/admin/csv';
 
-/** 指定期間の作品別売上の CSV（売上の多い順・全作品）。運営管理者のみ */
+/** 指定期間の作品別売上の CSV（売上の多い順・全作品）。売上を見る権限が必要 */
 export async function GET(request: Request) {
-  // 先頭で権限チェック（運営管理者だけがダウンロードできる）
+  // 先頭で権限チェック（売上を見る権限がある人だけがダウンロードできる）
   const user = await getAdminUser();
   if (!user) return new Response('Unauthorized', { status: 401 });
-  if (user.role !== 'ADMIN') return new Response('Forbidden', { status: 403 });
+  if (!can(user, 'sales.view')) return new Response('Forbidden', { status: 403 });
 
   const url = new URL(request.url);
   const parsed = parsePeriod(url.searchParams.get('from'), url.searchParams.get('to'));

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import type { MouseEvent } from 'react';
-import { ADMIN_MENU, type MenuItem } from '@/lib/admin/routes';
+import type { MenuItem } from '@/lib/admin/routes';
 import { useLeaveConfirm } from './UnsavedGuard';
 
 /** 表示中の画面のメニュー項目か */
@@ -12,10 +12,9 @@ function isActive(item: MenuItem, pathname: string) {
   return item.match.some((m) => pathname === m || pathname.startsWith(`${m}/`));
 }
 
-/** サイドメニュー。権限のない項目は表示しない。現在の機能を強調する。 */
-export default function AdminSideMenu({ role }: { role: 'ADMIN' | 'STAFF' }) {
+/** サイドメニュー。権限で絞った項目をサーバーから受け取り、現在の機能を強調する。 */
+export default function AdminSideMenu({ items }: { items: MenuItem[] }) {
   const pathname = usePathname() ?? '';
-  const items = ADMIN_MENU.filter((item) => !item.adminOnly || role === 'ADMIN');
   const router = useRouter();
   const confirmLeave = useLeaveConfirm();
 

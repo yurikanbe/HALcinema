@@ -5,6 +5,7 @@ import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminPage } from '@/lib/admin/session';
 import AccountForm from '../../AccountForm';
 import { getAccount } from '../../queries';
+import { listRoleOptions } from '../../../roles/queries';
 
 export const metadata: Metadata = { title: 'アカウント編集' };
 
@@ -12,7 +13,7 @@ export const metadata: Metadata = { title: 'アカウント編集' };
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   await requireAdminPage({ adminOnly: true });
   const { id } = await params;
-  const account = await getAccount(id);
+  const [account, roles] = await Promise.all([getAccount(id), listRoleOptions()]);
   if (!account) notFound();
 
   return (
@@ -21,7 +22,15 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <AccountForm
         mode="edit"
         accountId={account.id}
-        initial={{ name: account.name, email: account.email, role: account.role, status: account.status, password: '' }}
+        roles={roles}
+        initial={{
+          name: account.name,
+          email: account.email,
+          role: account.role,
+          status: account.status,
+          staffRoleId: account.staffRoleId?.toString() ?? '',
+          password: '',
+        }}
       />
     </>
   );

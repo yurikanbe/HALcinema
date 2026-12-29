@@ -15,6 +15,7 @@ const TICKET_TYPES = [
 ];
 
 const { SEAT_LAYOUTS, seatCountForTheater, seatFlags } = require('./seatLayouts');
+const { seedFacilities, seedStaffRoles } = require('./adminSamples');
 
 const THEATER_CONCEPT_NAMES = {
   starry: 'Starry',
@@ -107,6 +108,8 @@ async function clearReservationData() {
   await prisma.$transaction([
     prisma.userNotification.deleteMany(),
     prisma.memberAnnouncement.deleteMany(),
+    prisma.facilityMaintenanceLog.deleteMany(),
+    prisma.facility.deleteMany(),
     prisma.concessionOrderItem.deleteMany(),
     prisma.concessionOrder.deleteMany(),
     prisma.pickupCounter.deleteMany(),
@@ -335,9 +338,10 @@ async function seedSecondMovieAndConcession() {
   await prisma.concessionProduct.createMany({ data: concessionProductRows() });
 }
 
-/** デモ用の会員を登録する */
+/** デモ用の会員を登録する（運営スタッフには標準スタッフのロールを割り当てる） */
 async function seedDemoUsers() {
   const bcrypt = require('bcryptjs');
+  const roles = await seedStaffRoles(prisma);
   const passwordHash = await bcrypt.hash('demo1234', 10);
   const accounts = [
     { email: 'demo-a@halcinema.test', name: 'デモユーザーA', role: 'MEMBER' },
@@ -360,6 +364,7 @@ async function seedDemoUsers() {
         passwordHash,
         name: account.name,
         role: account.role,
+        staffRoleId: account.role === 'STAFF' ? roles.get('標準スタッフ') : null,
         status: account.status ?? 'ACTIVE',
         suspendedReason: account.suspendedReason ?? null,
         suspendedAt: account.status === 'SUSPENDED' ? new Date() : null,
@@ -367,6 +372,7 @@ async function seedDemoUsers() {
       update: {
         name: account.name,
         role: account.role,
+        staffRoleId: account.role === 'STAFF' ? roles.get('標準スタッフ') : null,
         passwordHash,
         failedLoginCount: 0,
         lockedUntil: null,
@@ -541,6 +547,7 @@ async function main() {
   await seedSecondMovieAndConcession();
   await seedDemoUsers();
   await seedAdminDemoData();
+  await seedFacilities(prisma, { reset: true });
 
   const counts = {
     movies: await prisma.movie.count(),
@@ -557,6 +564,8 @@ async function main() {
     bookings: await prisma.booking.count(),
     favorites: await prisma.userFavorite.count(),
     announcements: await prisma.memberAnnouncement.count(),
+    staffRoles: await prisma.staffRole.count(),
+    facilities: await prisma.facility.count(),
   };
 
   console.log('Seed completed:', counts);

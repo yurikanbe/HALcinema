@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, useTransition, type FormEvent } from 'react';
 import CancelLink from '@/components/admin/CancelLink';
 import Field from '@/components/admin/Field';
@@ -13,7 +14,18 @@ import { createAccount, updateAccount } from './actions';
 import { ROLE_OPTIONS, STATUS_OPTIONS, validateAccount, type AccountInput } from './validation';
 
 /** 23 アカウント登録・編集のフォーム。初期パスワードは新規のときだけ入力する */
-export default function AccountForm({ mode, accountId, initial }: { mode: 'create' | 'edit'; accountId?: string; initial: AccountInput }) {
+export default function AccountForm({
+  mode,
+  accountId,
+  roles,
+  initial,
+}: {
+  mode: 'create' | 'edit';
+  accountId?: string;
+  /** 運営スタッフに割り当てられるロール */
+  roles: { id: string; name: string }[];
+  initial: AccountInput;
+}) {
   const { setDirty } = useUnsavedGuard();
   const [pending, startTransition] = useTransition();
   const [v, setV] = useState<AccountInput>(initial);
@@ -72,6 +84,39 @@ export default function AccountForm({ mode, accountId, initial }: { mode: 'creat
             ))}
           </div>
         </Field>
+
+        {v.role === 'STAFF' && (
+          <Field
+            label="ロール"
+            htmlFor="staffRoleId"
+            required
+            error={errors.staffRoleId}
+            hint={
+              <>
+                できる操作はロールで決まります。ロールは
+                <Link className="adm-link" href={adminRoutes.roles()}>
+                  ロール一覧
+                </Link>
+                で作れます。
+              </>
+            }
+          >
+            <select
+              id="staffRoleId"
+              className="adm-select"
+              value={v.staffRoleId}
+              aria-invalid={!!errors.staffRoleId}
+              onChange={(e) => set('staffRoleId', e.target.value)}
+            >
+              <option value="">選択してください</option>
+              {roles.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
 
         <Field label="状態" required error={errors.status} hint="使わなくなったアカウントは、削除ではなく「停止」にします。">
           <div className="adm-choices" role="radiogroup" aria-label="状態">

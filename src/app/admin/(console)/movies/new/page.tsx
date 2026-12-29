@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: '映画登録' };
 
 /** 05 映画登録 */
 export default async function Page() {
-  await requireAdminPage();
+  await requireAdminPage({ permission: 'movies.edit' });
   return (
     <>
       <PageHeader title="映画登録" crumbs={[{ label: '映画管理', href: adminRoutes.movies() }, { label: '映画登録' }]} />

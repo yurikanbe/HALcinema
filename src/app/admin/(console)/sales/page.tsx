@@ -17,9 +17,9 @@ const yen = new Intl.NumberFormat('ja-JP');
 /** 集計できる期間の上限（日数）。誤入力で重くならないようにする */
 const MAX_DAYS = 800;
 
-/** 19 売上サマリー（運営管理者のみ）。チケットは上映日、館内フードは注文日で数える */
+/** 19 売上サマリー（権限が必要）。チケットは上映日、館内フードは注文日で数える */
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requireAdminPage({ adminOnly: true });
+  await requireAdminPage({ permission: 'sales.view' });
   const raw = await searchParams;
   const p = presets();
 

@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: 'お知らせ編集' };
 
 /** 18 お知らせ編集。配信済み、または配信時刻を過ぎた予約配信は閲覧のみ */
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
-  await requireAdminPage();
+  await requireAdminPage({ permission: 'announcements.manage' });
   const { id } = await params;
   // 時刻が来た予約配信は、先に配信してから開く
   await deliverDueAnnouncements().catch((e) => console.error('[news] 予約配信の実行に失敗しました', e));

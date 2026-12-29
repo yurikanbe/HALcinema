@@ -8,9 +8,9 @@ import { screenTypeLabel } from '../validation';
 
 export const metadata: Metadata = { title: 'スクリーン一覧' };
 
-/** 11 スクリーン一覧（運営管理者のみ）。スクリーンは全8つで固定。追加・削除はない */
+/** 11 スクリーン一覧（権限が必要）。スクリーンは全8つで固定。追加・削除はない */
 export default async function Page() {
-  await requireAdminPage({ adminOnly: true });
+  await requireAdminPage({ permission: 'screens.manage' });
 
   const screens = await prisma.screen.findMany({
     orderBy: { screenNumber: 'asc' },

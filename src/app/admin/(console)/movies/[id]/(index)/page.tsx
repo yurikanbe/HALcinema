@@ -8,6 +8,7 @@ import { formatDate, formatDateTime } from '@/lib/admin/dates';
 import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminPage } from '@/lib/admin/session';
+import { can } from '@/lib/admin/permissions';
 import { DetailMenu, PublicToggle } from '../../MovieDetailControls';
 import styles from '../../movies.module.css';
 import { getMovie } from '../../queries';
@@ -17,7 +18,9 @@ export const metadata: Metadata = { title: '映画詳細' };
 
 /** 07 映画詳細 */
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
-  await requireAdminPage();
+  const user = await requireAdminPage({ permission: 'movies.view' });
+  const canEdit = can(user, 'movies.edit');
+  const canSchedule = can(user, 'schedules.edit');
   const { id } = await params;
   const movie = await getMovie(id);
   if (!movie) notFound();
@@ -42,13 +45,17 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         crumbs={[{ label: '映画管理', href: adminRoutes.movies() }, { label: movie.titleJa }]}
         actions={
           <>
-            <Link href={adminRoutes.movieEdit(id)} className="adm-btn">
-              編集
-            </Link>
-            <Link href={adminRoutes.scheduleNew({ movieId: id })} className="adm-btn adm-btn--primary">
-              上映を登録
-            </Link>
-            <DetailMenu movieId={id} />
+            {canEdit && (
+              <Link href={adminRoutes.movieEdit(id)} className="adm-btn">
+                編集
+              </Link>
+            )}
+            {canSchedule && (
+              <Link href={adminRoutes.scheduleNew({ movieId: id })} className="adm-btn adm-btn--primary">
+                上映を登録
+              </Link>
+            )}
+            {canEdit && <DetailMenu movieId={id} />}
           </>
         }
       />
@@ -61,7 +68,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             <dd>{movie.titleJa}</dd>
             <dt>公開状態</dt>
             <dd>
-              <PublicToggle movieId={id} initialPublic={movie.isActive} hasBookedScreenings={hasBookedScreenings} />
+              {canEdit ? (
+                <PublicToggle movieId={id} initialPublic={movie.isActive} hasBookedScreenings={hasBookedScreenings} />
+              ) : (
+                <span className={`adm-badge ${movie.isActive ? 'adm-badge--blue' : 'adm-badge--gray'}`}>{movie.isActive ? '公開' : '非公開'}</span>
+              )}
             </dd>
             <dt>ジャンル</dt>
             <dd>{movie.genreList.map(genreLabel).join('、') || '—'}</dd>
@@ -112,13 +123,22 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                   </tr>
                 </thead>
                 <tbody>
-                  {upcoming.map((s) => (
-                    <RowLink key={s.id.toString()} href={adminRoutes.scheduleEdit(s.id)}>
-                      <td>{formatDateTime(s.startTime)}</td>
-                      <td>{s.screen.conceptName}</td>
-                      <td className="num">{s._count.bookingSeats}</td>
-                    </RowLink>
-                  ))}
+                  {upcoming.map((s) => {
+                    const cells = (
+                      <>
+                        <td>{formatDateTime(s.startTime)}</td>
+                        <td>{s.screen.conceptName}</td>
+                        <td className="num">{s._count.bookingSeats}</td>
+                      </>
+                    );
+                    return canSchedule ? (
+                      <RowLink key={s.id.toString()} href={adminRoutes.scheduleEdit(s.id)}>
+                        {cells}
+                      </RowLink>
+                    ) : (
+                      <tr key={s.id.toString()}>{cells}</tr>
+                    );
+                  })}
                 </tbody>
               </table>
             )}

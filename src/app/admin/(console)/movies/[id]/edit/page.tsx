@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: '映画編集' };
 
 /** 06 映画編集 */
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
-  await requireAdminPage();
+  await requireAdminPage({ permission: 'movies.edit' });
   const { id } = await params;
   const movie = await getMovie(id);
   if (!movie) notFound();

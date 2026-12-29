@@ -1,0 +1,6 @@
+#!/bin/sh
+# コミットの前に lint・型チェック・単体テストを通す（1つでも失敗したらコミットしない）
+echo "[pre-commit] lint・型チェック・単体テストを実行します"
+npm run --silent lint || { echo "[pre-commit] lint が通らないためコミットを止めました"; exit 1; }
+npm run --silent typecheck || { echo "[pre-commit] 型チェックが通らないためコミットを止めました"; exit 1; }
+npm test --silent || { echo "[pre-commit] 単体テストが通らないためコミットを止めました"; exit 1; }

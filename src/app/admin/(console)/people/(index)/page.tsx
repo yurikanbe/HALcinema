@@ -15,7 +15,7 @@ const ROLES: CreatorRole[] = ['DIRECTOR', 'ACTOR', 'BOTH'];
 
 /** 13 人物一覧。並び順はふりがなの五十音順 */
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requireAdminPage();
+  await requireAdminPage({ permission: 'people.manage' });
   const raw = await searchParams;
   const keyword = (typeof raw.q === 'string' ? raw.q : '').trim().slice(0, 50);
   const role = ROLES.find((r) => r === raw.role);

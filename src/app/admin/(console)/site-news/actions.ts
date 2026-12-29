@@ -45,7 +45,7 @@ function refresh() {
 
 /** 公開のお知らせを登録する */
 export async function createSiteNews(fd: FormData): Promise<ActionResult> {
-  const actor = await requireAdminAction();
+  const actor = await requireAdminAction({ permission: 'siteNews.manage' });
   const values = readForm(fd);
   const errors = validateSiteNews(values);
   if (Object.keys(errors).length > 0) return { errors };
@@ -73,7 +73,7 @@ export async function createSiteNews(fd: FormData): Promise<ActionResult> {
 
 /** 公開のお知らせを更新する */
 export async function updateSiteNews(idText: string, fd: FormData): Promise<ActionResult> {
-  const actor = await requireAdminAction();
+  const actor = await requireAdminAction({ permission: 'siteNews.manage' });
   if (!/^\d+$/.test(idText)) return { errors: { [FORM_ERROR]: msg('E0006') } };
   const id = BigInt(idText);
   const values = readForm(fd);
@@ -104,7 +104,7 @@ export async function updateSiteNews(idText: string, fd: FormData): Promise<Acti
 
 /** 公開のお知らせを削除する */
 export async function deleteSiteNews(idText: string): Promise<ActionResult> {
-  const actor = await requireAdminAction();
+  const actor = await requireAdminAction({ permission: 'siteNews.manage' });
   if (!/^\d+$/.test(idText)) return { errors: { [FORM_ERROR]: msg('E0006') } };
 
   try {

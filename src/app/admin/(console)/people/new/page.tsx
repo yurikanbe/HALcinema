@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: '人物登録' };
 
 /** 14 人物登録 */
 export default async function Page() {
-  await requireAdminPage();
+  await requireAdminPage({ permission: 'people.manage' });
   return (
     <>
       <PageHeader title="人物登録" crumbs={[{ label: '人物', href: adminRoutes.people() }, { label: '人物登録' }]} />

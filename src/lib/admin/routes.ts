@@ -1,3 +1,5 @@
+import { isAllowed, type AccessRule, type PermissionHolder } from './permissions';
+
 /** 管理画面の URL の一覧（画面間のリンクは必ずここを使う） */
 export const adminRoutes = {
   login: () => '/admin/login', // 01 管理者ログイン
@@ -19,6 +21,11 @@ export const adminRoutes = {
 
   screens: () => '/admin/screens', // 11 スクリーン一覧
   screenEdit: (id: string | bigint) => `/admin/screens/${id}/edit`, // 12 スクリーン編集
+
+  facilities: () => '/admin/facilities', // 29 設備一覧
+  facilityNew: () => '/admin/facilities/new', // 30 設備登録・編集（新規）
+  facilityDetail: (id: string | bigint) => `/admin/facilities/${id}`, // 31 設備詳細
+  facilityEdit: (id: string | bigint) => `/admin/facilities/${id}/edit`, // 30 設備登録・編集（編集）
 
   people: () => '/admin/people', // 13 人物一覧
   personNew: () => '/admin/people/new', // 14 人物登録・編集（新規）
@@ -49,6 +56,10 @@ export const adminRoutes = {
   accountNew: () => '/admin/accounts/new', // 23 アカウント登録・編集（新規）
   accountEdit: (id: string) => `/admin/accounts/${id}/edit`, // 23 アカウント登録・編集（編集）
 
+  roles: () => '/admin/roles', // 32 ロール一覧
+  roleNew: () => '/admin/roles/new', // 33 ロール登録・編集（新規）
+  roleEdit: (id: string | bigint) => `/admin/roles/${id}/edit`, // 33 ロール登録・編集（編集）
+
   auditLogs: () => '/admin/audit-logs', // 28 操作履歴
 };
 
@@ -60,44 +71,64 @@ function withQuery(path: string, params: Record<string, string | undefined>) {
   return s ? `${path}?${s}` : path;
 }
 
-export interface MenuItem {
+export interface MenuItem extends AccessRule {
   label: string;
   href: string;
   /** この URL で始まる画面にいるとき、メニューを強調する */
   match: string[];
-  adminOnly?: boolean;
   children?: MenuItem[];
 }
 
-/** サイドメニュー（ワイヤーフレームの並び順）。adminOnly は運営スタッフには表示しない */
+/** サイドメニュー（ワイヤーフレームの並び順）。permission・adminOnly を満たさない項目は表示しない */
 export const ADMIN_MENU: MenuItem[] = [
   { label: 'ダッシュボード', href: adminRoutes.dashboard(), match: [] },
-  { label: '映画管理', href: adminRoutes.movies(), match: ['/admin/movies'] },
-  { label: '上映スケジュール', href: adminRoutes.schedules(), match: ['/admin/schedules'] },
-  { label: 'スクリーン', href: adminRoutes.screens(), match: ['/admin/screens'], adminOnly: true },
-  { label: '人物', href: adminRoutes.people(), match: ['/admin/people'] },
-  { label: '会員', href: adminRoutes.members(), match: ['/admin/members'], adminOnly: true },
+  { label: '映画管理', href: adminRoutes.movies(), match: ['/admin/movies'], permission: 'movies.view' },
+  { label: '上映スケジュール', href: adminRoutes.schedules(), match: ['/admin/schedules'], permission: 'schedules.view' },
+  { label: 'スクリーン', href: adminRoutes.screens(), match: ['/admin/screens'], permission: 'screens.manage' },
+  { label: '設備', href: adminRoutes.facilities(), match: ['/admin/facilities'], permission: 'facilities.view' },
+  { label: '人物', href: adminRoutes.people(), match: ['/admin/people'], permission: 'people.manage' },
+  { label: '会員', href: adminRoutes.members(), match: ['/admin/members'], permission: 'members.view' },
   {
     label: 'お知らせ',
     href: adminRoutes.news(),
     match: ['/admin/news', '/admin/site-news'],
     children: [
-      { label: '会員への配信', href: adminRoutes.news(), match: ['/admin/news'] },
-      { label: 'サイトのお知らせ', href: adminRoutes.siteNews(), match: ['/admin/site-news'] },
+      { label: '会員への配信', href: adminRoutes.news(), match: ['/admin/news'], permission: 'announcements.manage' },
+      { label: 'サイトのお知らせ', href: adminRoutes.siteNews(), match: ['/admin/site-news'], permission: 'siteNews.manage' },
     ],
   },
   {
     label: '売上',
     href: adminRoutes.sales(),
     match: ['/admin/sales', '/admin/reservations'],
-    adminOnly: true,
+    permission: 'sales.view',
     children: [
       { label: '売上サマリー', href: adminRoutes.sales(), match: ['/admin/sales'] },
       { label: '予約一覧', href: adminRoutes.reservations(), match: ['/admin/reservations'] },
     ],
   },
-  { label: '館内フード', href: adminRoutes.concessions(), match: ['/admin/concessions'] },
-  { label: '料金設定', href: adminRoutes.pricing(), match: ['/admin/pricing'], adminOnly: true },
-  { label: 'アカウント', href: adminRoutes.accounts(), match: ['/admin/accounts'], adminOnly: true },
-  { label: '操作履歴', href: adminRoutes.auditLogs(), match: ['/admin/audit-logs'], adminOnly: true },
+  { label: '館内フード', href: adminRoutes.concessions(), match: ['/admin/concessions'], permission: 'concessions.manage' },
+  { label: '料金設定', href: adminRoutes.pricing(), match: ['/admin/pricing'], permission: 'pricing.manage' },
+  {
+    label: 'アカウント',
+    href: adminRoutes.accounts(),
+    match: ['/admin/accounts', '/admin/roles'],
+    adminOnly: true,
+    children: [
+      { label: 'アカウント一覧', href: adminRoutes.accounts(), match: ['/admin/accounts'] },
+      { label: 'ロール', href: adminRoutes.roles(), match: ['/admin/roles'] },
+    ],
+  },
+  { label: '操作履歴', href: adminRoutes.auditLogs(), match: ['/admin/audit-logs'], permission: 'auditLogs.view' },
 ];
+
+/** そのユーザーに見せるメニュー（子の項目も絞り、子が1つも残らない親は出さない。親のリンク先は最初に残った子） */
+export function visibleMenu(items: MenuItem[], user: PermissionHolder): MenuItem[] {
+  return items.flatMap((item) => {
+    if (!isAllowed(user, item)) return [];
+    if (!item.children) return [item];
+    const children = item.children.filter((child) => isAllowed(user, child));
+    if (children.length === 0) return [];
+    return [{ ...item, href: children[0].href, children }];
+  });
+}

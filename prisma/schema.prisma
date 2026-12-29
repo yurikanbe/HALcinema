@@ -171,40 +171,45 @@ enum ConcessionOrderStatus {
 }
 
 model User {
-  id            String    @id @default(cuid())
-  memberId      String    @unique @map("member_id") @db.VarChar(20)
-  email         String    @unique @db.VarChar(255)
-  emailVerified DateTime? @map("email_verified")
-  passwordHash  String?   @map("password_hash") @db.VarChar(255)
-  name          String    @db.VarChar(100)
-  role          UserRole  @default(MEMBER)
-  visitCount    Int       @default(0) @map("visit_count")
+  id               String        @id @default(cuid())
+  memberId         String        @unique @map("member_id") @db.VarChar(20)
+  email            String        @unique @db.VarChar(255)
+  emailVerified    DateTime?     @map("email_verified")
+  passwordHash     String?       @map("password_hash") @db.VarChar(255)
+  name             String        @db.VarChar(100)
+  role             UserRole      @default(MEMBER)
+  visitCount       Int           @default(0) @map("visit_count")
   // 管理画面ログインのロック制御（5回連続失敗で15分ロック）
-  failedLoginCount Int       @default(0) @map("failed_login_count")
-  lockedUntil      DateTime? @map("locked_until")
-  lastLoginAt      DateTime? @map("last_login_at")
+  failedLoginCount Int           @default(0) @map("failed_login_count")
+  lockedUntil      DateTime?     @map("locked_until")
+  lastLoginAt      DateTime?     @map("last_login_at")
   // 利用停止（会員詳細・アカウント登録・編集）
   status           AccountStatus @default(ACTIVE)
+  // 運営スタッフに割り当てたロール（運営管理者はすべての権限を持つので使わない）
+  staffRoleId      BigInt?       @map("staff_role_id")
   suspendedReason  String?       @map("suspended_reason") @db.VarChar(200)
   suspendedAt      DateTime?     @map("suspended_at")
-  createdAt     DateTime  @default(now()) @map("created_at")
-  updatedAt     DateTime  @updatedAt @map("updated_at")
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
 
-  accounts            Account[]
-  sessions            Session[]
-  bookings            Booking[]
-  notificationSetting NotificationSetting?
-  screeningSeatLocks  ScreeningSeatLock[]
-  userFavorites       UserFavorite[]
-  seatMoveRequests    SeatMoveRequest[]    @relation("RequesterUser")
-  concessionOrders    ConcessionOrder[]
-  notifications       UserNotification[]
-  passwordResetTokens PasswordResetToken[]
-  createdAnnouncements MemberAnnouncement[] @relation("AnnouncementCreator")
+  accounts             Account[]
+  sessions             Session[]
+  bookings             Booking[]
+  notificationSetting  NotificationSetting?
+  screeningSeatLocks   ScreeningSeatLock[]
+  userFavorites        UserFavorite[]
+  seatMoveRequests     SeatMoveRequest[]        @relation("RequesterUser")
+  concessionOrders     ConcessionOrder[]
+  notifications        UserNotification[]
+  passwordResetTokens  PasswordResetToken[]
+  createdAnnouncements MemberAnnouncement[]     @relation("AnnouncementCreator")
   priceSettingUpdates  PriceSetting[]
   waitlistEntries      ScreeningWaitlist[]
   adminAuditLogs       AdminAuditLog[]
+  staffRole            StaffRole?               @relation(fields: [staffRoleId], references: [id], onDelete: SetNull)
+  facilityLogs         FacilityMaintenanceLog[]
 
+  @@index([staffRoleId])
   @@map("users")
 }
 
@@ -264,28 +269,28 @@ model PasswordResetToken {
 }
 
 model Movie {
-  id              BigInt    @id @default(autoincrement())
-  slug            String    @unique @db.VarChar(100)
-  titleJa         String    @map("title_ja") @db.VarChar(200)
-  titleEn         String?   @map("title_en") @db.VarChar(200)
-  genre           String?   @db.VarChar(50) // 代表ジャンル（genres の先頭）
-  genres          String[]  @default([]) // 管理画面で選ぶジャンル（複数）
-  ageRating       AgeRating @default(G) @map("age_rating")
-  trailerUrl      String?   @map("trailer_url") @db.VarChar(255)
-  durationMinutes Int       @map("duration_minutes")
-  description     String?
-  posterImageUrl  String?   @map("poster_image_url") @db.VarChar(500)
-  isActive        Boolean   @default(true) @map("is_active")
-  releaseDate       DateTime? @map("release_date") @db.Date
-  screeningEndDate  DateTime? @map("screening_end_date") @db.Date // 上映終了日（自動編成はこの日まで）
-  theaterTypes      String[]  @default([]) @map("theater_types") // 上映するシアター（starry / abyss / cyber）
-  normalPrice       Int       @default(1800) @map("normal_price")
-  secondMoviePrice  Int       @default(1200) @map("second_movie_price")
-  createdAt         DateTime  @default(now()) @map("created_at")
-  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at")
+  id               BigInt    @id @default(autoincrement())
+  slug             String    @unique @db.VarChar(100)
+  titleJa          String    @map("title_ja") @db.VarChar(200)
+  titleEn          String?   @map("title_en") @db.VarChar(200)
+  genre            String?   @db.VarChar(50) // 代表ジャンル（genres の先頭）
+  genres           String[]  @default([]) // 管理画面で選ぶジャンル（複数）
+  ageRating        AgeRating @default(G) @map("age_rating")
+  trailerUrl       String?   @map("trailer_url") @db.VarChar(255)
+  durationMinutes  Int       @map("duration_minutes")
+  description      String?
+  posterImageUrl   String?   @map("poster_image_url") @db.VarChar(500)
+  isActive         Boolean   @default(true) @map("is_active")
+  releaseDate      DateTime? @map("release_date") @db.Date
+  screeningEndDate DateTime? @map("screening_end_date") @db.Date // 上映終了日（自動編成はこの日まで）
+  theaterTypes     String[]  @default([]) @map("theater_types") // 上映するシアター（starry / abyss / cyber）
+  normalPrice      Int       @default(1800) @map("normal_price")
+  secondMoviePrice Int       @default(1200) @map("second_movie_price")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at")
 
-  creators   MovieCreator[]
-  screenings Screening[]
+  creators             MovieCreator[]
+  screenings           Screening[]
   relatedAnnouncements MemberAnnouncement[] @relation("AnnouncementRelatedMovie")
   targetAnnouncements  MemberAnnouncement[] @relation("AnnouncementTargetMovie")
 
@@ -335,22 +340,23 @@ model Theater {
 }
 
 model Screen {
-  id           BigInt  @id @default(autoincrement())
-  theaterId    BigInt? @map("theater_id")
-  screenNumber Int     @unique @map("screen_number")
-  conceptName  String  @map("concept_name") @db.VarChar(50)
+  id           BigInt       @id @default(autoincrement())
+  theaterId    BigInt?      @map("theater_id")
+  screenNumber Int          @unique @map("screen_number")
+  conceptName  String       @map("concept_name") @db.VarChar(50)
   description  String?
-  imageUrl     String? @map("image_url") @db.VarChar(500)
-  seatCount    Int     @map("seat_count")
+  imageUrl     String?      @map("image_url") @db.VarChar(500)
+  seatCount    Int          @map("seat_count")
   status       ScreenStatus @default(ACTIVE) // 稼働中／停止（スクリーン編集）
 
-  theater              Theater?              @relation(fields: [theaterId], references: [id], onDelete: SetNull)
-  seats                Seat[]
-  screenings           Screening[]
-  pickupCounters       PickupCounter[]
-  walkTimesFrom        ScreenTransferTime[]  @relation("WalkFromScreen")
-  walkTimesTo          ScreenTransferTime[]  @relation("WalkToScreen")
-  previewAreas         ScreenPreviewArea[]
+  theater        Theater?             @relation(fields: [theaterId], references: [id], onDelete: SetNull)
+  seats          Seat[]
+  screenings     Screening[]
+  pickupCounters PickupCounter[]
+  walkTimesFrom  ScreenTransferTime[] @relation("WalkFromScreen")
+  walkTimesTo    ScreenTransferTime[] @relation("WalkToScreen")
+  previewAreas   ScreenPreviewArea[]
+  facilities     Facility[]
 
   @@map("screens")
 }
@@ -372,15 +378,15 @@ model Seat {
 }
 
 model Screening {
-  id        BigInt          @id @default(autoincrement())
-  movieId   BigInt          @map("movie_id")
-  screenId  BigInt          @map("screen_id")
-  startTime DateTime        @map("start_time")
-  endTime   DateTime        @map("end_time")
-  format    ScreeningFormat
-  status    ScreeningStatus @default(SCHEDULED)
-  cancelledAt DateTime?     @map("cancelled_at") // 中止した日時（上映スケジュール編集）
-  createdAt DateTime        @default(now()) @map("created_at")
+  id          BigInt          @id @default(autoincrement())
+  movieId     BigInt          @map("movie_id")
+  screenId    BigInt          @map("screen_id")
+  startTime   DateTime        @map("start_time")
+  endTime     DateTime        @map("end_time")
+  format      ScreeningFormat
+  status      ScreeningStatus @default(SCHEDULED)
+  cancelledAt DateTime?       @map("cancelled_at") // 中止した日時（上映スケジュール編集）
+  createdAt   DateTime        @default(now()) @map("created_at")
 
   movie              Movie               @relation(fields: [movieId], references: [id], onDelete: Restrict)
   screen             Screen              @relation(fields: [screenId], references: [id], onDelete: Restrict)
@@ -436,16 +442,16 @@ model Booking {
   createdAt                 DateTime       @default(now()) @map("created_at")
   updatedAt                 DateTime       @updatedAt @map("updated_at")
 
-  user               User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
-  screening          Screening           @relation(fields: [screeningId], references: [id], onDelete: Restrict)
-  parentBooking      Booking?            @relation("SecondMovieChain", fields: [parentBookingId], references: [id], onDelete: SetNull)
-  secondMovieBookings Booking[]          @relation("SecondMovieChain")
-  bookingSeats       BookingSeat[]
-  payments           Payment[]
-  screeningSeatLocks ScreeningSeatLock[]
-  requestedSeatMoves SeatMoveRequest[]   @relation("RequesterBooking")
-  targetedSeatMoves  SeatMoveRequest[]   @relation("TargetBooking")
-  concessionOrders   ConcessionOrder[]
+  user                 User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  screening            Screening           @relation(fields: [screeningId], references: [id], onDelete: Restrict)
+  parentBooking        Booking?            @relation("SecondMovieChain", fields: [parentBookingId], references: [id], onDelete: SetNull)
+  secondMovieBookings  Booking[]           @relation("SecondMovieChain")
+  bookingSeats         BookingSeat[]
+  payments             Payment[]
+  screeningSeatLocks   ScreeningSeatLock[]
+  requestedSeatMoves   SeatMoveRequest[]   @relation("RequesterBooking")
+  targetedSeatMoves    SeatMoveRequest[]   @relation("TargetBooking")
+  concessionOrders     ConcessionOrder[]
   relatedNotifications UserNotification[]
 
   @@index([userId, createdAt])
@@ -605,16 +611,16 @@ model ScreenTransferTime {
 }
 
 model ConcessionProduct {
-  id        BigInt   @id @default(autoincrement())
-  slug      String   @unique @db.VarChar(50)
-  nameJa    String   @map("name_ja") @db.VarChar(100)
-  category  String   @db.VarChar(30)
+  id        BigInt    @id @default(autoincrement())
+  slug      String    @unique @db.VarChar(50)
+  nameJa    String    @map("name_ja") @db.VarChar(100)
+  category  String    @db.VarChar(30)
   price     Int
-  imageUrl  String?  @map("image_url") @db.VarChar(500)
-  isActive  Boolean  @default(true) @map("is_active")
-  sortOrder Int      @default(0) @map("sort_order")
+  imageUrl  String?   @map("image_url") @db.VarChar(500)
+  isActive  Boolean   @default(true) @map("is_active")
+  sortOrder Int       @default(0) @map("sort_order")
   soldOutAt DateTime? @map("sold_out_at") // 売り切れにした日時（null は販売中）
-  createdAt DateTime @default(now()) @map("created_at")
+  createdAt DateTime  @default(now()) @map("created_at")
 
   orderItems ConcessionOrderItem[]
 
@@ -657,11 +663,11 @@ model ConcessionOrder {
 }
 
 model ConcessionOrderItem {
-  id        BigInt @id @default(autoincrement())
-  orderId   BigInt @map("order_id")
-  productId BigInt @map("product_id")
-  quantity  Int
-  unitPrice Int    @map("unit_price")
+  id          BigInt  @id @default(autoincrement())
+  orderId     BigInt  @map("order_id")
+  productId   BigInt  @map("product_id")
+  quantity    Int
+  unitPrice   Int     @map("unit_price")
   optionLabel String? @map("option_label") @db.VarChar(300) // 選んだ味やドリンク
 
   order   ConcessionOrder   @relation(fields: [orderId], references: [id], onDelete: Cascade)
@@ -697,16 +703,16 @@ model ScreeningWaitlist {
 }
 
 model UserNotification {
-  id        BigInt               @id @default(autoincrement())
-  userId    String               @map("user_id")
-  bookingId BigInt?              @map("booking_id")
-  kind      UserNotificationKind @default(GENERAL)
-  title     String               @db.VarChar(200)
-  body      String
-  href      String?              @db.VarChar(500)
-  readAt    DateTime?            @map("read_at")
-  createdAt DateTime             @default(now()) @map("created_at")
-  announcementId BigInt?         @map("announcement_id") // 管理画面から配信したお知らせ
+  id             BigInt               @id @default(autoincrement())
+  userId         String               @map("user_id")
+  bookingId      BigInt?              @map("booking_id")
+  kind           UserNotificationKind @default(GENERAL)
+  title          String               @db.VarChar(200)
+  body           String
+  href           String?              @db.VarChar(500)
+  readAt         DateTime?            @map("read_at")
+  createdAt      DateTime             @default(now()) @map("created_at")
+  announcementId BigInt?              @map("announcement_id") // 管理画面から配信したお知らせ
 
   user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   booking      Booking?            @relation(fields: [bookingId], references: [id], onDelete: SetNull)
@@ -829,6 +835,14 @@ enum AdminAuditAction {
   SITE_NEWS_DELETE
   CONCESSION_SOLD_OUT
   CONCESSION_RESTOCK
+  ROLE_CREATE
+  ROLE_UPDATE
+  ROLE_DELETE
+  FACILITY_CREATE
+  FACILITY_UPDATE
+  FACILITY_DELETE
+  FACILITY_LOG
+  MAIL_RETRY
 
   @@map("admin_audit_action")
 }
@@ -841,4 +855,132 @@ model RateLimit {
 
   @@index([resetAt])
   @@map("rate_limits")
+}
+
+// 運営スタッフのロール（できる操作の組み合わせ）。permissions は src/lib/admin/permissions.ts のキー
+model StaffRole {
+  id          BigInt   @id @default(autoincrement())
+  name        String   @unique @db.VarChar(50)
+  description String?  @db.VarChar(200)
+  permissions String[]
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  users User[]
+
+  @@map("staff_roles")
+}
+
+// 設備の種類
+enum FacilityCategory {
+  PROJECTOR // 映写機
+  SOUND // 音響
+  SCREEN // スクリーン（幕・LED）
+  SEATING // 座席
+  AIR_CONDITIONING // 空調
+  LIGHTING // 照明
+  SAFETY // 防災・安全
+  ACCESSIBILITY // バリアフリー
+  CONCESSION // 売店・厨房
+  OTHER
+
+  @@map("facility_category")
+}
+
+// 設備の状態（正常／点検・修理中／故障）
+enum FacilityStatus {
+  OPERATIONAL
+  MAINTENANCE
+  BROKEN
+
+  @@map("facility_status")
+}
+
+// 設備の記録の種類（点検／修理／故障／その他）
+enum FacilityLogKind {
+  INSPECTION
+  REPAIR
+  TROUBLE
+  OTHER
+
+  @@map("facility_log_kind")
+}
+
+// 映画館の設備。screenId がないものはロビーなどの共用部
+model Facility {
+  id                     BigInt           @id @default(autoincrement())
+  name                   String           @db.VarChar(100)
+  category               FacilityCategory
+  screenId               BigInt?          @map("screen_id")
+  location               String?          @db.VarChar(100)
+  manufacturer           String?          @db.VarChar(100)
+  modelNumber            String?          @map("model_number") @db.VarChar(100)
+  status                 FacilityStatus   @default(OPERATIONAL)
+  installedOn            DateTime?        @map("installed_on") @db.Date
+  inspectionIntervalDays Int?             @map("inspection_interval_days")
+  lastInspectedOn        DateTime?        @map("last_inspected_on") @db.Date
+  nextInspectionOn       DateTime?        @map("next_inspection_on") @db.Date
+  note                   String?
+  createdAt              DateTime         @default(now()) @map("created_at")
+  updatedAt              DateTime         @updatedAt @map("updated_at")
+
+  screen Screen?                  @relation(fields: [screenId], references: [id], onDelete: SetNull)
+  logs   FacilityMaintenanceLog[]
+
+  @@index([screenId])
+  @@index([status])
+  @@index([nextInspectionOn])
+  @@map("facilities")
+}
+
+// 設備の点検・修理・故障の記録。記録した人が消えても名前は残す
+model FacilityMaintenanceLog {
+  id          BigInt          @id @default(autoincrement())
+  facilityId  BigInt          @map("facility_id")
+  kind        FacilityLogKind
+  performedOn DateTime        @map("performed_on") @db.Date
+  statusAfter FacilityStatus  @map("status_after")
+  summary     String
+  actorId     String?         @map("actor_id")
+  actorName   String          @map("actor_name") @db.VarChar(100)
+  createdAt   DateTime        @default(now()) @map("created_at")
+
+  facility Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  actor    User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([facilityId, performedOn])
+  @@map("facility_maintenance_logs")
+}
+
+// メールの送信待ちの状態
+enum MailStatus {
+  PENDING
+  SENDING
+  SENT
+  FAILED
+
+  @@map("mail_status")
+}
+
+// 一斉に送るメールの送信待ち。少しずつ送り、失敗したら時間をおいて送り直す
+model MailOutbox {
+  id            BigInt     @id @default(autoincrement())
+  toAddress     String     @map("to_address") @db.VarChar(255)
+  subject       String     @db.VarChar(255)
+  textBody      String     @map("text_body")
+  htmlBody      String?    @map("html_body")
+  category      String     @db.VarChar(30)
+  refId         String?    @map("ref_id") @db.VarChar(40)
+  status        MailStatus @default(PENDING)
+  attempts      Int        @default(0)
+  nextAttemptAt DateTime   @default(now()) @map("next_attempt_at") @db.Timestamptz(3)
+  lockedAt      DateTime?  @map("locked_at") @db.Timestamptz(3)
+  sentAt        DateTime?  @map("sent_at") @db.Timestamptz(3)
+  lastError     String?    @map("last_error") @db.VarChar(500)
+  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([status, nextAttemptAt])
+  @@index([category, refId])
+  @@index([sentAt])
+  @@map("mail_outbox")
 }

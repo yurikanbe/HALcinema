@@ -44,7 +44,7 @@ function sanitize(input: AnnouncementInput): AnnouncementInput {
 
 /** 配信人数の計算（フォームで配信対象を選んだときに自動表示する） */
 export async function countRecipientsAction(target: AnnouncementTargetValue, creatorId: string, movieId: string): Promise<number> {
-  await requireAdminAction();
+  await requireAdminAction({ permission: 'announcements.manage' });
   if (!TARGETS.includes(target)) return 0;
   return countRecipients({ target, creatorId: idOrNull(creatorId), movieId: idOrNull(movieId) });
 }
@@ -53,7 +53,7 @@ export type SubmitResult = { errors: FieldErrors } | { id: string };
 
 /** お知らせを下書き保存・配信・予約する（配信済みは保存しない） */
 export async function submitAnnouncement(idText: string | null, rawInput: AnnouncementInput, mode: SubmitMode): Promise<SubmitResult> {
-  const user = await requireAdminAction();
+  const user = await requireAdminAction({ permission: 'announcements.manage' });
   const input = sanitize(rawInput);
   const now = new Date();
 
@@ -123,7 +123,7 @@ export async function submitAnnouncement(idText: string | null, rawInput: Announ
 
 /** 削除（下書き・予約配信のみ）。できたら I0002 付きで一覧へ */
 export async function deleteAnnouncement(idText: string): Promise<{ errors: FieldErrors }> {
-  const actor = await requireAdminAction();
+  const actor = await requireAdminAction({ permission: 'announcements.manage' });
   const id = idOrNull(idText);
   if (!id) return { errors: { [FORM_ERROR]: msg('E0006') } };
   try {

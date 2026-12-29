@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: '人物編集' };
 
 /** 14 人物編集 */
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
-  await requireAdminPage();
+  await requireAdminPage({ permission: 'people.manage' });
   const { id } = await params;
   if (!/^\d+$/.test(id)) notFound();
   const person = await prisma.creator.findUnique({ where: { id: BigInt(id) } });

@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { sendMail } from '@/lib/admin/mailer';
+import { enqueueMails, kickMailQueue } from '@/lib/mail/queue';
 import { formatJstFullDate, formatJstIsoDate, formatJstMonthDay, formatJstTime } from '@/lib/jstDate';
 import { THEATER_ID_BY_NAME } from '@/lib/booking/pricing';
 import { buildReserveUrl } from '@/lib/booking/reserveData';
@@ -113,6 +113,7 @@ export async function notifyWaitlist(params: { now?: Date; baseUrl?: string | nu
   const available = await countAvailableSeats(waitingIds, now);
   const openIds = waitingIds.filter((id) => (available.get(id.toString()) ?? 0) > 0);
   let notified = 0;
+  let mailed = 0;
 
   for (const screeningId of openIds) {
     const screening = await prisma.screening.findUnique({
@@ -141,7 +142,14 @@ export async function notifyWaitlist(params: { now?: Date; baseUrl?: string | nu
     const place = [theaterName, screening.screen.conceptName].filter(Boolean).join(' ');
 
     for (const entry of entries) {
-      // 同時に呼ばれても1回だけ知らせる（印と通知はまとめて作り、失敗したらどちらも残さない）
+      const wantsMail = entry.user.notificationSetting?.emailEnabled !== false;
+      const mail = wantsMail
+        ? buildWaitlistMail(
+            { recipientName: entry.user.name, movieTitle: screening.movie.titleJa, startTime: screening.startTime, place },
+            params.baseUrl ? `${params.baseUrl}${reservePath}` : null,
+          )
+        : null;
+      // 同時に呼ばれても1回だけ知らせる（印・通知・メールの送信待ちはまとめて作り、失敗したらどれも残さない）
       try {
         const done = await prisma.$transaction(async (tx) => {
           const claimed = await tx.screeningWaitlist.updateMany({
@@ -158,6 +166,9 @@ export async function notifyWaitlist(params: { now?: Date; baseUrl?: string | nu
               href: reservePath,
             },
           });
+          if (mail) {
+            await enqueueMails([{ to: entry.user.email, ...mail, category: 'waitlist', refId: screeningId.toString() }], tx);
+          }
           return true;
         });
         if (!done) continue;
@@ -166,17 +177,9 @@ export async function notifyWaitlist(params: { now?: Date; baseUrl?: string | nu
         continue;
       }
       notified += 1;
-      if (entry.user.notificationSetting?.emailEnabled === false) continue;
-      const { subject, text } = buildWaitlistMail(
-        { recipientName: entry.user.name, movieTitle: screening.movie.titleJa, startTime: screening.startTime, place },
-        params.baseUrl ? `${params.baseUrl}${reservePath}` : null,
-      );
-      try {
-        await sendMail({ to: entry.user.email, subject, text });
-      } catch (error) {
-        console.error('[waitlist] 空席のお知らせメールを送れませんでした', error);
-      }
+      if (mail) mailed += 1;
     }
   }
+  if (mailed > 0) await kickMailQueue();
   return notified;
 }

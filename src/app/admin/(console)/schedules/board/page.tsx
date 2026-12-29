@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: '上映スケジュール（並べ替
 
 /** 24 上映スケジュール並べ替え。シアターと日付は URL に持つ */
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requireAdminPage();
+  await requireAdminPage({ permission: 'schedules.edit' });
   const raw = await searchParams;
   /** 検索条件の値を1つ取り出す */
   const one = (k: string) => (typeof raw[k] === 'string' ? (raw[k] as string) : '');

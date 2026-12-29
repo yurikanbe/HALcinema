@@ -14,9 +14,9 @@ import { auditQuery, parseAuditSearch, searchAuditLogs } from './queries';
 
 export const metadata: Metadata = { title: '操作履歴' };
 
-/** 28 操作履歴（運営管理者のみ。誰がいつ何を変えたか） */
+/** 28 操作履歴（権限が必要。誰がいつ何を変えたか） */
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requireAdminPage({ adminOnly: true });
+  await requireAdminPage({ permission: 'auditLogs.view' });
   const raw = await searchParams;
   const period = parsePeriod(raw.from, raw.to);
   const search = parseAuditSearch(raw, period);

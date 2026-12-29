@@ -7,9 +7,9 @@ import PricingForm from './PricingForm';
 
 export const metadata: Metadata = { title: '料金設定' };
 
-/** 21 料金設定（運営管理者のみ）。price_settings（id = 1）の現在の値を表示する */
+/** 21 料金設定（権限が必要）。price_settings（id = 1）の現在の値を表示する */
 export default async function Page() {
-  await requireAdminPage({ adminOnly: true });
+  await requireAdminPage({ permission: 'pricing.manage' });
   // マイグレーションとシードで作成済み。なければ既定値で作る
   const include = { updatedBy: { select: { name: true } } } as const;
   const row =

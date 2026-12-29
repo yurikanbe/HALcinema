@@ -13,9 +13,9 @@ import { MEMBER_STATUS_LABEL, memberQuery, parseMemberSearch, searchMembers } fr
 
 export const metadata: Metadata = { title: '会員一覧' };
 
-/** 15 会員一覧（運営管理者のみ）。検索条件は URL に持つ */
+/** 15 会員一覧（権限が必要）。検索条件は URL に持つ */
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requireAdminPage({ adminOnly: true });
+  await requireAdminPage({ permission: 'members.view' });
   const raw = await searchParams;
   const period = parsePeriod(raw.from, raw.to);
   const search = parseMemberSearch(raw, period);

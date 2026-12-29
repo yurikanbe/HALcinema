@@ -1,6 +1,6 @@
 import type { AnnouncementTarget, Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
-import { sendMail } from '@/lib/admin/mailer';
+import { enqueueMails, kickMailQueue } from '@/lib/mail/queue';
 
 /** お知らせの配信（「配信する」と予約配信の共通処理） */
 
@@ -47,26 +47,29 @@ export async function deliverAnnouncement(id: bigint): Promise<number | null> {
         data: users.map((u) => ({ userId: u.id, kind: 'GENERAL' as const, title: a.title, body: a.body, announcementId: a.id })),
       });
     }
+    // メールは送信待ちに積むだけにして、配信の記録と同時に確定させる（送るのは少しずつ。失敗しても送り直す）
+    let mailed = 0;
+    if (a.sendEmail) {
+      // メールを受け取らない設定の会員には、マイページの通知だけ届ける
+      const mailUsers = users.filter((u) => u.notificationSetting?.campaignNotify !== false);
+      mailed = await enqueueMails(
+        mailUsers.map((u) => ({
+          to: u.email,
+          subject: `【HAL CINEMA】${a.title}`,
+          text: `${u.name} 様\n\n${a.body}`,
+          category: 'announcement' as const,
+          refId: a.id.toString(),
+        })),
+        tx,
+      );
+    }
     await tx.memberAnnouncement.update({ where: { id }, data: { recipientCount: users.length } });
-    return { announcement: a, users };
+    return { recipients: users.length, mailed };
   }, { timeout: 60000 });
 
-  if (!delivered) return null;
-  const { announcement: a, users } = delivered;
-
-  // メールは、配信の記録が済んでから送る（送れなくても配信は取り消さない）
-  if (a.sendEmail) {
-    // メールを受け取らない設定の会員には、マイページの通知だけ届ける
-    const mailUsers = users.filter((u) => u.notificationSetting?.campaignNotify !== false);
-    await Promise.all(
-      mailUsers.map((u) =>
-        sendMail({ to: u.email, subject: `【HAL CINEMA】${a.title}`, text: `${u.name} 様\n\n${a.body}` }).catch((e) =>
-          console.error('[deliverAnnouncement] メール送信に失敗しました', e),
-        ),
-      ),
-    );
-  }
-  return users.length;
+  if (delivered === null) return null;
+  if (delivered.mailed > 0) await kickMailQueue();
+  return delivered.recipients;
 }
 
 /** 配信時刻を過ぎた予約配信をまとめて配信する（管理画面を開いたときに実行） */

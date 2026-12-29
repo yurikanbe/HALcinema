@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: '上映スケジュール登録' };
 
 /** 09 上映スケジュール登録（URL の値を初期値にする） */
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requireAdminPage();
+  await requireAdminPage({ permission: 'schedules.edit' });
   const raw = await searchParams;
   /** 検索条件の値を1つ取り出す */
   const one = (k: string) => (typeof raw[k] === 'string' ? (raw[k] as string) : '');
