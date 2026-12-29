@@ -16,7 +16,7 @@ describe('buildCancelMails', () => {
       refunded({ userId: 'u2', bookingNumber: 'B-2' }),
     ]);
     expect(mails).toHaveLength(1);
-    expect(mails[0]).toMatchObject({ to: 'a@example.com', category: 'screening_cancel', refId: '42' });
+    expect(mails[0]).toMatchObject({ to: 'a@example.com', category: 'screening_cancel', refId: '42', label: 'B-1' });
     expect(mails[0].text).toContain('山田 様');
     expect(mails[0].text).toContain('予約番号：B-1');
     expect(mails[0].text).toContain('2026/12/30');

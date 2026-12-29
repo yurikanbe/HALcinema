@@ -1,9 +1,9 @@
 import { prisma } from '@/lib/prisma';
-import { jstDbDate, startOfJstDay, startOfJstMonth } from '@/lib/admin/dates';
+import { formatDateTime, jstDbDate, startOfJstDay, startOfJstMonth } from '@/lib/admin/dates';
 import { deliverDueAnnouncements } from '../news/delivery';
 import { presets } from '../sales/period';
 import { getTotalSales } from '../sales/summary';
-import { mailQueueSummary } from '@/lib/mail/queue';
+import { mailQueueSummary, undeliveredMails } from '@/lib/mail/queue';
 import { can, isAllowed, type PermissionHolder } from '@/lib/admin/permissions';
 
 /** ダッシュボードの各領域のデータ取得（権限確認は呼び出し側で行う） */
@@ -79,13 +79,32 @@ export interface TodoData {
   pendingNews: { id: string; title: string; scheduledAt: string | null }[] | null;
   facilityAlerts: { id: string; name: string; place: string; status: string; nextInspectionOn: string | null }[] | null;
   mail: { pending: number; failed: number } | null;
+  /** 上映中止のお知らせメールが届いていない予約（電話などで個別に知らせる） */
+  cancelMailIssues: { bookingNumber: string; screeningId: string | null; screening: string; failed: boolean; attempts: number }[] | null;
 }
 
-/** 要対応：公開日が7日以内で上映枠がない映画、配信待ちのお知らせ、故障・点検期限切れの設備、送信できなかったメール（権限のあるものだけ） */
+/** 上映中止のお知らせメールが届いていない予約と、その上映 */
+async function loadCancelMailIssues(): Promise<NonNullable<TodoData['cancelMailIssues']>> {
+  const mails = await undeliveredMails('screening_cancel');
+  const ids = [...new Set(mails.map((m) => m.refId).filter((id): id is string => !!id && /^\d+$/.test(id)))];
+  const screenings = ids.length
+    ? await prisma.screening.findMany({ where: { id: { in: ids.map(BigInt) } }, select: { id: true, startTime: true, movie: { select: { titleJa: true } } } })
+    : [];
+  const byId = new Map(screenings.map((s) => [s.id.toString(), `${s.movie.titleJa}（${formatDateTime(s.startTime)}）`]));
+  return mails.map((m) => ({
+    bookingNumber: m.label ?? '（予約番号なし）',
+    screeningId: m.refId,
+    screening: (m.refId && byId.get(m.refId)) || '（上映が見つかりません）',
+    failed: m.failed,
+    attempts: m.attempts,
+  }));
+}
+
+/** 要対応：公開日が7日以内で上映枠がない映画、配信待ちのお知らせ、故障・点検期限切れの設備、送信できなかったメール、上映中止のお知らせが届いていない予約（権限のあるものだけ） */
 export async function loadTodos(user: PermissionHolder): Promise<TodoData> {
   // 予約配信は自動では動かない。ダッシュボードを開いたとき、時刻が来た予約配信を先に配信する
   await deliverDueAnnouncements().catch((e) => console.error('[dashboard] 予約配信の実行に失敗しました', e));
-  const [movies, news, facilities, mail] = await Promise.all([
+  const [movies, news, facilities, mail, cancelMailIssues] = await Promise.all([
     can(user, 'movies.view')
       ? prisma.movie.findMany({
           where: {
@@ -112,6 +131,7 @@ export async function loadTodos(user: PermissionHolder): Promise<TodoData> {
         })
       : null,
     isAllowed(user, MAIL_RULE) ? mailQueueSummary() : null,
+    can(user, 'schedules.edit') ? loadCancelMailIssues() : null,
   ]);
   return {
     unscheduledMovies: movies?.map((m) => ({ id: m.id.toString(), title: m.titleJa, releaseDate: m.releaseDate?.toISOString() ?? null })) ?? null,
@@ -125,5 +145,6 @@ export async function loadTodos(user: PermissionHolder): Promise<TodoData> {
         nextInspectionOn: f.nextInspectionOn?.toISOString() ?? null,
       })) ?? null,
     mail,
+    cancelMailIssues,
   };
 }

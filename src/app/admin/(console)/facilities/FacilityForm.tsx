@@ -11,7 +11,7 @@ import { adminRoutes } from '@/lib/admin/routes';
 import type { FieldErrors } from '@/lib/admin/validation';
 import { FORM_ERROR } from '../movies/shared';
 import { createFacility, deleteFacility, updateFacility } from './actions';
-import { FACILITY_CATEGORIES, FACILITY_STATUSES } from './constants';
+import { FACILITY_CATEGORIES, FACILITY_STATUSES, statusOf } from './constants';
 import { FACILITY_NOTE_MAX, FACILITY_TEXT_MAX, INSPECTION_INTERVAL_MAX, validateFacility, type FacilityInput } from './validation';
 
 /** 30 設備登録・編集のフォーム。スクリーンを選ばないものは共用部（設置場所を入力） */
@@ -41,7 +41,7 @@ export default function FacilityForm({
   /** 入力チェックのうえ保存する */
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    const found = validateFacility(v);
+    const found = validateFacility(v, undefined, { editing: mode === 'edit' });
     setErrors(found);
     if (Object.keys(found).length > 0) return;
     setDirty(false);
@@ -115,16 +115,22 @@ export default function FacilityForm({
         {text('manufacturer', 'メーカー')}
         {text('modelNumber', '型番')}
 
-        <Field label="状態" required error={errors.status}>
-          <div className="adm-choices" role="radiogroup" aria-label="状態">
-            {FACILITY_STATUSES.map((s) => (
-              <label key={s.value} className="adm-choice">
-                <input type="radio" name="status" checked={v.status === s.value} onChange={() => set('status', s.value)} />
-                {s.label}
-              </label>
-            ))}
-          </div>
-        </Field>
+        {mode === 'create' ? (
+          <Field label="状態" required error={errors.status}>
+            <div className="adm-choices" role="radiogroup" aria-label="状態">
+              {FACILITY_STATUSES.map((s) => (
+                <label key={s.value} className="adm-choice">
+                  <input type="radio" name="status" checked={v.status === s.value} onChange={() => set('status', s.value)} />
+                  {s.label}
+                </label>
+              ))}
+            </div>
+          </Field>
+        ) : (
+          <Field label="状態" hint="状態は、設備詳細で点検・修理・故障を記録すると変わります。">
+            <span className={`adm-badge ${statusOf(v.status).badge}`}>{statusOf(v.status).label}</span>
+          </Field>
+        )}
         {date('installedOn', '設置日')}
 
         <Field
@@ -144,7 +150,13 @@ export default function FacilityForm({
             onChange={(e) => set('inspectionIntervalDays', e.target.value)}
           />
         </Field>
-        {date('lastInspectedOn', '前回の点検日', '設備詳細で点検を記録すると、自動で更新されます。')}
+        {mode === 'create' ? (
+          date('lastInspectedOn', '前回の点検日', '設備詳細で点検を記録すると、自動で更新されます。')
+        ) : (
+          <Field label="前回の点検日" hint="設備詳細で点検を記録すると、自動で更新されます。">
+            <span>{v.lastInspectedOn ? v.lastInspectedOn.replaceAll('-', '/') : '—'}</span>
+          </Field>
+        )}
 
         <Field label="メモ" htmlFor="note" error={errors.note} className="adm-span-all">
           <textarea id="note" className="adm-textarea" rows={4} maxLength={FACILITY_NOTE_MAX} value={v.note} onChange={(e) => set('note', e.target.value)} />

@@ -26,10 +26,8 @@ function toId(text: string): bigint | null {
   return /^\d{1,18}$/.test(text) ? BigInt(text) : null;
 }
 
-/** 保存する値にする（次の点検日は前回の点検日と間隔から計算する） */
-function toData(input: FacilityInput) {
-  const interval = input.inspectionIntervalDays ? Number(input.inspectionIntervalDays) : null;
-  const lastInspectedOn = fromDateInputValue(input.lastInspectedOn);
+/** 編集で変えられる値（状態と点検日は含めない） */
+function toEditableData(input: FacilityInput) {
   return {
     name: input.name,
     category: input.category as FacilityCategory,
@@ -37,12 +35,21 @@ function toData(input: FacilityInput) {
     location: input.location || null,
     manufacturer: input.manufacturer || null,
     modelNumber: input.modelNumber || null,
-    status: input.status as FacilityStatus,
     installedOn: fromDateInputValue(input.installedOn),
-    inspectionIntervalDays: interval,
-    lastInspectedOn,
-    nextInspectionOn: nextInspectionDate(lastInspectedOn, interval),
+    inspectionIntervalDays: input.inspectionIntervalDays ? Number(input.inspectionIntervalDays) : null,
     note: input.note || null,
+  };
+}
+
+/** 登録で保存する値（次の点検日は前回の点検日と間隔から計算する） */
+function toData(input: FacilityInput) {
+  const base = toEditableData(input);
+  const lastInspectedOn = fromDateInputValue(input.lastInspectedOn);
+  return {
+    ...base,
+    status: input.status as FacilityStatus,
+    lastInspectedOn,
+    nextInspectionOn: nextInspectionDate(lastInspectedOn, base.inspectionIntervalDays),
   };
 }
 
@@ -86,23 +93,31 @@ export async function createFacility(rawInput: FacilityInput): Promise<ActionRes
   redirect(`${adminRoutes.facilityDetail(id)}?msg=I0001`);
 }
 
-/** 設備を更新する */
+/** 設備を更新する（状態と点検日は変えない。ほかの人が同時に記録した故障や点検を上書きしないよう、点検・故障の記録だけで変える） */
 export async function updateFacility(idText: string, rawInput: FacilityInput): Promise<ActionResult> {
   const actor = await requireAdminAction({ permission: 'facilities.edit' });
   const id = toId(idText);
   if (id === null) return { errors: { [FORM_ERROR]: msg('E0006') } };
   const input = sanitizeFacility(rawInput);
-  const errors = validateFacility(input);
+  const errors = validateFacility(input, undefined, { editing: true });
   if (Object.keys(errors).length > 0) return { errors };
-  const data = toData(input);
+  const data = toEditableData(input);
   if (!(await screenExists(data.screenId))) return { errors: { screenId: msg('E0003', 'スクリーン') } };
 
   try {
-    const before = await prisma.facility.findUnique({ where: { id }, select: { name: true, status: true } });
-    if (!before) return { errors: { [FORM_ERROR]: msg('E0006') } };
-    await prisma.facility.update({ where: { id }, data });
-    const statusChange = before.status !== data.status ? `（状態 ${statusOf(before.status).label}→${statusOf(data.status).label}）` : '';
-    await recordAudit(actor, { action: 'FACILITY_UPDATE', targetType: 'facility', targetId: idText, summary: `設備「${data.name}」を更新${statusChange}` });
+    const found = await prisma.$transaction(async (tx) => {
+      // 記録と同時に保存されても、最新の前回の点検日から次の点検日を出す
+      const rows = await tx.$queryRaw<{ lastInspectedOn: Date | null }[]>`
+        SELECT "last_inspected_on" AS "lastInspectedOn" FROM "facilities" WHERE "id" = ${id} FOR UPDATE`;
+      if (rows.length === 0) return false;
+      await tx.facility.update({
+        where: { id },
+        data: { ...data, nextInspectionOn: nextInspectionDate(rows[0].lastInspectedOn, data.inspectionIntervalDays) },
+      });
+      return true;
+    });
+    if (!found) return { errors: { [FORM_ERROR]: msg('E0006') } };
+    await recordAudit(actor, { action: 'FACILITY_UPDATE', targetType: 'facility', targetId: idText, summary: `設備「${data.name}」を更新` });
   } catch (e) {
     console.error('[updateFacility]', e);
     return { errors: { [FORM_ERROR]: msg('E0006') } };
@@ -141,7 +156,11 @@ export async function addFacilityLog(idText: string, rawInput: FacilityLogInput)
   const statusAfter = input.statusAfter as FacilityStatus;
   try {
     const name = await prisma.$transaction(async (tx) => {
-      const facility = await tx.facility.findUnique({ where: { id }, select: { name: true, lastInspectedOn: true, inspectionIntervalDays: true } });
+      // 同時に編集・記録されても、最新の値をもとに点検日を進める
+      const rows = await tx.$queryRaw<{ name: string; lastInspectedOn: Date | null; inspectionIntervalDays: number | null }[]>`
+        SELECT "name", "last_inspected_on" AS "lastInspectedOn", "inspection_interval_days" AS "inspectionIntervalDays"
+        FROM "facilities" WHERE "id" = ${id} FOR UPDATE`;
+      const facility = rows[0];
       if (!facility) return null;
       await tx.facilityMaintenanceLog.create({
         data: { facilityId: id, kind, performedOn, statusAfter, summary: input.summary, actorId: actor.id, actorName: actor.name.slice(0, 100) },

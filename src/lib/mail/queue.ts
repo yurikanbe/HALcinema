@@ -6,6 +6,7 @@ import { sendMail } from '@/lib/admin/mailer';
  * 一斉に送るメールの送信待ち（mail_outbox）。
  * 宛先ごとに1件ずつ積み、1回に送る件数と同時に送る数を絞って少しずつ送る。
  * 失敗したら時間をおいて送り直すので、積んだメールは全員に届くまで送り続ける。
+ * 上映中止・リマインド・空席のお知らせは、お知らせの一斉配信より先に送る。
  */
 
 export type MailCategory = 'announcement' | 'screening_cancel' | 'reminder' | 'waitlist';
@@ -18,7 +19,19 @@ export interface QueuedMail {
   category: MailCategory;
   /** 元になったお知らせ・上映などの ID（送信状況の集計に使う） */
   refId?: string | null;
+  /** 画面に出す補足（上映中止のメールなら予約番号） */
+  label?: string | null;
+  /** この時刻を過ぎたら送らない（上映の開始時刻など） */
+  expiresAt?: Date | null;
 }
+
+/** 種類ごとの送る順番（小さいほど先に送る） */
+export const MAIL_PRIORITY: Record<MailCategory, number> = {
+  screening_cancel: 0,
+  reminder: 1,
+  waitlist: 1,
+  announcement: 2,
+};
 
 /** 環境変数の正の整数（なければ既定値） */
 function envInt(name: string, fallback: number): number {
@@ -46,6 +59,12 @@ const RETRY_DELAY_MINUTES = [1, 5, 15, 60, 180, 360, 720];
 
 /** 1回の処理にかけてよい時間（これを過ぎたら残りは次の実行で送る） */
 const DEFAULT_TIME_BUDGET_MS = 20_000;
+
+/** 送信中のまま止まったとみなすまでの時間（分） */
+const STALE_LOCK_MINUTES = 10;
+
+/** 1時間の上限を数えるときに、送信処理を1本ずつにするためのロックの番号 */
+const QUEUE_LOCK_KEY = 72_610_001;
 
 /** 1回の createMany で入れる件数 */
 const INSERT_CHUNK = 1000;
@@ -95,6 +114,8 @@ export async function enqueueMails(mails: readonly QueuedMail[], tx: Prisma.Tran
       htmlBody: m.html ?? null,
       category: m.category,
       refId: m.refId?.slice(0, 40) ?? null,
+      label: m.label?.slice(0, 100) ?? null,
+      expiresAt: m.expiresAt ?? null,
     }));
   for (const part of chunk(rows, INSERT_CHUNK)) await tx.mailOutbox.createMany({ data: part });
   return rows.length;
@@ -109,64 +130,108 @@ interface ClaimedMail {
   attempts: number;
 }
 
-/** 送る順番が来たメールを limit 件取り出して「送信中」にする（同時に動いても同じメールは取り出さない。送信中のまま10分止まったものも取り出す） */
-async function claimBatch(limit: number): Promise<ClaimedMail[]> {
-  return prisma.$queryRaw<ClaimedMail[]>`
+/** 送る順番が来たメールを limit 件取り出して「送信中」にする（急ぎの種類から。同時に動いても同じメールは取り出さない。送信中のまま止まったものも取り出す） */
+async function claimBatch(db: Prisma.TransactionClient, limit: number): Promise<ClaimedMail[]> {
+  return db.$queryRaw<ClaimedMail[]>`
     UPDATE "mail_outbox"
     SET "status" = 'SENDING', "locked_at" = NOW(), "attempts" = "attempts" + 1
     WHERE "id" IN (
       SELECT "id" FROM "mail_outbox"
-      WHERE ("status" = 'PENDING' AND "next_attempt_at" <= NOW())
-         OR ("status" = 'SENDING' AND "locked_at" < NOW() - INTERVAL '10 minutes')
-      ORDER BY "id"
+      WHERE (("status" = 'PENDING' AND "next_attempt_at" <= NOW())
+          OR ("status" = 'SENDING' AND "locked_at" < NOW() - INTERVAL '10 minutes' AND "attempts" < ${MAIL_MAX_ATTEMPTS}))
+        AND ("expires_at" IS NULL OR "expires_at" > NOW())
+      ORDER BY CASE "category"
+          WHEN 'screening_cancel' THEN ${MAIL_PRIORITY.screening_cancel}
+          WHEN 'reminder' THEN ${MAIL_PRIORITY.reminder}
+          WHEN 'waitlist' THEN ${MAIL_PRIORITY.waitlist}
+          ELSE ${MAIL_PRIORITY.announcement}
+        END, "id"
       LIMIT ${limit}
       FOR UPDATE SKIP LOCKED
     )
     RETURNING "id", "to_address" AS "toAddress", "subject", "text_body" AS "textBody", "html_body" AS "htmlBody", "attempts"`;
 }
 
-/** 直近1時間に送った件数から、今回送ってよい件数を決める */
-async function allowedThisRun(batchSize: number, hourlyLimit: number | null, now: Date): Promise<number> {
-  if (!hourlyLimit) return batchSize;
-  const sentLastHour = await prisma.mailOutbox.count({ where: { sentAt: { gte: new Date(now.getTime() - 3_600_000) } } });
-  return Math.max(0, Math.min(batchSize, hourlyLimit - sentLastHour));
+/** 1時間の上限から今回取り出してよい件数を決めて取り出す（数えるのと取り出すのを1本ずつにして、同時に動いても上限を超えない） */
+async function claimNext(batchSize: number, hourlyLimit: number | null): Promise<{ limit: number; batch: ClaimedMail[] }> {
+  if (!hourlyLimit) return { limit: batchSize, batch: await claimBatch(prisma, batchSize) };
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(${QUEUE_LOCK_KEY}::bigint)`;
+    // 送ったものに加えて、ほかの処理が今送っている途中のものも数える
+    const [{ used }] = await tx.$queryRaw<{ used: number }[]>`
+      SELECT COUNT(*)::int AS "used" FROM "mail_outbox"
+      WHERE "sent_at" >= NOW() - INTERVAL '1 hour'
+         OR ("status" = 'SENDING' AND "locked_at" >= NOW() - INTERVAL '10 minutes')`;
+    const limit = Math.max(0, Math.min(batchSize, hourlyLimit - used));
+    return { limit, batch: limit > 0 ? await claimBatch(tx, limit) : [] };
+  });
+}
+
+/** 送り直しの上限に達したのに送信中のまま止まったメールを「送信できなかった」にする */
+async function failStuckMails(now: Date): Promise<number> {
+  const { count } = await prisma.mailOutbox.updateMany({
+    where: { status: 'SENDING', attempts: { gte: MAIL_MAX_ATTEMPTS }, lockedAt: { lt: new Date(now.getTime() - STALE_LOCK_MINUTES * 60_000) } },
+    data: { status: 'FAILED', lockedAt: null, lastError: '送信中に処理が止まりました（送り直しの上限に達しました）' },
+  });
+  return count;
+}
+
+/** 期限を過ぎたメール（上映が始まったあとのリマインドなど）を、送らずに消す */
+async function dropExpiredMails(now: Date): Promise<number> {
+  const { count } = await prisma.mailOutbox.deleteMany({ where: { status: { in: ['PENDING', 'FAILED'] }, expiresAt: { lte: now } } });
+  return count;
 }
 
 export interface MailQueueResult {
   sent: number;
   retrying: number;
   failed: number;
+  /** 期限を過ぎて送らずに消した件数 */
+  expired: number;
 }
 
-/** 送信待ちのメールを少しずつ送る（時間の上限まで、またはなくなるまで繰り返す） */
+/** 送信待ちのメールを少しずつ送る（時間の上限まで、またはなくなるまで繰り返す。時間の上限は1通ごとに確かめる） */
 export async function processMailQueue(options: { timeBudgetMs?: number } = {}): Promise<MailQueueResult> {
   const { batchSize, concurrency, hourlyLimit } = mailQueueLimits();
   const deadline = Date.now() + (options.timeBudgetMs ?? DEFAULT_TIME_BUDGET_MS);
-  const result: MailQueueResult = { sent: 0, retrying: 0, failed: 0 };
+  const result: MailQueueResult = { sent: 0, retrying: 0, failed: 0, expired: 0 };
+  if (Date.now() >= deadline) return result;
+
+  const startedAt = new Date();
+  result.failed += await failStuckMails(startedAt);
+  result.expired += await dropExpiredMails(startedAt);
 
   while (Date.now() < deadline) {
-    const limit = await allowedThisRun(batchSize, hourlyLimit, new Date());
-    if (limit === 0) break;
-    const batch = await claimBatch(limit);
+    const { limit, batch } = await claimNext(batchSize, hourlyLimit);
     if (batch.length === 0) break;
 
     const outcomes = await mapWithConcurrency(batch, concurrency, async (mail) => {
+      // 時間の上限を過ぎたら送らずに残す（関数の制限時間で途中で止まり、送ったのに記録できない、を防ぐ）
+      if (Date.now() >= deadline) return { mail, skipped: true, error: null as string | null };
       try {
         await sendMail({ to: mail.toAddress, subject: mail.subject, text: mail.textBody, html: mail.htmlBody ?? undefined });
-        return { mail, error: null as string | null };
+        return { mail, skipped: false, error: null as string | null };
       } catch (e) {
-        return { mail, error: e instanceof Error ? e.message : String(e) };
+        return { mail, skipped: false, error: e instanceof Error ? e.message : String(e) };
       }
     });
 
     const now = new Date();
-    const sentIds = outcomes.filter((o) => o.error === null).map((o) => o.mail.id);
+    const sentIds = outcomes.filter((o) => !o.skipped && o.error === null).map((o) => o.mail.id);
     if (sentIds.length > 0) {
       await prisma.mailOutbox.updateMany({ where: { id: { in: sentIds } }, data: { status: 'SENT', sentAt: now, lockedAt: null, lastError: null } });
       result.sent += sentIds.length;
     }
-    for (const { mail, error } of outcomes) {
-      if (error === null) continue;
+    const skippedIds = outcomes.filter((o) => o.skipped).map((o) => o.mail.id);
+    if (skippedIds.length > 0) {
+      // 送らなかったものは、取り出す前の状態に戻す（送り直しの回数にも数えない）
+      await prisma.mailOutbox.updateMany({
+        where: { id: { in: skippedIds } },
+        data: { status: 'PENDING', lockedAt: null, nextAttemptAt: now, attempts: { decrement: 1 } },
+      });
+    }
+    for (const { mail, skipped, error } of outcomes) {
+      if (skipped || error === null) continue;
       const next = nextStateAfterFailure(mail.attempts, now);
       await prisma.mailOutbox.update({
         where: { id: mail.id },
@@ -176,8 +241,8 @@ export async function processMailQueue(options: { timeBudgetMs?: number } = {}):
       else result.retrying += 1;
       console.error('[mailQueue] メールを送れませんでした', { id: mail.id.toString(), attempts: mail.attempts, error });
     }
-    // 取り出した件数が上限より少なければ、今送れるものはもうない
-    if (batch.length < limit) break;
+    // 時間切れか、取り出した件数が上限より少なければ（今送れるものはもうない）終える
+    if (skippedIds.length > 0 || batch.length < limit) break;
   }
   return result;
 }
@@ -234,6 +299,25 @@ export async function mailProgressByRef(category: MailCategory, refIds: readonly
     map.set(g.refId, p);
   }
   return map;
+}
+
+export interface UndeliveredMail {
+  refId: string | null;
+  label: string | null;
+  /** 送信できなかった（FAILED）か、送り直しの途中か */
+  failed: boolean;
+  attempts: number;
+}
+
+/** まだ届いていないメール（送信できなかったもの、送り直しの途中のもの）。古い順に take 件 */
+export async function undeliveredMails(category: MailCategory, take = 50): Promise<UndeliveredMail[]> {
+  const rows = await prisma.mailOutbox.findMany({
+    where: { category, OR: [{ status: 'FAILED' }, { status: { in: ['PENDING', 'SENDING'] }, lastError: { not: null } }] },
+    orderBy: { id: 'asc' },
+    take,
+    select: { refId: true, label: true, status: true, attempts: true },
+  });
+  return rows.map((r) => ({ refId: r.refId, label: r.label, failed: r.status === 'FAILED', attempts: r.attempts }));
 }
 
 /** 送信できなかったメールを、もう一度送る対象に戻す。戻した件数を返す */

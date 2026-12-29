@@ -133,8 +133,8 @@ export async function createReminderNotifications(params: { now?: Date; userId?:
   return created;
 }
 
-/** 前日のリマインドメールを送信待ちに積み、積んだ件数を返す（会員は設定でオフにできる。ゲストには必ず送る） */
-export async function sendReminderMails(params: { now?: Date; baseUrl?: string | null } = {}): Promise<number> {
+/** 前日のリマインドメールを送信待ちに積み、積んだ件数を返す（会員は設定でオフにできる。ゲストには必ず送る。kick: false なら送り始めない） */
+export async function sendReminderMails(params: { now?: Date; baseUrl?: string | null; kick?: boolean } = {}): Promise<number> {
   const now = params.now ?? new Date();
   if (!isReminderTime(now)) return 0;
   const baseUrl = params.baseUrl ?? null;
@@ -169,7 +169,10 @@ export async function sendReminderMails(params: { now?: Date; baseUrl?: string |
       const done = await prisma.$transaction(async (tx) => {
         const claimed = await tx.booking.updateMany({ where: { id: booking.id, reminderMailedAt: null }, data: { reminderMailedAt: now } });
         if (claimed.count === 0) return false;
-        await enqueueMails([{ to, subject, text, category: 'reminder', refId: booking.id.toString() }], tx);
+        await enqueueMails(
+          [{ to, subject, text, category: 'reminder', refId: booking.id.toString(), label: booking.bookingNumber, expiresAt: booking.screening.startTime }],
+          tx,
+        );
         return true;
       });
       if (done) queued += 1;
@@ -177,6 +180,6 @@ export async function sendReminderMails(params: { now?: Date; baseUrl?: string |
       console.error('[reminder] リマインドメールを送信待ちに積めませんでした', error);
     }
   }
-  if (queued > 0) await kickMailQueue();
+  if (queued > 0 && params.kick !== false) await kickMailQueue();
   return queued;
 }

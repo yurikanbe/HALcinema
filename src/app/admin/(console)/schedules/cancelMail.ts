@@ -40,6 +40,7 @@ export function buildCancelMails(refunded: readonly RefundedBooking[]): QueuedMa
         ].join('\n'),
         category: 'screening_cancel' as const,
         refId: b.target.id.toString(),
+        label: b.bookingNumber,
       },
     ];
   });

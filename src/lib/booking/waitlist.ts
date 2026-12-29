@@ -98,8 +98,8 @@ export function buildWaitlistMail(data: WaitlistMailData, reserveUrl: string | n
   return { subject: `【HAL CINEMA】空席が出ました（${data.movieTitle}）`, text: lines.join('\n') };
 }
 
-/** 空席が出た上映回の空き待ちの会員に知らせる */
-export async function notifyWaitlist(params: { now?: Date; baseUrl?: string | null } = {}): Promise<number> {
+/** 空席が出た上映回の空き待ちの会員に知らせる（kick: false ならメールは積むだけで送り始めない） */
+export async function notifyWaitlist(params: { now?: Date; baseUrl?: string | null; kick?: boolean } = {}): Promise<number> {
   const now = params.now ?? new Date();
   // 空き待ちのいる上映回を、上映が近い順にすべて確かめる
   const waiting = await prisma.screening.findMany({
@@ -167,7 +167,10 @@ export async function notifyWaitlist(params: { now?: Date; baseUrl?: string | nu
             },
           });
           if (mail) {
-            await enqueueMails([{ to: entry.user.email, ...mail, category: 'waitlist', refId: screeningId.toString() }], tx);
+            await enqueueMails(
+              [{ to: entry.user.email, ...mail, category: 'waitlist', refId: screeningId.toString(), expiresAt: screening.startTime }],
+              tx,
+            );
           }
           return true;
         });
@@ -180,6 +183,6 @@ export async function notifyWaitlist(params: { now?: Date; baseUrl?: string | nu
       if (mail) mailed += 1;
     }
   }
-  if (mailed > 0) await kickMailQueue();
+  if (mailed > 0 && params.kick !== false) await kickMailQueue();
   return notified;
 }

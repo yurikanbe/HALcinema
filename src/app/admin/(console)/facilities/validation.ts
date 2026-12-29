@@ -71,8 +71,8 @@ function checkMax(e: FieldErrors, key: string, label: string, value: string, max
   if (value.length > max) e[key] = msg('E0002', label, max);
 }
 
-/** 設備の入力チェック（today は日本時間の今日。テストで差し替えられる） */
-export function validateFacility(input: FacilityInput, today: Date = jstDbDate(0)): FieldErrors {
+/** 設備の入力チェック（today は日本時間の今日。テストで差し替えられる。editing なら状態と前回の点検日は確かめない） */
+export function validateFacility(input: FacilityInput, today: Date = jstDbDate(0), options: { editing?: boolean } = {}): FieldErrors {
   const e: FieldErrors = {};
   if (!input.name) e.name = msg('E0001', '設備名');
   else checkMax(e, 'name', '設備名', input.name, FACILITY_TEXT_MAX);
@@ -82,7 +82,8 @@ export function validateFacility(input: FacilityInput, today: Date = jstDbDate(0
   checkMax(e, 'location', '設置場所', input.location, FACILITY_TEXT_MAX);
   checkMax(e, 'manufacturer', 'メーカー', input.manufacturer, FACILITY_TEXT_MAX);
   checkMax(e, 'modelNumber', '型番', input.modelNumber, FACILITY_TEXT_MAX);
-  if (!FACILITY_STATUSES.some((s) => s.value === input.status)) e.status = msg('E0001', '状態');
+  // 編集では状態と前回の点検日を変えない（点検・故障の記録で変える）
+  if (!options.editing && !FACILITY_STATUSES.some((s) => s.value === input.status)) e.status = msg('E0001', '状態');
   checkPastDate(e, 'installedOn', '設置日', input.installedOn, today);
   if (input.inspectionIntervalDays) {
     const n = Number(input.inspectionIntervalDays);
@@ -90,7 +91,7 @@ export function validateFacility(input: FacilityInput, today: Date = jstDbDate(0
       e.inspectionIntervalDays = msg('E0004', '点検の間隔', 1, INSPECTION_INTERVAL_MAX);
     }
   }
-  checkPastDate(e, 'lastInspectedOn', '前回の点検日', input.lastInspectedOn, today);
+  if (!options.editing) checkPastDate(e, 'lastInspectedOn', '前回の点検日', input.lastInspectedOn, today);
   checkMax(e, 'note', 'メモ', input.note, FACILITY_NOTE_MAX);
   return e;
 }

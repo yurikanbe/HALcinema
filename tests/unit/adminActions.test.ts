@@ -33,7 +33,8 @@ vi.mock('@/lib/api/authPayload', () => ({ createMemberId: () => 'M0001' }));
 vi.mock('bcryptjs', () => ({ default: { hash: async () => 'hashed' } }));
 vi.mock('@/lib/prisma', () => {
   const tx = {
-    $queryRaw: async () => db.roleRow,
+    // ロールの行ロック・設備の行ロック（SELECT ... FOR UPDATE）
+    $queryRaw: async (sql: TemplateStringsArray) => (sql.join('?').includes('"facilities"') ? (db.facility ? [db.facility] : []) : db.roleRow),
     user: { count: async () => db.usersWithRole },
     staffRole: {
       delete: async ({ where }: { where: { id: bigint } }) => db.deletedRoles.push(where.id),
@@ -42,12 +43,14 @@ vi.mock('@/lib/prisma', () => {
       findUnique: async () => db.facility,
       update: async ({ data }: { data: Record<string, unknown> }) => db.facilityUpdates.push(data),
     },
+    screen: { count: async () => 1 },
     facilityMaintenanceLog: { create: async ({ data }: { data: Record<string, unknown> }) => db.logs.push(data) },
   };
   return {
     prisma: {
       $transaction: async (fn: (t: typeof tx) => unknown) => fn(tx),
       staffRole: { findUnique: async () => db.staffRole },
+      screen: { count: async () => 1 },
       user: {
         findFirst: async () => null,
         create: async ({ data }: { data: Record<string, unknown> }) => {
@@ -60,7 +63,7 @@ vi.mock('@/lib/prisma', () => {
 });
 
 import { deleteRole } from '@/app/admin/(console)/roles/actions';
-import { addFacilityLog } from '@/app/admin/(console)/facilities/actions';
+import { addFacilityLog, updateFacility } from '@/app/admin/(console)/facilities/actions';
 import { createAccount } from '@/app/admin/(console)/accounts/actions';
 
 /** 運営スタッフとしてログインしている状態にする */
@@ -164,5 +167,51 @@ describe('createAccount', () => {
   it('運営管理者にはロールを付けない', async () => {
     await expect(createAccount({ ...input, role: 'ADMIN', staffRoleId: '' })).rejects.toThrow('REDIRECT');
     expect(db.createdUsers[0]).toMatchObject({ role: 'ADMIN', staffRoleId: null });
+  });
+});
+
+// 設備の編集
+describe('updateFacility', () => {
+  const input = {
+    name: '映写機',
+    category: 'PROJECTOR',
+    screenId: '1',
+    location: '',
+    manufacturer: 'メーカー',
+    modelNumber: '',
+    status: 'OPERATIONAL',
+    installedOn: '',
+    inspectionIntervalDays: '60',
+    lastInspectedOn: '2026-01-01',
+    note: 'メモを直した',
+  };
+
+  it('状態と前回の点検日は、画面の値で上書きしない（ほかの人が記録した故障を消さない）', async () => {
+    db.facility = { name: '映写機', lastInspectedOn: new Date('2026-12-01T00:00:00Z'), inspectionIntervalDays: 30 };
+    await expect(updateFacility('9', input)).rejects.toThrow('REDIRECT:/admin/facilities/9?msg=I0001');
+    const saved = db.facilityUpdates[0];
+    expect(saved).not.toHaveProperty('status');
+    expect(saved).not.toHaveProperty('lastInspectedOn');
+    expect(saved).toMatchObject({ note: 'メモを直した', inspectionIntervalDays: 60 });
+  });
+
+  it('点検の間隔を変えたら、最新の前回の点検日から次の点検日を出し直す', async () => {
+    db.facility = { name: '映写機', lastInspectedOn: new Date('2026-12-01T00:00:00Z'), inspectionIntervalDays: 30 };
+    await expect(updateFacility('9', input)).rejects.toThrow('REDIRECT');
+    expect(db.facilityUpdates[0].nextInspectionOn).toEqual(new Date('2027-01-30T00:00:00Z'));
+  });
+
+  it('状態が空でも、編集では入力エラーにしない', async () => {
+    await expect(updateFacility('9', { ...input, status: '' })).rejects.toThrow('REDIRECT');
+  });
+
+  it('設備がなければエラー', async () => {
+    db.facility = null;
+    expect((await updateFacility('9', input)).errors._form).toBeDefined();
+  });
+
+  it('編集の権限がなければ保存できない', async () => {
+    loginAsStaff('facilities.view', 'facilities.inspect');
+    await expect(updateFacility('9', input)).rejects.toThrow('FORBIDDEN');
   });
 });

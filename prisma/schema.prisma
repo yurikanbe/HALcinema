@@ -971,6 +971,10 @@ model MailOutbox {
   htmlBody      String?    @map("html_body")
   category      String     @db.VarChar(30)
   refId         String?    @map("ref_id") @db.VarChar(40)
+  /// 画面に出す補足（上映中止のメールなら予約番号）
+  label         String?    @db.VarChar(100)
+  /// この時刻を過ぎたら送らずに消す（上映が始まったあとのリマインド・空席のお知らせ）
+  expiresAt     DateTime?  @map("expires_at") @db.Timestamptz(3)
   status        MailStatus @default(PENDING)
   attempts      Int        @default(0)
   nextAttemptAt DateTime   @default(now()) @map("next_attempt_at") @db.Timestamptz(3)

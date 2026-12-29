@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const db = vi.hoisted(() => ({ bookings: [] as Record<string, unknown>[], claimed: new Set<bigint>(), failClaimFor: null as bigint | null }));
-const queue = vi.hoisted(() => ({ enqueued: [] as { to: string; category: string; refId?: string | null }[], kicked: 0 }));
+const queue = vi.hoisted(() => ({ enqueued: [] as { to: string; category: string; refId?: string | null; label?: string | null; expiresAt?: Date | null }[], kicked: 0 }));
 
 vi.mock('@/lib/prisma', () => {
   const tx = {
@@ -60,7 +60,7 @@ describe('sendReminderMails', () => {
     db.bookings = [booking(1), booking(2, { userId: null, user: null, guestEmail: 'g@example.com', guestName: 'ゲスト' })];
     expect(await sendReminderMails({ now: evening })).toBe(2);
     expect(queue.enqueued.map((m) => m.to)).toEqual(['m1@example.com', 'g@example.com']);
-    expect(queue.enqueued[0]).toMatchObject({ category: 'reminder', refId: '1' });
+    expect(queue.enqueued[0]).toMatchObject({ category: 'reminder', refId: '1', label: 'B-1', expiresAt: new Date('2026-12-30T03:00:00Z') });
     expect(queue.kicked).toBe(1);
   });
 
@@ -81,5 +81,11 @@ describe('sendReminderMails', () => {
   it('日本時間の18時より前は何もしない', async () => {
     db.bookings = [booking(1)];
     expect(await sendReminderMails({ now: new Date('2026-12-29T03:00:00Z') })).toBe(0);
+  });
+
+  it('kick: false なら積むだけで、送り始めない（定期処理がまとめて送る）', async () => {
+    db.bookings = [booking(1)];
+    expect(await sendReminderMails({ now: evening, kick: false })).toBe(1);
+    expect(queue.kicked).toBe(0);
   });
 });

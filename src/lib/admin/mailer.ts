@@ -41,6 +41,10 @@ async function getGmailTransport(user: string, pass: string): Promise<Transporte
       // お知らせの一斉配信で同時接続が増えすぎないようにする
       pool: true,
       maxConnections: 3,
+      // 応答のない接続で待ち続けない（送信待ちの処理が制限時間内に終わるようにする）
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 15_000,
       auth: { user, pass: pass.replace(/\s/g, '') },
     });
   }

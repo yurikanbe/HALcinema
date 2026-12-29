@@ -133,7 +133,7 @@ async function TodosArea({ user }: { user: AdminUser }) {
   const t = await tryLoad('要対応', () => loadTodos(user));
   if (!t) return <AreaError />;
   const total =
-    (t.unscheduledMovies?.length ?? 0) + (t.pendingNews?.length ?? 0) + (t.facilityAlerts?.length ?? 0) + (t.mail?.failed ?? 0) + (t.mail?.pending ?? 0);
+    (t.unscheduledMovies?.length ?? 0) + (t.pendingNews?.length ?? 0) + (t.facilityAlerts?.length ?? 0) + (t.mail?.failed ?? 0) + (t.mail?.pending ?? 0) + (t.cancelMailIssues?.length ?? 0);
   if (total === 0) return <p className="adm-muted">{msg('I0003')}</p>;
   return (
     <div className="adm-stack" style={{ gap: 14 }}>
@@ -179,6 +179,24 @@ async function TodosArea({ user }: { user: AdminUser }) {
               </li>
             );
           })}
+        </TodoGroup>
+      )}
+      {t.cancelMailIssues && t.cancelMailIssues.length > 0 && (
+        <TodoGroup label="上映中止のお知らせメールが届いていない予約" count={t.cancelMailIssues.length}>
+          {t.cancelMailIssues.map((c, i) => (
+            <li key={`${c.bookingNumber}-${i}`}>
+              予約番号 {c.bookingNumber}
+              <span className="adm-muted">（{c.screening}）</span>{' '}
+              {c.failed ? (
+                <span className="adm-badge adm-badge--red">送信できませんでした</span>
+              ) : (
+                <span className="adm-badge adm-badge--orange">{`送り直し中（${c.attempts}回失敗）`}</span>
+              )}
+            </li>
+          ))}
+          <li className="adm-hint" style={{ listStyle: 'none' }}>
+            上映が近い場合は、自動の送り直しを待たずに、電話などでお客様に知らせてください。
+          </li>
         </TodoGroup>
       )}
       {t.mail && (t.mail.failed > 0 || t.mail.pending > 0) && (
