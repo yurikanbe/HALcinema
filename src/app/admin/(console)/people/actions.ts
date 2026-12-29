@@ -53,7 +53,7 @@ async function checkPerson(fd: FormData, selfId?: bigint) {
 
 /** 人物を登録する */
 export async function createPerson(fd: FormData): Promise<ActionResult> {
-  const actor = await requireAdminAction();
+  const actor = await requireAdminAction({ permission: 'people.manage' });
   const { values, photo, errors } = await checkPerson(fd);
   if (Object.keys(errors).length > 0) return { errors };
 
@@ -81,7 +81,7 @@ export async function createPerson(fd: FormData): Promise<ActionResult> {
 
 /** 人物を更新する */
 export async function updatePerson(idText: string, fd: FormData): Promise<ActionResult> {
-  const actor = await requireAdminAction();
+  const actor = await requireAdminAction({ permission: 'people.manage' });
   if (!/^\d+$/.test(idText)) return { errors: { [FORM_ERROR]: msg('E0006') } };
   const id = BigInt(idText);
   const current = await prisma.creator.findUnique({ where: { id }, select: { imageUrl: true } });
@@ -114,7 +114,7 @@ export async function updatePerson(idText: string, fd: FormData): Promise<Action
 
 /** 削除確認に出す「ひも付く映画の本数」と「推し登録している会員数」 */
 export async function getPersonDeleteInfo(idText: string): Promise<{ movieCount: number; fanCount: number }> {
-  await requireAdminAction();
+  await requireAdminAction({ permission: 'people.manage' });
   if (!/^\d+$/.test(idText)) return { movieCount: 0, fanCount: 0 };
   const id = BigInt(idText);
   const [movies, fanCount] = await Promise.all([
@@ -126,7 +126,7 @@ export async function getPersonDeleteInfo(idText: string): Promise<{ movieCount:
 
 /** 映画にひも付いていれば E0052（映画の本数）。できたら I0002 付きで人物一覧へ */
 export async function deletePerson(idText: string): Promise<ActionResult> {
-  const actor = await requireAdminAction();
+  const actor = await requireAdminAction({ permission: 'people.manage' });
   if (!/^\d+$/.test(idText)) return { errors: { [FORM_ERROR]: msg('E0006') } };
   const id = BigInt(idText);
 

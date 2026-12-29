@@ -5,6 +5,7 @@ import PageHeader from '@/components/admin/PageHeader';
 import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminPage } from '@/lib/admin/session';
+import { can } from '@/lib/admin/permissions';
 import { autoFillSchedules } from '../actions';
 import ResultNotice from '../ResultNotice';
 import ScheduleBlock from '../ScheduleBlock';
@@ -36,7 +37,8 @@ function hhmm(minutesFrom9: number): string {
 
 /** 08 上映スケジュール一覧（週カレンダー）。スクリーン・週・映画の絞り込みは URL に持つ */
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requireAdminPage();
+  const user = await requireAdminPage({ permission: 'schedules.view' });
+  const canEdit = can(user, 'schedules.edit');
   const raw = await searchParams;
   /** 検索条件の値を1つ取り出す */
   const one = (k: string) => (typeof raw[k] === 'string' ? (raw[k] as string) : '');
@@ -80,29 +82,31 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         title="上映スケジュール"
         crumbs={[{ label: '上映スケジュール' }]}
         actions={
-          <>
-            {/* 上映回のないスクリーンだけに組む（登録済みの回は変えない） */}
-            {/* 表示中のスクリーンのシアターで開く */}
-            <Link
-              href={adminRoutes.scheduleBoard({
-                theater: screen?.name.split(' ')[0].toLowerCase(),
-                date: monday > today ? monday : today,
-              })}
-              className="adm-btn"
-            >
-              並べ替えモード
-            </Link>
-            <form action={autoFillSchedules}>
-              <input type="hidden" name="screen" value={screen?.id ?? ''} />
-              <input type="hidden" name="week" value={monday} />
-              <button type="submit" className="adm-btn" title="上映回のないスクリーンに、今日から2週間分の上映回を組みます">
-                空き枠を自動編成
-              </button>
-            </form>
-            <Link href={adminRoutes.scheduleNew({ screenId: screen?.id })} className="adm-btn adm-btn--primary">
-              上映を登録
-            </Link>
-          </>
+          canEdit && (
+            <>
+              {/* 上映回のないスクリーンだけに組む（登録済みの回は変えない） */}
+              {/* 表示中のスクリーンのシアターで開く */}
+              <Link
+                href={adminRoutes.scheduleBoard({
+                  theater: screen?.name.split(' ')[0].toLowerCase(),
+                  date: monday > today ? monday : today,
+                })}
+                className="adm-btn"
+              >
+                並べ替えモード
+              </Link>
+              <form action={autoFillSchedules}>
+                <input type="hidden" name="screen" value={screen?.id ?? ''} />
+                <input type="hidden" name="week" value={monday} />
+                <button type="submit" className="adm-btn" title="上映回のないスクリーンに、今日から2週間分の上映回を組みます">
+                  空き枠を自動編成
+                </button>
+              </form>
+              <Link href={adminRoutes.scheduleNew({ screenId: screen?.id })} className="adm-btn adm-btn--primary">
+                上映を登録
+              </Link>
+            </>
+          )
         }
       />
       <Suspense>
@@ -166,12 +170,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
         {days.map((d, dayIndex) => (
           <div key={d} className={styles.col}>
-            {/* 空き時間帯：押すと、その日時で上映スケジュール登録へ（過去・停止中のスクリーンは押せない） */}
+            {/* 空き時間帯：押すと、その日時で上映スケジュール登録へ（過去・停止中のスクリーン・編集できない人は押せない） */}
             {Array.from({ length: ROWS }, (_, r) => {
               const start = new Date(jstDateTime(d, '09:00').getTime() + r * 30 * 60000);
               const cellStyle = { top: r * ROW_PX };
               const cls = `${styles.cell}${r % 2 === 0 ? ` ${styles.cellFull}` : ''}`;
-              if (start < now || !screen || screen.status === 'SUSPENDED') return <span key={r} className={cls} style={cellStyle} />;
+              if (!canEdit || start < now || !screen || screen.status === 'SUSPENDED') return <span key={r} className={cls} style={cellStyle} />;
               return (
                 <Link
                   key={r}
@@ -190,7 +194,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 return (
                   <ScheduleBlock
                     key={s.id}
-                    href={adminRoutes.scheduleEdit(s.id)}
+                    href={canEdit ? adminRoutes.scheduleEdit(s.id) : undefined}
                     past={s.startTime < todayStart}
                     cancelled={s.status === 'CANCELLED'}
                     dim={!!movieId && s.movieId !== movieId}

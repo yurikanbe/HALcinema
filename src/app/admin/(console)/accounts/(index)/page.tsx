@@ -86,7 +86,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 <RowLink key={a.id} href={adminRoutes.accountEdit(a.id)}>
                   <td>{a.name}</td>
                   <td>{a.email}</td>
-                  <td>{ADMIN_ROLE_LABEL[a.role]}</td>
+                  <td>
+                    {ADMIN_ROLE_LABEL[a.role]}
+                    {a.role === 'STAFF' && <span className="adm-muted">（{a.staffRoleName ?? 'ロールなし'}）</span>}
+                  </td>
                   <td>
                     <span className={`adm-badge ${a.status === 'ACTIVE' ? 'adm-badge--blue' : 'adm-badge--red'}`}>{ACCOUNT_STATUS_LABEL[a.status]}</span>
                   </td>

@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'サイトのお知らせ作成' };
 
 /** 26 サイトのお知らせ作成・編集（新規。公開日時は今の時刻を入れておく） */
 export default async function Page() {
-  await requireAdminPage();
+  await requireAdminPage({ permission: 'siteNews.manage' });
   const now = new Date();
   return (
     <>

@@ -7,6 +7,8 @@ export interface AccountInput {
   email: string;
   role: string;
   status: string;
+  /** 運営スタッフに割り当てるロールの ID（運営管理者は空） */
+  staffRoleId: string;
   /** 初期パスワード（新規のみ） */
   password: string;
 }
@@ -36,6 +38,10 @@ export function validateAccount(input: AccountInput, isNew: boolean): FieldError
 
   if (!ROLE_OPTIONS.some((r) => r.value === input.role)) e.role = msg('E0001', '権限');
   if (!STATUS_OPTIONS.some((s) => s.value === input.status)) e.status = msg('E0001', '状態');
+  if (input.role === 'STAFF') {
+    if (!input.staffRoleId) e.staffRoleId = msg('E0093');
+    else if (!/^\d{1,18}$/.test(input.staffRoleId)) e.staffRoleId = msg('E0094');
+  }
 
   if (isNew) {
     if (!input.password) e.password = msg('E0001', '初期パスワード');

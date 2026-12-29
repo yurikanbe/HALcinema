@@ -17,8 +17,11 @@
     "db:sync-news": "node prisma/sync-news.js",
     "db:sync-seats": "node prisma/sync-seats.js",
     "db:sample-bookings": "node prisma/sample-bookings.js",
+    "db:sample-facilities": "node prisma/sample-facilities.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "check": "npm run lint && npm run typecheck && npm test",
+    "prepare": "git config core.hooksPath .githooks || exit 0",
     "test:e2e": "node --env-file=.env scripts/e2e/booking-flow.mjs && node --env-file=.env scripts/e2e/seat-move-and-suspend.mjs"
   },
   "prisma": {

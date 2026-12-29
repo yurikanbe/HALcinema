@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: 'お知らせ作成' };
 
 /** 18 お知らせ作成 */
 export default async function Page() {
-  await requireAdminPage();
+  await requireAdminPage({ permission: 'announcements.manage' });
   const [movies, creators] = await Promise.all([listMoviesForSelect(), listCreatorsForSelect()]);
   return (
     <>

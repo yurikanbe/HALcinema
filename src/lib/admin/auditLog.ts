@@ -31,6 +31,14 @@ export const AUDIT_ACTION_LABEL: Record<AdminAuditAction, string> = {
   SITE_NEWS_DELETE: 'サイトのお知らせ削除',
   CONCESSION_SOLD_OUT: 'フードの売り切れ',
   CONCESSION_RESTOCK: 'フードの販売再開',
+  ROLE_CREATE: 'ロールの登録',
+  ROLE_UPDATE: 'ロールの更新',
+  ROLE_DELETE: 'ロールの削除',
+  FACILITY_CREATE: '設備の登録',
+  FACILITY_UPDATE: '設備の更新',
+  FACILITY_DELETE: '設備の削除',
+  FACILITY_LOG: '設備の点検・故障の記録',
+  MAIL_RETRY: 'メールの再送',
 };
 
 // 絞り込みで並べる、画面ごとのまとまり
@@ -41,12 +49,17 @@ export const AUDIT_ACTION_GROUPS: { label: string; actions: AdminAuditAction[] }
   },
   { label: '作品・人物', actions: ['MOVIE_CREATE', 'MOVIE_UPDATE', 'MOVIE_DELETE', 'MOVIE_VISIBILITY', 'PERSON_CREATE', 'PERSON_UPDATE', 'PERSON_DELETE'] },
   { label: 'スクリーン・料金', actions: ['SCREEN_UPDATE', 'PRICE_UPDATE'] },
-  { label: 'アカウント・会員', actions: ['ACCOUNT_CREATE', 'ACCOUNT_UPDATE', 'MEMBER_SUSPEND', 'MEMBER_RESUME'] },
+  { label: '設備', actions: ['FACILITY_CREATE', 'FACILITY_UPDATE', 'FACILITY_DELETE', 'FACILITY_LOG'] },
+  {
+    label: 'アカウント・会員',
+    actions: ['ACCOUNT_CREATE', 'ACCOUNT_UPDATE', 'ROLE_CREATE', 'ROLE_UPDATE', 'ROLE_DELETE', 'MEMBER_SUSPEND', 'MEMBER_RESUME'],
+  },
   {
     label: 'お知らせ',
     actions: ['ANNOUNCEMENT_SEND', 'ANNOUNCEMENT_SCHEDULE', 'ANNOUNCEMENT_DELETE', 'SITE_NEWS_CREATE', 'SITE_NEWS_UPDATE', 'SITE_NEWS_DELETE'],
   },
   { label: '館内フード', actions: ['CONCESSION_SOLD_OUT', 'CONCESSION_RESTOCK'] },
+  { label: 'メール', actions: ['MAIL_RETRY'] },
 ];
 
 // 一覧で目立たせる色（登録は青、変更は水色、削除・中止・停止は赤、権限やお金に関わるものは橙）
@@ -78,6 +91,14 @@ export const AUDIT_ACTION_BADGE: Record<AdminAuditAction, string> = {
   SITE_NEWS_DELETE: 'adm-badge--red',
   CONCESSION_SOLD_OUT: 'adm-badge--gray',
   CONCESSION_RESTOCK: 'adm-badge--green',
+  ROLE_CREATE: 'adm-badge--orange',
+  ROLE_UPDATE: 'adm-badge--orange',
+  ROLE_DELETE: 'adm-badge--red',
+  FACILITY_CREATE: 'adm-badge--blue',
+  FACILITY_UPDATE: 'adm-badge--lightblue',
+  FACILITY_DELETE: 'adm-badge--red',
+  FACILITY_LOG: 'adm-badge--gray',
+  MAIL_RETRY: 'adm-badge--navy',
 };
 
 // 操作の対象の種類
@@ -89,6 +110,9 @@ export type AuditTargetType =
   | 'screen'
   | 'pricing'
   | 'account'
+  | 'role'
+  | 'facility'
+  | 'mail'
   | 'member'
   | 'announcement'
   | 'siteNews'

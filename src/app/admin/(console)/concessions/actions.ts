@@ -22,7 +22,7 @@ function productNames(names: string[]): string {
 
 /** 館内フードを売り切れにする・販売を再開する（運営スタッフも可） */
 export async function setSoldOut(productIds: string[], soldOut: boolean): Promise<ConcessionActionResult> {
-  const actor = await requireAdminAction();
+  const actor = await requireAdminAction({ permission: 'concessions.manage' });
   const ids = productIds.map(toId).filter((id): id is bigint => id !== null);
   if (ids.length === 0 || ids.length !== productIds.length) return { ok: false, error: msg('E0006') };
 
@@ -45,7 +45,7 @@ export async function setSoldOut(productIds: string[], soldOut: boolean): Promis
 
 /** 売り切れの商品をすべて販売再開する */
 export async function restockAll(): Promise<ConcessionActionResult> {
-  const actor = await requireAdminAction();
+  const actor = await requireAdminAction({ permission: 'concessions.manage' });
   const result = await prisma.concessionProduct.updateMany({
     where: { soldOutAt: { not: null } },
     data: { soldOutAt: null },

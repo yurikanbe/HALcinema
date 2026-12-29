@@ -7,6 +7,7 @@ import { formatDate } from '@/lib/admin/dates';
 import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminPage } from '@/lib/admin/session';
+import { can } from '@/lib/admin/permissions';
 import {
   PUBLIC_OPTIONS,
   SHOW_STATUS_OPTIONS,
@@ -29,7 +30,8 @@ const SORTABLE: { key: MovieSearch['sort']; label: string; className?: string }[
 
 /** 04 映画一覧。検索条件・並び順・ページは URL に持つ（詳細から戻ったとき同じ結果になる） */
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requireAdminPage();
+  const user = await requireAdminPage({ permission: 'movies.view' });
+  const canEdit = can(user, 'movies.edit');
   const search = parseMovieSearch(await searchParams);
   const { items, total, page, totalPages } = await searchMovies(search);
 
@@ -48,9 +50,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         title="映画一覧"
         crumbs={[{ label: '映画管理' }]}
         actions={
-          <Link href={adminRoutes.movieNew()} className="adm-btn adm-btn--primary">
-            新規登録
-          </Link>
+          canEdit && (
+            <Link href={adminRoutes.movieNew()} className="adm-btn adm-btn--primary">
+              新規登録
+            </Link>
+          )
         }
       />
 
@@ -141,7 +145,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     </Link>
                   </th>
                 ))}
-                <th>編集</th>
+                {canEdit && <th>編集</th>}
               </tr>
             </thead>
             <tbody>
@@ -156,11 +160,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   <td>
                     <span className={`adm-badge ${m.isActive ? 'adm-badge--blue' : 'adm-badge--gray'}`}>{m.isActive ? '公開' : '非公開'}</span>
                   </td>
-                  <td>
-                    <Link href={adminRoutes.movieEdit(m.id)} className="adm-link" aria-label={`${m.title}を編集`}>
-                      編集
-                    </Link>
-                  </td>
+                  {canEdit && (
+                    <td>
+                      <Link href={adminRoutes.movieEdit(m.id)} className="adm-link" aria-label={`${m.title}を編集`}>
+                        編集
+                      </Link>
+                    </td>
+                  )}
                 </RowLink>
               ))}
             </tbody>

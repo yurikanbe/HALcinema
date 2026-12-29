@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { formatDateTime } from '@/lib/admin/dates';
-import { sendMail } from '@/lib/admin/mailer';
+import { enqueueMails, kickMailQueue } from '@/lib/mail/queue';
 import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminAction } from '@/lib/admin/session';
@@ -29,6 +29,7 @@ import {
 import { validateScreening, type ScreeningInput } from './validation';
 import { activeLockWhere, lockingCounts } from './queries';
 import { THEATER_ID_BY_NAME } from '@/lib/booking/pricing';
+import { buildCancelMails, unreachableBookingNumbers, type CancelTarget, type RefundedBooking } from './cancelMail';
 
 /** 入れ替えの余裕時間（前後15分）。この間隔を含めて重ならないこと */
 const TURNOVER_MS = 15 * 60 * 1000;
@@ -126,7 +127,7 @@ function checkMovieRules({ movie, screen }: Targets, lastDate: string, dateField
 
 /** 1件、または複数日にまとめて登録する。1件でも重なれば全件登録しない（E0034） */
 export async function createScreenings(rawInput: ScreeningInput): Promise<ActionResult> {
-  const actor = await requireAdminAction();
+  const actor = await requireAdminAction({ permission: 'schedules.edit' });
   const input = sanitize(rawInput);
   const targets = await loadTargets(input);
   const { movie, screen } = targets;
@@ -205,7 +206,7 @@ async function isLocked(screeningId: bigint): Promise<boolean> {
 
 /** 上映スケジュールを更新する */
 export async function updateScreening(idText: string, rawInput: ScreeningInput): Promise<ActionResult> {
-  const actor = await requireAdminAction();
+  const actor = await requireAdminAction({ permission: 'schedules.edit' });
   if (!/^\d+$/.test(idText)) return { errors: { [FORM_ERROR]: msg('E0006') } };
   const id = BigInt(idText);
   const input = sanitize({ ...rawInput, bulk: false });
@@ -267,22 +268,6 @@ export async function updateScreening(idText: string, rawInput: ScreeningInput):
 }
 
 // 中止した上映の後片付けに使う、上映の内容
-interface CancelTarget {
-  id: bigint;
-  title: string;
-  startTime: Date;
-  screenName: string;
-}
-
-// 中止で返金した予約（メールの宛先）
-interface RefundedBooking {
-  userId: string | null;
-  email: string | null;
-  name: string | null;
-  bookingNumber: string;
-  target: CancelTarget;
-}
-
 /** 中止にした上映の後片付け（予約の返金・座席の確保の解除・座席交換と館内注文と空き待ちの取り消し・会員への通知） */
 async function cleanUpCancelledScreenings(tx: Prisma.TransactionClient, targets: CancelTarget[], now: Date): Promise<RefundedBooking[]> {
   if (targets.length === 0) return [];
@@ -338,49 +323,21 @@ async function cleanUpCancelledScreenings(tx: Prisma.TransactionClient, targets:
     ];
   });
   if (notices.length > 0) await tx.userNotification.createMany({ data: notices });
-  return confirmed.map((b) => ({
+  const refunded = confirmed.map((b) => ({
     userId: b.userId,
     email: b.user?.email ?? b.guestEmail,
     name: b.user?.name ?? b.guestName,
     bookingNumber: b.bookingNumber,
     target: targetById.get(b.screeningId.toString())!,
   }));
-}
-
-/** 上映中止のメールを送り、送れなかった予約の予約番号を返す（会員でメールのない予約はアプリ内通知で足りる） */
-async function sendCancelMails(refunded: RefundedBooking[]): Promise<string[]> {
-  const results = await Promise.all(
-    refunded.map(async (b) => {
-      if (!b.email) return b.userId ? null : b.bookingNumber;
-      try {
-        await sendMail({
-          to: b.email,
-          subject: '【HAL CINEMA】上映中止のお知らせ',
-          text: [
-            `${b.name ?? 'お客様'} 様`,
-            '',
-            `ご予約いただいていた下記の上映は、都合により中止となりました。`,
-            `ご予約は全額返金いたします。ご迷惑をおかけし申し訳ありません。`,
-            '',
-            `予約番号：${b.bookingNumber}`,
-            `作品：${b.target.title}`,
-            `日時：${formatDateTime(b.target.startTime)}`,
-            `スクリーン：${b.target.screenName}`,
-          ].join('\n'),
-        });
-        return null;
-      } catch (e) {
-        console.error('[cancelScreening] メール送信に失敗しました', b.bookingNumber, e);
-        return b.bookingNumber;
-      }
-    }),
-  );
-  return results.filter((n): n is string => n !== null);
+  // 中止のメールは送信待ちに積む（中止の確定と同時に積み、送るのは少しずつ。失敗しても送り直す）
+  await enqueueMails(buildCancelMails(refunded), tx);
+  return refunded;
 }
 
 /** 上映を中止する（予約の全額返金・通知、座席交換と館内注文の取り消し） */
 export async function cancelScreening(idText: string): Promise<ActionResult> {
-  const actor = await requireAdminAction();
+  const actor = await requireAdminAction({ permission: 'schedules.edit' });
   if (!/^\d+$/.test(idText)) return { errors: { [FORM_ERROR]: msg('E0006') } };
   const id = BigInt(idText);
 
@@ -410,8 +367,9 @@ export async function cancelScreening(idText: string): Promise<ActionResult> {
     return { errors: { [FORM_ERROR]: msg('E0006') } };
   }
 
-  // メールは中止の処理の後に送る（失敗した予約は W0039 で知らせる）
-  const mailFailed = await sendCancelMails(refunded);
+  // メールは中止の処理の後に送る。メールアドレスのないゲスト予約は W0039 で知らせる
+  if (refunded.some((b) => b.email)) await kickMailQueue();
+  const mailFailed = unreachableBookingNumbers(refunded);
   await recordAudit(actor, {
     action: 'SCREENING_CANCEL',
     targetType: 'screening',
@@ -441,7 +399,7 @@ const AUTO_FILL_ADMIN_DAYS = 14;
 
 /** 上映回のないスクリーンに、今日から2週間分の上映回を自動で組む */
 export async function autoFillSchedules(fd: FormData): Promise<void> {
-  const actor = await requireAdminAction();
+  const actor = await requireAdminAction({ permission: 'schedules.edit' });
   const created = await ensureUpcomingScreenings(AUTO_FILL_ADMIN_DAYS);
   if (created > 0) {
     await recordAudit(actor, {
@@ -474,7 +432,7 @@ export type BoardSaveResult = { ok: true; moved: number; added: number } | { ok:
 
 /** 並べ替えモードの変更をまとめて保存する（すべて確認してから、全部か何もしないかで反映） */
 export async function saveScheduleBoard(raw: BoardSaveInput): Promise<BoardSaveResult> {
-  const actor = await requireAdminAction();
+  const actor = await requireAdminAction({ permission: 'schedules.edit' });
   /** 失敗の結果を作る */
   const fail = (error: string): BoardSaveResult => ({ ok: false, error });
   const theater = THEATER_TYPES.find((t) => t.value === raw?.theater);
@@ -646,7 +604,7 @@ export type DayCopyResult = { ok: true; copied: number; replaced: number; skippe
 
 /** 1日分の上映（シアター単位か全シアター）を別の日へコピーする。コピー先の予約のない上映は置き換える */
 export async function copyScheduleDay(raw: DayCopyInput): Promise<DayCopyResult> {
-  const actor = await requireAdminAction();
+  const actor = await requireAdminAction({ permission: 'schedules.edit' });
   /** 失敗の結果を作る */
   const fail = (error: string): DayCopyResult => ({ ok: false, error });
   const sourceDate = typeof raw?.sourceDate === 'string' ? raw.sourceDate : '';
@@ -755,7 +713,7 @@ export async function copyScheduleDay(raw: DayCopyInput): Promise<DayCopyResult>
       { timeout: 30000 },
     );
     if (result.ok) {
-      await sendCancelMails(refunded);
+      if (refunded.some((b) => b.email)) await kickMailQueue();
       await recordAudit(actor, {
         action: 'SCHEDULE_DAY_COPY',
         targetType: 'schedule',

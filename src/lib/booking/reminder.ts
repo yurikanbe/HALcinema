@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { sendMail } from '@/lib/admin/mailer';
+import { enqueueMails, kickMailQueue } from '@/lib/mail/queue';
 import { formatJstFullDate, formatJstMonthDay, formatJstTime, formatJstIsoDate } from '@/lib/jstDate';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -133,8 +133,8 @@ export async function createReminderNotifications(params: { now?: Date; userId?:
   return created;
 }
 
-/** 前日のリマインドメールを送る（会員は設定でオフにできる。ゲストには必ず送る） */
-export async function sendReminderMails(params: { now?: Date; baseUrl?: string | null } = {}): Promise<number> {
+/** 前日のリマインドメールを送信待ちに積み、積んだ件数を返す（会員は設定でオフにできる。ゲストには必ず送る。kick: false なら送り始めない） */
+export async function sendReminderMails(params: { now?: Date; baseUrl?: string | null; kick?: boolean } = {}): Promise<number> {
   const now = params.now ?? new Date();
   if (!isReminderTime(now)) return 0;
   const baseUrl = params.baseUrl ?? null;
@@ -148,16 +148,10 @@ export async function sendReminderMails(params: { now?: Date; baseUrl?: string |
     take: 200,
   });
 
-  let sent = 0;
+  let queued = 0;
   for (const booking of bookings) {
     const to = booking.user?.email ?? booking.guestEmail;
     if (!to) continue;
-    const claimed = await prisma.booking.updateMany({
-      where: { id: booking.id, reminderMailedAt: null },
-      data: { reminderMailedAt: now },
-    });
-    if (claimed.count === 0) continue;
-
     const { subject, text } = buildReminderMail(
       {
         recipientName: booking.user?.name ?? booking.guestName,
@@ -171,15 +165,21 @@ export async function sendReminderMails(params: { now?: Date; baseUrl?: string |
       baseUrl && booking.userId ? `${baseUrl}/mypage/history/${booking.id}/ticket` : null,
     );
     try {
-      await sendMail({ to, subject, text });
-      sent += 1;
+      // 送った印と送信待ちへの追加は同時に確定させる（同時に呼ばれても1回だけ積む。送るのは送信待ちが少しずつ）
+      const done = await prisma.$transaction(async (tx) => {
+        const claimed = await tx.booking.updateMany({ where: { id: booking.id, reminderMailedAt: null }, data: { reminderMailedAt: now } });
+        if (claimed.count === 0) return false;
+        await enqueueMails(
+          [{ to, subject, text, category: 'reminder', refId: booking.id.toString(), label: booking.bookingNumber, expiresAt: booking.screening.startTime }],
+          tx,
+        );
+        return true;
+      });
+      if (done) queued += 1;
     } catch (error) {
-      // 送れなかったら次の実行でもう一度送る
-      console.error('[reminder] リマインドメールを送れませんでした', error);
-      await prisma.booking
-        .update({ where: { id: booking.id }, data: { reminderMailedAt: null } })
-        .catch((resetError) => console.error('[reminder] 送信済みの印を戻せませんでした', resetError));
+      console.error('[reminder] リマインドメールを送信待ちに積めませんでした', error);
     }
   }
-  return sent;
+  if (queued > 0 && params.kick !== false) await kickMailQueue();
+  return queued;
 }

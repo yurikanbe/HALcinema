@@ -11,7 +11,7 @@ export default async function DashboardPage() {
   return (
     <>
       <PageHeader title="ダッシュボード" crumbs={[{ label: 'ダッシュボード' }]} />
-      <Dashboard role={user.role} />
+      <Dashboard user={user} />
     </>
   );
 }

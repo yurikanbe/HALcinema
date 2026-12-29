@@ -20,7 +20,7 @@ function statusOf(publishedAt: Date | null, now: Date) {
 
 /** 25 サイトのお知らせ一覧（下書きを先に、あとは公開日時の新しい順） */
 export default async function Page() {
-  await requireAdminPage();
+  await requireAdminPage({ permission: 'siteNews.manage' });
   const rows = await prisma.news.findMany({
     orderBy: [{ publishedAt: { sort: 'desc', nulls: 'first' } }, { id: 'desc' }],
     select: { id: true, title: true, category: true, isFeatured: true, publishedAt: true },

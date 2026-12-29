@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: '上映スケジュール編集' };
 
 /** 10 上映スケジュール編集 */
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
-  await requireAdminPage();
+  await requireAdminPage({ permission: 'schedules.edit' });
   const { id } = await params;
   if (!/^\d+$/.test(id)) notFound();
 

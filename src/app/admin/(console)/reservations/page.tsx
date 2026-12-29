@@ -9,6 +9,7 @@ import { formatDateTime } from '@/lib/admin/dates';
 import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminPage } from '@/lib/admin/session';
+import { can } from '@/lib/admin/permissions';
 import RowLink from '@/components/admin/RowLink';
 import { parsePeriod } from '../sales/period';
 import MovieCombobox from './MovieCombobox';
@@ -28,9 +29,11 @@ export const metadata: Metadata = { title: '予約一覧' };
 
 const yen = new Intl.NumberFormat('ja-JP');
 
-/** 20 予約一覧（運営管理者のみ。行を押すと右に詳細を出す） */
+/** 20 予約一覧（権限が必要。行を押すと右に詳細を出す） */
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requireAdminPage({ adminOnly: true });
+  const user = await requireAdminPage({ permission: 'sales.view' });
+  // 会員を見る権限がなければ、会員詳細へのリンクは出さない
+  const canViewMember = can(user, 'members.view');
   const raw = await searchParams;
   const period = parsePeriod(raw.from, raw.to);
   const search = parseReservationSearch(raw, period);
@@ -78,7 +81,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 <RowLink key={r.id} href={detailHref(r.id)} keepScroll>
                   <td>{r.bookingNumber}</td>
                   <td>{formatDateTime(r.createdAt)}</td>
-                  <td>{r.userId ? <Link href={memberHref(r.userId)} className="adm-link">{r.memberName}</Link> : r.memberName}</td>
+                  <td>{r.userId && canViewMember ? <Link href={memberHref(r.userId)} className="adm-link">{r.memberName}</Link> : r.memberName}</td>
                   <td>{r.movieTitle}</td>
                   <td>{formatDateTime(r.startTime)}</td>
                   <td>{r.screenName}</td>
@@ -186,9 +189,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             <dd>
               {detail.booking.user ? (
                 <>
-                  <Link href={memberHref(detail.booking.user.id)} className="adm-link">
-                    {detail.booking.user.name}
-                  </Link>
+                  {canViewMember ? (
+                    <Link href={memberHref(detail.booking.user.id)} className="adm-link">
+                      {detail.booking.user.name}
+                    </Link>
+                  ) : (
+                    detail.booking.user.name
+                  )}
                   （{detail.booking.user.memberId}）<br />
                   {detail.booking.user.email}
                 </>

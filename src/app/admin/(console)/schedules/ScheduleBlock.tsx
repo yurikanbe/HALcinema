@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import styles from './schedules.module.css';
 
-/** 週カレンダーの上映枠（過去の枠は閲覧のみ） */
+/** 週カレンダーの上映枠（過去の枠と、href のない枠＝編集できない人には閲覧のみ） */
 export default function ScheduleBlock({
   href,
   past,
@@ -17,7 +17,7 @@ export default function ScheduleBlock({
   range,
   rate,
 }: {
-  href: string;
+  href?: string;
   past: boolean;
   cancelled: boolean;
   dim: boolean;
@@ -46,7 +46,7 @@ export default function ScheduleBlock({
     </>
   );
 
-  if (!past) {
+  if (!past && href) {
     return (
       <Link href={href} className={className} style={style} title={`${title}　${range}　予約率 ${rate}`}>
         {body}

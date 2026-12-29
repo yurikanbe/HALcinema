@@ -6,6 +6,7 @@ import { formatDate, formatDateTime } from '@/lib/admin/dates';
 import { msg } from '@/lib/admin/messages';
 import { adminRoutes } from '@/lib/admin/routes';
 import { requireAdminPage } from '@/lib/admin/session';
+import { can } from '@/lib/admin/permissions';
 import { BOOKING_STATUS_BADGE, reservationBackHref } from '../../reservations/queries';
 import MemberActions from '../MemberActions';
 import { MEMBER_STATUS_LABEL, getMemberDetail } from '../queries';
@@ -14,7 +15,7 @@ export const metadata: Metadata = { title: '会員詳細' };
 
 const yen = new Intl.NumberFormat('ja-JP');
 
-/** 16 会員詳細（運営管理者のみ） */
+/** 16 会員詳細（権限が必要） */
 export default async function Page({
   params,
   searchParams,
@@ -22,7 +23,7 @@ export default async function Page({
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await requireAdminPage({ adminOnly: true });
+  const user = await requireAdminPage({ permission: 'members.view' });
   const { id } = await params;
   const raw = await searchParams;
   // 予約一覧から来たときは、予約一覧（同じ検索条件）へ戻る。それ以外は会員一覧へ戻る
@@ -44,7 +45,7 @@ export default async function Page({
             <Link href={back.href} className="adm-btn">
               {back.button}
             </Link>
-            <MemberActions memberId={member.id} memberName={member.name} status={member.status} />
+            {can(user, 'members.suspend') && <MemberActions memberId={member.id} memberName={member.name} status={member.status} />}
           </>
         }
       />

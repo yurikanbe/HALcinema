@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: 'サイトのお知らせ編集' };
 
 /** 26 サイトのお知らせ作成・編集（編集） */
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
-  await requireAdminPage();
+  await requireAdminPage({ permission: 'siteNews.manage' });
   const { id } = await params;
   if (!/^\d+$/.test(id)) notFound();
   const news = await prisma.news.findUnique({ where: { id: BigInt(id) } });

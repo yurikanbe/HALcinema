@@ -84,7 +84,7 @@ function newSlug() {
 
 /** 映画を登録する */
 export async function createMovie(fd: FormData): Promise<ActionResult> {
-  const actor = await requireAdminAction();
+  const actor = await requireAdminAction({ permission: 'movies.edit' });
   const { values, poster } = readMovieForm(fd);
 
   const errors = checkMovie(values, poster, false);
@@ -140,7 +140,7 @@ export async function createMovie(fd: FormData): Promise<ActionResult> {
 
 /** 映画を更新する */
 export async function updateMovie(idText: string, fd: FormData): Promise<ActionResult> {
-  const actor = await requireAdminAction();
+  const actor = await requireAdminAction({ permission: 'movies.edit' });
   if (!/^\d+$/.test(idText)) return { errors: { [FORM_ERROR]: msg('E0006') } };
   const id = BigInt(idText);
 
@@ -190,7 +190,7 @@ export async function updateMovie(idText: string, fd: FormData): Promise<ActionR
 
 /** 上映枠があれば E0022。削除できたら I0002 付きで映画一覧へ */
 export async function deleteMovie(idText: string): Promise<ActionResult> {
-  const actor = await requireAdminAction();
+  const actor = await requireAdminAction({ permission: 'movies.edit' });
   if (!/^\d+$/.test(idText)) return { errors: { [FORM_ERROR]: msg('E0006') } };
   const id = BigInt(idText);
 
@@ -211,7 +211,7 @@ export async function deleteMovie(idText: string): Promise<ActionResult> {
 
 /** 映画の公開・非公開を切り替える */
 export async function setMoviePublic(idText: string, isPublic: boolean): Promise<{ ok: boolean }> {
-  const actor = await requireAdminAction();
+  const actor = await requireAdminAction({ permission: 'movies.edit' });
   if (!/^\d+$/.test(idText)) return { ok: false };
   try {
     const movie = await prisma.movie.update({ where: { id: BigInt(idText) }, data: { isActive: isPublic }, select: { titleJa: true } });
@@ -241,7 +241,7 @@ export interface PersonOption {
 
 /** 名前・ふりがなの部分一致。as を渡すと、その役割（監督／出演者）になれる人物だけに絞る */
 export async function searchPeople(keyword: string, as?: 'DIRECTOR' | 'ACTOR'): Promise<PersonOption[]> {
-  await requireAdminAction();
+  await requireAdminAction({ permission: 'movies.edit' });
   const word = keyword.trim().slice(0, 50);
   const rows = await prisma.creator.findMany({
     where: {

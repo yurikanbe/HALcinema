@@ -8,6 +8,8 @@ export interface AccountRow {
   name: string;
   email: string;
   role: 'ADMIN' | 'STAFF';
+  /** 運営スタッフのロール名 */
+  staffRoleName: string | null;
   status: AccountStatus;
   lastLoginAt: Date | null;
 }
@@ -23,10 +25,18 @@ export async function searchAccounts(q: { keyword: string; role: '' | 'ADMIN' | 
         ? { OR: [{ name: { contains: q.keyword, mode: 'insensitive' } }, { email: { contains: q.keyword, mode: 'insensitive' } }] }
         : {}),
     },
-    select: { id: true, name: true, email: true, role: true, status: true, lastLoginAt: true },
+    select: { id: true, name: true, email: true, role: true, status: true, lastLoginAt: true, staffRole: { select: { name: true } } },
   });
   return rows
-    .map((u) => ({ id: u.id, name: u.name, email: u.email, role: u.role as 'ADMIN' | 'STAFF', status: u.status, lastLoginAt: u.lastLoginAt }))
+    .map((u) => ({
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      role: u.role as 'ADMIN' | 'STAFF',
+      staffRoleName: u.staffRole?.name ?? null,
+      status: u.status,
+      lastLoginAt: u.lastLoginAt,
+    }))
     .sort((a, b) => a.name.localeCompare(b.name, 'ja'));
 }
 
@@ -35,6 +45,6 @@ export async function getAccount(id: string) {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return null;
   return prisma.user.findFirst({
     where: { id, role: { in: ['ADMIN', 'STAFF'] } },
-    select: { id: true, name: true, email: true, role: true, status: true },
+    select: { id: true, name: true, email: true, role: true, status: true, staffRoleId: true },
   });
 }

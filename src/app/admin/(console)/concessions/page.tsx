@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: '館内フード' };
 
 /** 27 館内フード。売り切れの管理（運営スタッフも使う） */
 export default async function Page() {
-  await requireAdminPage();
+  await requireAdminPage({ permission: 'concessions.manage' });
 
   const products = await prisma.concessionProduct.findMany({
     where: { isActive: true },

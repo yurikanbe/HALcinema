@@ -12,9 +12,9 @@ import { PRICE_FIELDS, validatePrices, type PriceInput } from './validation';
 
 export type PricingResult = { errors: FieldErrors } | { ok: true; updatedAt: string };
 
-/** 料金設定を保存する（運営管理者のみ。新しい予約の料金計算に使われる） */
+/** 料金設定を保存する（権限が必要。新しい予約の料金計算に使われる） */
 export async function updatePriceSettings(rawInput: PriceInput): Promise<PricingResult> {
-  const user = await requireAdminAction({ adminOnly: true });
+  const user = await requireAdminAction({ permission: 'pricing.manage' });
   const input = Object.fromEntries(PRICE_FIELDS.map(({ key }) => [key, String(rawInput?.[key] ?? '')])) as PriceInput;
 
   const errors = validatePrices(input);
