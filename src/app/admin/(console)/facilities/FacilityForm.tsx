@@ -128,7 +128,9 @@ export default function FacilityForm({
           </Field>
         ) : (
           <Field label="状態" hint="状態は、設備詳細で点検・修理・故障を記録すると変わります。">
-            <span className={`adm-badge ${statusOf(v.status).badge}`}>{statusOf(v.status).label}</span>
+            <div>
+              <span className={`adm-badge ${statusOf(v.status).badge}`}>{statusOf(v.status).label}</span>
+            </div>
           </Field>
         )}
         {date('installedOn', '設置日')}
